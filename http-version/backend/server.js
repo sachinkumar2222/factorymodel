@@ -1518,7 +1518,8 @@ app.get("/api/batch/active", async (req, res) => {
       },
       sensors: {
         productCount: output,
-        productCountTotal: liveLifetime
+        productCountTotal: liveLifetime,
+        conveyorPowerW: (deviceState.sensors?.conveyorPowerW !== null && deviceState.sensors?.conveyorPowerW !== undefined && !Number.isNaN(Number(deviceState.sensors?.conveyorPowerW))) ? Number(deviceState.sensors?.conveyorPowerW).toFixed(2) : '0.00'
       }
     });
   } catch (err) {
@@ -3325,10 +3326,10 @@ function productionMesDisplayPage() {
       display: flex;
     }
 
-    /* Live 2-Col Metrics (20px labels as requested) */
+    /* Live 3-Col Metrics (Current Pcs, Total Output, Conveyor Power) */
     .metric-grid {
       display: grid;
-      grid-template-columns: 1fr 1fr;
+      grid-template-columns: repeat(3, 1fr);
       gap: 8px;
       width: 100%;
       box-sizing: border-box;
@@ -3337,7 +3338,7 @@ function productionMesDisplayPage() {
       background: rgba(0, 0, 0, 0.35);
       border: 1px solid rgba(255, 255, 255, 0.10);
       border-radius: 12px;
-      padding: 8px 12px;
+      padding: 8px 10px;
       display: flex;
       flex-direction: column;
       gap: 2px;
@@ -3345,9 +3346,9 @@ function productionMesDisplayPage() {
       min-width: 0;
     }
     .metric-label {
-      font-size: 20px !important;
+      font-size: 18px !important;
       font-weight: 800;
-      letter-spacing: 0.03em;
+      letter-spacing: 0.02em;
       text-transform: uppercase;
       text-shadow: 0 1px 4px rgba(0, 0, 0, 0.95);
       white-space: nowrap;
@@ -3356,15 +3357,17 @@ function productionMesDisplayPage() {
     }
     .metric-box.orange .metric-label { color: #fed7aa; }
     .metric-box.emerald .metric-label { color: #a7f3d0; }
+    .metric-box.violet { border-color: rgba(167, 139, 250, 0.35); }
+    .metric-box.violet .metric-label { color: #c4b5fd; }
 
     .metric-value-row {
       display: flex;
       align-items: baseline;
-      gap: 5px;
+      gap: 4px;
       margin-top: 1px;
     }
     .metric-value {
-      font-size: 32px !important;
+      font-size: 30px !important;
       font-weight: 900;
       letter-spacing: -0.02em;
       line-height: 1.1;
@@ -3379,10 +3382,17 @@ function productionMesDisplayPage() {
       color: #34d399;
       text-shadow: 0 2px 8px rgba(0,0,0,0.9), 0 0 14px rgba(52, 211, 153, 0.45);
     }
+    .metric-box.violet .metric-value {
+      color: #ffffff;
+      text-shadow: 0 2px 8px rgba(0,0,0,0.9), 0 0 14px rgba(167, 139, 250, 0.45);
+    }
     .metric-unit {
-      font-size: 20px !important;
+      font-size: 18px !important;
       font-weight: 800;
       color: rgba(255, 255, 255, 0.85);
+    }
+    .metric-box.violet .metric-unit {
+      color: #93c5fd;
     }
 
     /* Active Batch Execution Card (Proportional, no wrap) */
@@ -3758,7 +3768,7 @@ function productionMesDisplayPage() {
       <div class="landscape-grid">
         <!-- LEFT COLUMN: Live Metrics & Active Batch -->
         <div class="col-left">
-          <!-- 2-COL LIVE METRICS (20px labels & units) -->
+          <!-- 3-COL LIVE METRICS -->
           <div class="metric-grid">
             <div class="metric-box orange">
               <span class="metric-label">Current Pcs</span>
@@ -3772,6 +3782,13 @@ function productionMesDisplayPage() {
               <div class="metric-value-row">
                 <span class="metric-value" id="live-life-val">--</span>
                 <span class="metric-unit">pcs</span>
+              </div>
+            </div>
+            <div class="metric-box violet">
+              <span class="metric-label">Conveyor Power</span>
+              <div class="metric-value-row">
+                <span class="metric-value" id="live-conv-pwr-val">0.00</span>
+                <span class="metric-unit">W</span>
               </div>
             </div>
           </div>
@@ -3899,8 +3916,10 @@ function productionMesDisplayPage() {
         // Update live counters: Current Pcs is the active batch's produced count so it starts at 0 for new batch
         const cycleEl = document.getElementById('live-cycle-val');
         const lifeEl = document.getElementById('live-life-val');
+        const convPwrEl = document.getElementById('live-conv-pwr-val');
         if (cycleEl) cycleEl.textContent = (batch.current_output !== undefined ? batch.current_output : 0);
         if (lifeEl) lifeEl.textContent = Number(sensors.productCountTotal || 0).toFixed(0);
+        if (convPwrEl) convPwrEl.textContent = (sensors.conveyorPowerW !== undefined && sensors.conveyorPowerW !== null) ? sensors.conveyorPowerW : '0.00';
 
         // Update pause/resume (Start / Stop) button label
         // Button shows STOP only when batch is RUNNING AND conveyor is actually ON!
@@ -4152,6 +4171,29 @@ function productionMesDisplayPage() {
       }
     }
 
+    function initWebSocket() {
+      try {
+        const protocol = window.location.protocol === 'https:' ? 'wss:' : 'ws:';
+        const wsUrl = protocol + '//' + window.location.host + '/ws';
+        const ws = new WebSocket(wsUrl);
+        ws.onmessage = (event) => {
+          try {
+            const data = JSON.parse(event.data);
+            if (data && data.state && data.state.sensors) {
+              const pwr = data.state.sensors.conveyorPowerW;
+              const convPwrEl = document.getElementById('live-conv-pwr-val');
+              if (convPwrEl && pwr !== null && pwr !== undefined && !isNaN(Number(pwr))) {
+                convPwrEl.textContent = Number(pwr).toFixed(2);
+              }
+            }
+          } catch (e) {}
+        };
+        ws.onclose = () => { setTimeout(initWebSocket, 3000); };
+        ws.onerror = () => { ws.close(); };
+      } catch (err) {}
+    }
+
+    initWebSocket();
     fetchActiveBatch();
     fetchAnalytics();
     setInterval(fetchActiveBatch, 2000);
