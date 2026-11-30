@@ -3329,8 +3329,8 @@ function productionMesDisplayPage() {
     /* Live 3-Col Metrics (Current Pcs, Total Output, Conveyor Power) */
     .metric-grid {
       display: grid;
-      grid-template-columns: 1fr 1fr 1.15fr;
-      gap: 6px;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 8px;
       width: 100%;
       box-sizing: border-box;
     }
@@ -3338,7 +3338,7 @@ function productionMesDisplayPage() {
       background: rgba(0, 0, 0, 0.35);
       border: 1px solid rgba(255, 255, 255, 0.10);
       border-radius: 12px;
-      padding: 8px 8px;
+      padding: 8px 10px;
       display: flex;
       flex-direction: column;
       gap: 2px;
@@ -3346,12 +3346,14 @@ function productionMesDisplayPage() {
       min-width: 0;
     }
     .metric-label {
-      font-size: 15.5px !important;
+      font-size: 18px !important;
       font-weight: 800;
-      letter-spacing: 0.01em;
+      letter-spacing: 0.02em;
       text-transform: uppercase;
       text-shadow: 0 1px 4px rgba(0, 0, 0, 0.95);
       white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
     }
     .metric-box.orange .metric-label { color: #fed7aa; }
     .metric-box.emerald .metric-label { color: #a7f3d0; }
@@ -3783,7 +3785,7 @@ function productionMesDisplayPage() {
               </div>
             </div>
             <div class="metric-box violet">
-              <span class="metric-label">Conveyor Power</span>
+              <span class="metric-label">Power</span>
               <div class="metric-value-row">
                 <span class="metric-value" id="live-conv-pwr-val">0.00</span>
                 <span class="metric-unit">W</span>
