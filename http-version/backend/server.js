@@ -117,6 +117,27 @@ const insertTelemetryHistory = db.prepare(`
   )
 `);
 
+function updateActiveBatchProgress(productCountTotal) {
+  if (!Number.isFinite(productCountTotal)) return;
+  try {
+    const activeBatch = db.prepare("SELECT * FROM batch_management WHERE status = 'RUNNING' ORDER BY id DESC LIMIT 1").get();
+    if (activeBatch && productCountTotal >= activeBatch.start_total_count) {
+      const produced = productCountTotal - activeBatch.start_total_count;
+      db.prepare("UPDATE batch_management SET current_output = ? WHERE id = ?").run(produced, activeBatch.id);
+
+      if (activeBatch.target_units > 0 && produced >= activeBatch.target_units) {
+        console.log(`[MES BATCH] Target reached: ${produced}/${activeBatch.target_units} pcs. Auto-stopping conveyor.`);
+        db.prepare("UPDATE batch_management SET status = 'COMPLETED', end_time = ? WHERE id = ?").run(new Date().toISOString(), activeBatch.id);
+        if (typeof setConveyorState === "function") {
+          setConveyorState(false);
+        }
+      }
+    }
+  } catch (bErr) {
+    console.error("[MES BATCH PROGRESS ERROR]:", bErr.message);
+  }
+}
+
 function saveTelemetryHistory(state) {
   try {
     // Only save genuine ESP32 telemetry. The initial/default deviceState
@@ -153,21 +174,7 @@ function saveTelemetryHistory(state) {
     });
 
     // Update active running batch output dynamically & auto-stop conveyor when target is reached
-    try {
-      const activeBatch = db.prepare("SELECT * FROM batch_management WHERE status = 'RUNNING' ORDER BY id DESC LIMIT 1").get();
-      if (activeBatch && productCountTotal >= activeBatch.start_total_count) {
-        const produced = productCountTotal - activeBatch.start_total_count;
-        db.prepare("UPDATE batch_management SET current_output = ? WHERE id = ?").run(produced, activeBatch.id);
-
-        if (activeBatch.target_units > 0 && produced >= activeBatch.target_units) {
-          console.log(`[MES BATCH] Target reached: ${produced}/${activeBatch.target_units} pcs. Auto-stopping conveyor.`);
-          db.prepare("UPDATE batch_management SET status = 'COMPLETED', end_time = ? WHERE id = ?").run(new Date().toISOString(), activeBatch.id);
-          if (typeof setConveyorState === "function") {
-            setConveyorState(false);
-          }
-        }
-      }
-    } catch (bErr) { }
+    updateActiveBatchProgress(productCountTotal);
 
     return true;
   } catch (error) {
@@ -607,6 +614,8 @@ async function esp32Post(endpoint, body = null, timeoutMs = 4000) {
 
 async function setConveyorState(enable) {
   try {
+    if (!deviceState.actuators) deviceState.actuators = {};
+    deviceState.actuators.conveyor = Boolean(enable);
     const endpoint = enable ? "/api/control/conveyor/on" : "/api/control/conveyor/off";
     console.log(`[MES AUTOMATION] Conveyor state -> ${enable ? 'ON' : 'OFF'} (${endpoint})`);
     const result = await esp32Post(endpoint);
@@ -760,6 +769,11 @@ app.post("/api/device/telemetry", (req, res) => {
     // Persist only genuine ESP32 telemetry.
     saveTelemetryHistory(deviceState);
 
+    // Ensure active batch progress updates immediately on every telemetry arrival
+    if (deviceState.sensors && Number.isFinite(Number(deviceState.sensors.productCountTotal))) {
+      updateActiveBatchProgress(Number(deviceState.sensors.productCountTotal));
+    }
+
     console.log(`[TELEMETRY] ${DEVICE_ID}`);
 
     if (incomingState.sensors) {
@@ -800,6 +814,8 @@ app.post("/api/device/telemetry", (req, res) => {
 /* ---------- Conveyor ---------- */
 
 app.post("/api/control/conveyor/on", async (req, res) => {
+  if (!deviceState.actuators) deviceState.actuators = {};
+  deviceState.actuators.conveyor = true;
   await forwardControl(
     req,
     res,
@@ -808,6 +824,8 @@ app.post("/api/control/conveyor/on", async (req, res) => {
 });
 
 app.post("/api/control/conveyor/off", async (req, res) => {
+  if (!deviceState.actuators) deviceState.actuators = {};
+  deviceState.actuators.conveyor = false;
   await forwardControl(
     req,
     res,
@@ -1318,13 +1336,16 @@ app.get("/api/history/production", (req, res) => {
 function getActiveBatch() {
   let batch = db.prepare("SELECT * FROM batch_management WHERE status IN ('RUNNING', 'PAUSED') ORDER BY id DESC LIMIT 1").get();
   if (!batch) {
-    const liveLifetime = Number(deviceState.sensors?.productCountTotal) || 0;
-    const startTime = new Date().toISOString();
-    const info = db.prepare(`
-      INSERT INTO batch_management (batch_id, product_name, target_units, start_total_count, current_output, status, start_time)
-      VALUES (?, 'Standard Unit', 100, ?, 0, 'RUNNING', ?)
-    `).run('BATCH-1001', liveLifetime, startTime);
-    batch = db.prepare("SELECT * FROM batch_management WHERE id = ?").get(info.lastInsertRowid);
+    batch = db.prepare("SELECT * FROM batch_management ORDER BY id DESC LIMIT 1").get();
+    if (!batch) {
+      const liveLifetime = Number(deviceState.sensors?.productCountTotal) || 0;
+      const startTime = new Date().toISOString();
+      const info = db.prepare(`
+        INSERT INTO batch_management (batch_id, product_name, target_units, start_total_count, current_output, status, start_time)
+        VALUES (?, 'Standard Unit', 100, ?, 0, 'RUNNING', ?)
+      `).run('BATCH-1001', liveLifetime, startTime);
+      batch = db.prepare("SELECT * FROM batch_management WHERE id = ?").get(info.lastInsertRowid);
+    }
   }
   return batch;
 }
@@ -1462,11 +1483,14 @@ app.get("/api/batch/active", async (req, res) => {
   try {
     const batch = getActiveBatch();
     const liveLifetime = Number(deviceState.sensors?.productCountTotal) || 0;
-    const liveCycle = Number(deviceState.sensors?.productCount) || 0;
+    const conveyorOn = Boolean(deviceState.actuators?.conveyor);
 
     let output = batch.current_output || 0;
     if (batch.status === "RUNNING" && liveLifetime >= batch.start_total_count) {
       output = Math.max(output, liveLifetime - batch.start_total_count);
+      if (output !== batch.current_output) {
+        db.prepare("UPDATE batch_management SET current_output = ? WHERE id = ?").run(output, batch.id);
+      }
     }
 
     const target = Number(batch.target_units) || 100;
@@ -1485,6 +1509,7 @@ app.get("/api/batch/active", async (req, res) => {
 
     res.json({
       success: true,
+      conveyorOn,
       batch: {
         ...batch,
         current_output: output,
@@ -1492,7 +1517,7 @@ app.get("/api/batch/active", async (req, res) => {
         remainingUnits
       },
       sensors: {
-        productCount: liveCycle,
+        productCount: output,
         productCountTotal: liveLifetime
       }
     });
@@ -1559,13 +1584,24 @@ app.post("/api/batch/pause", async (req, res) => {
 
 app.post("/api/batch/resume", async (req, res) => {
   try {
-    const active = db.prepare("SELECT * FROM batch_management WHERE status = 'PAUSED' ORDER BY id DESC LIMIT 1").get();
+    let active = db.prepare("SELECT * FROM batch_management WHERE status IN ('PAUSED', 'RUNNING') ORDER BY id DESC LIMIT 1").get();
     if (!active) {
-      return res.status(400).json({ success: false, error: "No paused batch found to resume" });
+      active = db.prepare("SELECT * FROM batch_management ORDER BY id DESC LIMIT 1").get();
+    }
+    if (!active) {
+      return res.status(400).json({ success: false, error: "No batch found to resume" });
     }
     const liveLifetime = Number(deviceState.sensors?.productCountTotal) || 0;
-    const adjustedStart = liveLifetime - (active.current_output || 0);
-    db.prepare("UPDATE batch_management SET status = 'RUNNING', start_total_count = ? WHERE id = ?").run(adjustedStart, active.id);
+    const currentOut = Number(active.current_output) || 0;
+    const adjustedStart = liveLifetime - currentOut;
+    let target = Number(active.target_units) || 100;
+
+    // If batch was already completed or target reached, extend target by 50 pcs so production can continue
+    if (active.status === 'COMPLETED' || currentOut >= target) {
+      target = Math.max(target + 50, currentOut + 50);
+    }
+
+    db.prepare("UPDATE batch_management SET status = 'RUNNING', target_units = ?, start_total_count = ?, end_time = NULL WHERE id = ?").run(target, adjustedStart, active.id);
 
     // Auto-resume conveyor
     if (typeof setConveyorState === "function") {
@@ -1617,8 +1653,12 @@ app.post("/api/batch/extend", async (req, res) => {
       newTarget = (Number(active.target_units) || 100) + 50;
     }
 
-    // Update target and resume running
-    db.prepare("UPDATE batch_management SET target_units = ?, status = 'RUNNING', end_time = NULL WHERE id = ?").run(newTarget, active.id);
+    const liveLifetime = Number(deviceState.sensors?.productCountTotal) || 0;
+    const currentOut = Number(active.current_output) || 0;
+    const adjustedStart = liveLifetime - currentOut;
+
+    // Update target, synchronize start_total_count and resume running
+    db.prepare("UPDATE batch_management SET target_units = ?, status = 'RUNNING', start_total_count = ?, end_time = NULL WHERE id = ?").run(newTarget, adjustedStart, active.id);
 
     // Auto-start conveyor for additional pcs
     if (typeof setConveyorState === "function") {
@@ -3852,18 +3892,21 @@ function productionMesDisplayPage() {
 
         const batch = data.batch || {};
         const sensors = data.sensors || {};
+        const conveyorOn = Boolean(data.conveyorOn);
         activeBatchStatus = batch.status || 'RUNNING';
 
-        // Update live counters
+        // Update live counters: Current Pcs is the active batch's produced count so it starts at 0 for new batch
         const cycleEl = document.getElementById('live-cycle-val');
         const lifeEl = document.getElementById('live-life-val');
-        if (cycleEl) cycleEl.textContent = Number(sensors.productCount || 0).toFixed(0);
+        if (cycleEl) cycleEl.textContent = (batch.current_output !== undefined ? batch.current_output : 0);
         if (lifeEl) lifeEl.textContent = Number(sensors.productCountTotal || 0).toFixed(0);
 
         // Update pause/resume (Start / Stop) button label
+        // Button shows STOP only when batch is RUNNING AND conveyor is actually ON!
         const prBtn = document.getElementById('btn-pause-resume');
+        const isRunning = (activeBatchStatus === 'RUNNING' && conveyorOn);
         if (prBtn) {
-          if (activeBatchStatus === 'PAUSED' || activeBatchStatus === 'COMPLETED') {
+          if (!isRunning) {
             prBtn.textContent = '▶ START';
             prBtn.className = 'btn-action btn-next';
           } else {
@@ -3880,8 +3923,9 @@ function productionMesDisplayPage() {
 
         const targetTag = document.getElementById('batch-target-val');
         if (targetTag) {
-          if (isReached || activeBatchStatus === 'COMPLETED') {
-            targetTag.innerHTML = (batch.target_units || 100) + ' pcs <span style="color:#f87171; font-size:11px; margin-left:3px;">● STOPPED</span>';
+          if (isCompleted || !conveyorOn) {
+            const statusLabel = isCompleted ? '● COMPLETED' : '● STOPPED';
+            targetTag.innerHTML = (batch.target_units || 100) + ' pcs <span style="color:#f87171; font-size:11px; margin-left:3px;">' + statusLabel + '</span>';
           } else {
             targetTag.textContent = (batch.target_units || 100) + ' pcs';
           }
@@ -3992,7 +4036,9 @@ function productionMesDisplayPage() {
     }
 
     async function handlePauseResume() {
-      const endpoint = activeBatchStatus === 'PAUSED' ? '/api/batch/resume' : '/api/batch/pause';
+      const prBtn = document.getElementById('btn-pause-resume');
+      const isStart = prBtn && prBtn.textContent.includes('START');
+      const endpoint = isStart ? '/api/batch/resume' : '/api/batch/pause';
       try {
         await fetch(endpoint, { method: 'POST' });
         setTimeout(() => { fetchActiveBatch(); fetchAnalytics(); }, 300);
