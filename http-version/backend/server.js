@@ -3242,7 +3242,7 @@ function productionMesDisplayPage() {
       transition: all 0.3s ease;
     }
 
-    /* Header (Clean, with Expand Data Button) */
+    /* Header (With Main Production & History Tabs) */
     .terminal-header {
       display: flex;
       align-items: center;
@@ -3254,7 +3254,7 @@ function productionMesDisplayPage() {
       width: 100%;
     }
     .terminal-title {
-      font-size: 20px !important;
+      font-size: 19px !important;
       font-weight: 800;
       letter-spacing: 0.02em;
       text-transform: uppercase;
@@ -3267,67 +3267,45 @@ function productionMesDisplayPage() {
       min-width: 0;
     }
 
-    .btn-expand-arrow {
-      background: rgba(251, 191, 36, 0.18);
-      border: 1px solid rgba(251, 191, 36, 0.55);
-      color: #fef08a;
+    .main-tab-group {
+      display: flex;
+      gap: 4px;
+      align-items: center;
+      background: rgba(0, 0, 0, 0.45);
+      padding: 3px;
       border-radius: 8px;
-      padding: 5px 12px;
+      border: 1px solid rgba(255, 255, 255, 0.12);
+      flex-shrink: 0;
+    }
+    .main-tab-btn {
+      background: transparent;
+      border: none;
+      color: #94a3b8;
       font-size: 14px !important;
       font-weight: 800;
+      padding: 6px 12px;
+      border-radius: 6px;
       cursor: pointer;
-      display: inline-flex;
-      align-items: center;
-      justify-content: center;
-      gap: 5px;
       transition: all 0.2s ease;
       white-space: nowrap;
       text-transform: uppercase;
-      letter-spacing: 0.02em;
-      flex-shrink: 0;
-      box-sizing: border-box;
+      letter-spacing: 0.03em;
     }
-    .btn-expand-arrow:hover {
-      background: rgba(251, 191, 36, 0.35);
-      box-shadow: 0 0 10px rgba(245, 158, 11, 0.4);
+    .main-tab-btn:hover {
+      color: #f1f5f9;
     }
-    .card-wrap.expanded .btn-expand-arrow {
-      background: rgba(148, 163, 184, 0.2);
-      border-color: rgba(148, 163, 184, 0.4);
-      color: #cbd5e1;
+    .main-tab-btn.active {
+      background: #fbbf24;
+      color: #0f172a;
+      box-shadow: 0 0 10px rgba(251, 191, 36, 0.5);
     }
 
-    /* Grid Layout: Collapsed (1 col) by default, 2 cols when expanded */
-    .landscape-grid {
-      display: grid;
-      grid-template-columns: 1fr;
-      gap: 12px;
-      align-items: stretch;
-      width: 100%;
-      box-sizing: border-box;
-    }
-    .card-wrap.expanded .landscape-grid {
-      grid-template-columns: 1fr 1fr;
-    }
-
-    .col-left {
+    .main-panel {
       display: flex;
       flex-direction: column;
       gap: 8px;
-      min-width: 0;
       width: 100%;
       box-sizing: border-box;
-    }
-    .col-right {
-      display: none;
-      flex-direction: column;
-      gap: 8px;
-      min-width: 0;
-      width: 100%;
-      box-sizing: border-box;
-    }
-    .card-wrap.expanded .col-right {
-      display: flex;
     }
 
     /* Live 3-Col Metrics (Current Pcs, Total Output, Conveyor Power) */
@@ -3759,130 +3737,131 @@ function productionMesDisplayPage() {
 <body>
   <div class="card-wrap" id="card-wrap-box">
     <div class="card" id="mes-card">
-      <!-- 1. TERMINAL HEADER (With Data Expand Arrow) -->
+      <!-- 1. TERMINAL HEADER (With Main Production & History Tabs) -->
       <div class="terminal-header">
-        <div class="terminal-title">⚙️ BATCH PRODUCTION CONTROL</div>
-        <button id="btn-expand-data" class="btn-expand-arrow" onclick="toggleDataExpand()" title="Expand / Collapse Production History">
-          <span id="expand-btn-text">DATA</span>
-          <span id="expand-arrow-icon">❯</span>
-        </button>
+        <div class="terminal-title">⚙️ BATCH PRODUCTION</div>
+        <div class="main-tab-group">
+          <button id="nav-btn-prod" class="main-tab-btn active" onclick="switchMainTab('production')">
+            ⚡ PRODUCTION
+          </button>
+          <button id="nav-btn-hist" class="main-tab-btn" onclick="switchMainTab('history')">
+            📊 HISTORY
+          </button>
+        </div>
       </div>
 
-      <!-- 2. LANDSCAPE 2-COLUMN LAYOUT -->
-      <div class="landscape-grid">
-        <!-- LEFT COLUMN: Live Metrics & Active Batch -->
-        <div class="col-left">
-          <!-- 3-COL LIVE METRICS -->
-          <div class="metric-grid">
-            <div class="metric-box orange">
-              <span class="metric-label">Current Pcs</span>
-              <div class="metric-value-row">
-                <span class="metric-value" id="live-cycle-val">--</span>
-                <span class="metric-unit">pcs</span>
-              </div>
-            </div>
-            <div class="metric-box emerald">
-              <span class="metric-label">Total Output</span>
-              <div class="metric-value-row">
-                <span class="metric-value" id="live-life-val">--</span>
-                <span class="metric-unit">pcs</span>
-              </div>
-            </div>
-            <div class="metric-box violet">
-              <span class="metric-label">Power</span>
-              <div class="metric-value-row">
-                <span class="metric-value" id="live-conv-pwr-val">0.00</span>
-                <span class="metric-unit">W</span>
-              </div>
+      <!-- VIEW 1: PRODUCTION CONTROLS & LIVE METRICS -->
+      <div id="panel-production" class="main-panel">
+        <!-- 3-COL LIVE METRICS -->
+        <div class="metric-grid">
+          <div class="metric-box orange">
+            <span class="metric-label">Current Pcs</span>
+            <div class="metric-value-row">
+              <span class="metric-value" id="live-cycle-val">--</span>
+              <span class="metric-unit">pcs</span>
             </div>
           </div>
-
-          <!-- ACTIVE BATCH EXECUTION & MES CONTROLS -->
-          <div class="batch-panel">
-            <div class="batch-meta-row">
-              <div class="batch-id-tag">📦 Batch: <span id="batch-id-val">BATCH-1001</span></div>
-              <div class="batch-target-tag" id="batch-target-tag">Target: <strong id="batch-target-val">100 pcs</strong></div>
+          <div class="metric-box emerald">
+            <span class="metric-label">Total Output</span>
+            <div class="metric-value-row">
+              <span class="metric-value" id="live-life-val">--</span>
+              <span class="metric-unit">pcs</span>
             </div>
-
-            <div class="progress-container">
-              <div class="progress-bar-track">
-                <div class="progress-bar-fill" id="batch-progress-fill" style="width: 0%;"></div>
-              </div>
-              <div class="progress-info-row">
-                <span>Produced: <strong class="progress-highlight" id="batch-produced-val">0</strong> pcs (<strong id="batch-pct-val">0%</strong>)</span>
-                <span>Remaining: <strong id="batch-remaining-val">100</strong> pcs</span>
-              </div>
-            </div>
-
-            <div class="batch-controls">
-              <button class="btn-action btn-pause" id="btn-pause-resume" onclick="handlePauseResume()">⏹ STOP</button>
-              <button class="btn-action btn-extend" id="btn-extend" onclick="openInlineAction('EXTEND')">➕ ADD PCS</button>
-              <button class="btn-action btn-next" id="btn-next" onclick="openInlineAction('NEW_BATCH')">🚀 NEXT BATCH</button>
-            </div>
-
-            <!-- Inline Action Drawer (Inside Card, no modal popup) -->
-            <div id="inline-action-panel" class="inline-action-panel">
-              <div class="inline-action-title-row">
-                <span id="inline-action-title" class="inline-action-title">Configure Target Pieces:</span>
-                <span class="inline-close-btn" onclick="closeInlineAction()">✕</span>
-              </div>
-              <div class="inline-action-controls">
-                <input type="number" id="inline-action-input" class="inline-number-input" value="100" min="1" max="10000" />
-                <button id="inline-action-btn" class="btn-action btn-next" style="flex: 1; height: 36px; font-size: 14px; font-weight: 800;" onclick="submitInlineAction()">Start &amp; Run</button>
-              </div>
+          </div>
+          <div class="metric-box violet">
+            <span class="metric-label">Power</span>
+            <div class="metric-value-row">
+              <span class="metric-value" id="live-conv-pwr-val">0.00</span>
+              <span class="metric-unit">W</span>
             </div>
           </div>
         </div>
 
-        <!-- RIGHT COLUMN: Production History & Analytics Tabs -->
-        <div class="col-right">
-          <div class="tabs-header">
-            <button class="tab-btn active" onclick="switchTab('hourly')">Hourly</button>
-            <button class="tab-btn" onclick="switchTab('daily')">Daily</button>
-            <button class="tab-btn" onclick="switchTab('weekly')">Weekly</button>
-            <button class="tab-btn" onclick="switchTab('monthly')">Monthly</button>
-            <button class="tab-btn" onclick="switchTab('batches')">Batches</button>
+        <!-- ACTIVE BATCH EXECUTION & MES CONTROLS -->
+        <div class="batch-panel">
+          <div class="batch-meta-row">
+            <div class="batch-id-tag">📦 Batch: <span id="batch-id-val">BATCH-1001</span></div>
+            <div class="batch-target-tag" id="batch-target-tag">Target: <strong id="batch-target-val">100 pcs</strong></div>
           </div>
 
-          <div class="tab-content">
-            <!-- View: Hourly -->
-            <div class="tab-view active" id="view-hourly">
-              <div class="tab-title">Hourly Output (Last 12 Hours):</div>
-              <div id="hourly-list" style="display:flex; flex-direction:column; gap:6px;">
-                <div style="color:#94a3b8; font-size:22px;">Loading hourly data...</div>
-              </div>
+          <div class="progress-container">
+            <div class="progress-bar-track">
+              <div class="progress-bar-fill" id="batch-progress-fill" style="width: 0%;"></div>
             </div>
-
-            <!-- View: Daily -->
-            <div class="tab-view" id="view-daily">
-              <div class="tab-title">Date-wise Production (Last 7 Days):</div>
-              <div id="daily-list" style="display:flex; flex-direction:column; gap:6px;">
-                <div style="color:#94a3b8; font-size:22px;">Loading daily history...</div>
-              </div>
+            <div class="progress-info-row">
+              <span>Produced: <strong class="progress-highlight" id="batch-produced-val">0</strong> pcs (<strong id="batch-pct-val">0%</strong>)</span>
+              <span>Remaining: <strong id="batch-remaining-val">100</strong> pcs</span>
             </div>
+          </div>
 
-            <!-- View: Weekly (Date-wise breakdown) -->
-            <div class="tab-view" id="view-weekly">
-              <div class="tab-title">Weekly Output (Date-wise Breakdown):</div>
-              <div class="report-grid" id="weekly-grid">
-                <div style="color:#94a3b8; font-size:22px;">Loading weekly breakdown...</div>
-              </div>
+          <div class="batch-controls">
+            <button class="btn-action btn-pause" id="btn-pause-resume" onclick="handlePauseResume()">⏹ STOP</button>
+            <button class="btn-action btn-extend" id="btn-extend" onclick="openInlineAction('EXTEND')">➕ ADD PCS</button>
+            <button class="btn-action btn-next" id="btn-next" onclick="openInlineAction('NEW_BATCH')">🚀 NEXT BATCH</button>
+          </div>
+
+          <!-- Inline Action Drawer (Inside Card, no modal popup) -->
+          <div id="inline-action-panel" class="inline-action-panel">
+            <div class="inline-action-title-row">
+              <span id="inline-action-title" class="inline-action-title">Configure Target Pieces:</span>
+              <span class="inline-close-btn" onclick="closeInlineAction()">✕</span>
             </div>
-
-            <!-- View: Monthly -->
-            <div class="tab-view" id="view-monthly">
-              <div class="tab-title">Month-wise Production Reports:</div>
-              <div id="monthly-list" style="display:flex; flex-direction:column; gap:6px;">
-                <div style="color:#94a3b8; font-size:22px;">Loading monthly reports...</div>
-              </div>
+            <div class="inline-action-controls">
+              <input type="number" id="inline-action-input" class="inline-number-input" value="100" min="1" max="10000" />
+              <button id="inline-action-btn" class="btn-action btn-next" style="flex: 1; height: 36px; font-size: 14px; font-weight: 800;" onclick="submitInlineAction()">Start &amp; Run</button>
             </div>
+          </div>
+        </div>
+      </div>
 
-            <!-- View: Recent Batches -->
-            <div class="tab-view" id="view-batches">
-              <div class="tab-title">Recent Batches Execution Log:</div>
-              <div id="batches-list" style="display:flex; flex-direction:column; gap:6px;">
-                <div style="color:#94a3b8; font-size:22px;">Loading batches log...</div>
-              </div>
+      <!-- VIEW 2: PRODUCTION HISTORY & ANALYTICS TABS -->
+      <div id="panel-history" class="main-panel" style="display: none;">
+        <div class="tabs-header">
+          <button class="tab-btn active" onclick="switchTab('hourly')">Hourly</button>
+          <button class="tab-btn" onclick="switchTab('daily')">Daily</button>
+          <button class="tab-btn" onclick="switchTab('weekly')">Weekly</button>
+          <button class="tab-btn" onclick="switchTab('monthly')">Monthly</button>
+          <button class="tab-btn" onclick="switchTab('batches')">Batches</button>
+        </div>
+
+        <div class="tab-content">
+          <!-- View: Hourly -->
+          <div class="tab-view active" id="view-hourly">
+            <div class="tab-title">Hourly Output (Last 12 Hours):</div>
+            <div id="hourly-list" style="display:flex; flex-direction:column; gap:6px;">
+              <div style="color:#94a3b8; font-size:22px;">Loading hourly data...</div>
+            </div>
+          </div>
+
+          <!-- View: Daily -->
+          <div class="tab-view" id="view-daily">
+            <div class="tab-title">Date-wise Production (Last 7 Days):</div>
+            <div id="daily-list" style="display:flex; flex-direction:column; gap:6px;">
+              <div style="color:#94a3b8; font-size:22px;">Loading daily history...</div>
+            </div>
+          </div>
+
+          <!-- View: Weekly (Date-wise breakdown) -->
+          <div class="tab-view" id="view-weekly">
+            <div class="tab-title">Weekly Output (Date-wise Breakdown):</div>
+            <div class="report-grid" id="weekly-grid">
+              <div style="color:#94a3b8; font-size:22px;">Loading weekly breakdown...</div>
+            </div>
+          </div>
+
+          <!-- View: Monthly -->
+          <div class="tab-view" id="view-monthly">
+            <div class="tab-title">Month-wise Production Reports:</div>
+            <div id="monthly-list" style="display:flex; flex-direction:column; gap:6px;">
+              <div style="color:#94a3b8; font-size:22px;">Loading monthly reports...</div>
+            </div>
+          </div>
+
+          <!-- View: Recent Batches -->
+          <div class="tab-view" id="view-batches">
+            <div class="tab-title">Recent Batches Execution Log:</div>
+            <div id="batches-list" style="display:flex; flex-direction:column; gap:6px;">
+              <div style="color:#94a3b8; font-size:22px;">Loading batches log...</div>
             </div>
           </div>
         </div>
@@ -4110,21 +4089,26 @@ function productionMesDisplayPage() {
       }
     }
 
-    function toggleDataExpand() {
-      const wrap = document.getElementById('card-wrap-box');
-      const btnText = document.getElementById('expand-btn-text');
-      const btnIcon = document.getElementById('expand-arrow-icon');
-      if (!wrap) return;
+    let currentMainTab = 'production';
 
-      const isExp = wrap.classList.toggle('expanded');
-      if (btnText && btnIcon) {
-        if (isExp) {
-          btnText.textContent = 'CLOSE';
-          btnIcon.textContent = '❮';
-        } else {
-          btnText.textContent = 'DATA';
-          btnIcon.textContent = '❯';
-        }
+    function switchMainTab(tab) {
+      currentMainTab = tab;
+      const prodPanel = document.getElementById('panel-production');
+      const histPanel = document.getElementById('panel-history');
+      const prodBtn = document.getElementById('nav-btn-prod');
+      const histBtn = document.getElementById('nav-btn-hist');
+
+      if (tab === 'production') {
+        if (prodPanel) prodPanel.style.display = 'flex';
+        if (histPanel) histPanel.style.display = 'none';
+        if (prodBtn) prodBtn.classList.add('active');
+        if (histBtn) histBtn.classList.remove('active');
+      } else {
+        if (prodPanel) prodPanel.style.display = 'none';
+        if (histPanel) histPanel.style.display = 'flex';
+        if (histBtn) histBtn.classList.add('active');
+        if (prodBtn) prodBtn.classList.remove('active');
+        fetchAnalytics();
       }
     }
 
