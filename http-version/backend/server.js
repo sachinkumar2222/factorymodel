@@ -3199,20 +3199,20 @@ function productionMesDisplayPage() {
       width: 100%;
       height: 100%;
       display: flex;
-      justify-content: center;
+      justify-content: flex-start;
       align-items: flex-start;
-      padding: 10px 0;
+      padding: 10px 14px;
     }
     ::-webkit-scrollbar { width: 5px; height: 5px; }
     ::-webkit-scrollbar-thumb { background: rgba(245, 158, 11, 0.4); border-radius: 4px; }
     ::-webkit-scrollbar-track { background: transparent; }
 
     .card-wrap {
-      padding: 6px;
+      padding: 0;
       display: inline-flex;
       width: 100%;
       max-width: 630px;
-      justify-content: center;
+      justify-content: flex-start;
       box-sizing: border-box;
       transition: max-width 0.35s ease;
     }
