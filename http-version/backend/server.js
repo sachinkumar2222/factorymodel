@@ -1535,7 +1535,9 @@ app.post(["/api/batch/new", "/api/batch/next"], async (req, res) => {
     const active = db.prepare("SELECT * FROM batch_management WHERE status IN ('RUNNING', 'PAUSED') ORDER BY id DESC LIMIT 1").get();
     if (active) {
       const finalOutput = Math.max(active.current_output || 0, liveLifetime - active.start_total_count);
-      db.prepare("UPDATE batch_management SET status = 'COMPLETED', end_time = ?, current_output = ? WHERE id = ?").run(nowIso, finalOutput, active.id);
+      const isMet = (Number(active.target_units) > 0 && finalOutput >= Number(active.target_units));
+      const endStatus = isMet ? 'COMPLETED' : 'INCOMPLETE';
+      db.prepare("UPDATE batch_management SET status = ?, end_time = ?, current_output = ? WHERE id = ?").run(endStatus, nowIso, finalOutput, active.id);
     }
 
     const countRow = db.prepare("SELECT COUNT(*) AS c FROM batch_management").get();
@@ -1625,7 +1627,9 @@ app.post("/api/batch/complete", async (req, res) => {
     const liveLifetime = Number(deviceState.sensors?.productCountTotal) || 0;
     const finalOutput = Math.max(active.current_output || 0, liveLifetime - active.start_total_count);
     const endTime = new Date().toISOString();
-    db.prepare("UPDATE batch_management SET status = 'COMPLETED', end_time = ?, current_output = ? WHERE id = ?").run(endTime, finalOutput, active.id);
+    const isMet = (Number(active.target_units) > 0 && finalOutput >= Number(active.target_units));
+    const endStatus = isMet ? 'COMPLETED' : 'INCOMPLETE';
+    db.prepare("UPDATE batch_management SET status = ?, end_time = ?, current_output = ? WHERE id = ?").run(endStatus, endTime, finalOutput, active.id);
 
     // Auto-stop conveyor
     if (typeof setConveyorState === "function") {
@@ -3944,8 +3948,10 @@ function productionMesDisplayPage() {
         const targetTag = document.getElementById('batch-target-val');
         if (targetTag) {
           if (isCompleted || !conveyorOn) {
-            const statusLabel = isCompleted ? '● COMPLETED' : '● STOPPED';
-            targetTag.innerHTML = (batch.target_units || 100) + ' pcs <span style="color:#f87171; font-size:11px; margin-left:3px;">' + statusLabel + '</span>';
+            const isShort = (activeBatchStatus === 'COMPLETED' || activeBatchStatus === 'INCOMPLETE') && !isReached;
+            const statusLabel = isShort ? '● INCOMPLETE' : (isCompleted ? '● COMPLETED' : '● STOPPED');
+            const statusColor = isCompleted && isReached ? '#34d399' : '#f87171';
+            targetTag.innerHTML = (batch.target_units || 100) + ' pcs <span style="color:' + statusColor + '; font-size:11px; margin-left:3px;">' + statusLabel + '</span>';
           } else {
             targetTag.textContent = (batch.target_units || 100) + ' pcs';
           }
@@ -4036,15 +4042,42 @@ function productionMesDisplayPage() {
           batchesEl.innerHTML = a.batches.map(b => {
             const isRun = b.status === 'RUNNING';
             const isPau = b.status === 'PAUSED';
-            const color = isRun ? '#34d399' : isPau ? '#fbbf24' : '#cbd5e1';
+            const target = Number(b.target_units) || 0;
+            const output = Number(b.current_output) || 0;
+            const isShort = (!isRun && !isPau) && target > 0 && output < target;
+            const diff = target - output;
+
+            let statusLabel = b.status;
+            let statusColor = '#34d399';
+            let outputColor = '#ffffff';
+
+            if (isRun) {
+              statusColor = '#34d399';
+              statusLabel = 'RUNNING';
+            } else if (isPau) {
+              statusColor = '#fbbf24';
+              statusLabel = 'PAUSED';
+            } else if (isShort) {
+              statusColor = '#f87171';
+              statusLabel = 'INCOMPLETE';
+              outputColor = '#f87171';
+            } else {
+              statusColor = '#34d399';
+              statusLabel = 'COMPLETED';
+            }
+
+            const diffBadge = isShort
+              ? '<span style="color:#f87171; font-size:18px; font-weight:800; margin-left:6px;">(-' + diff + ' diff)</span>'
+              : '';
+
             return '<div style="display:flex; justify-content:space-between; align-items:center; background:rgba(255,255,255,0.05); padding:10px 14px; border-radius:8px;">' +
               '<div>' +
                 '<strong style="color:#ffbe0b; font-size:26px;">' + b.batch_id + '</strong>' +
-                '<div style="color:#cbd5e1; font-size:22px; font-weight:700;">Target: ' + b.target_units + ' pcs</div>' +
+                '<div style="color:#cbd5e1; font-size:22px; font-weight:700;">Target: ' + b.target_units + ' pcs ' + diffBadge + '</div>' +
               '</div>' +
               '<div style="text-align:right;">' +
-                '<strong style="color:#ffffff; font-size:26px;">' + b.current_output + ' pcs</strong>' +
-                '<div style="color:' + color + '; font-weight:900; font-size:22px;">' + b.status + '</div>' +
+                '<strong style="color:' + outputColor + '; font-size:26px;">' + b.current_output + ' pcs</strong>' +
+                '<div style="color:' + statusColor + '; font-weight:900; font-size:22px;">' + statusLabel + '</div>' +
               '</div>' +
             '</div>';
           }).join('');
