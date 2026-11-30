@@ -3454,6 +3454,7 @@ function productionMesDisplayPage() {
     .progress-info-row {
       display: flex;
       justify-content: space-between;
+      gap: 12px;
       font-size: 22px !important;
       font-weight: 700;
       color: #cbd5e1;
@@ -3932,7 +3933,7 @@ function productionMesDisplayPage() {
         }
 
         document.getElementById('batch-produced-val').textContent = batch.current_output || 0;
-        document.getElementById('batch-pct-val').textContent = isReached ? '100% (REACHED)' : ((batch.progressPct || 0) + '%');
+        document.getElementById('batch-pct-val').textContent = (batch.progressPct !== undefined ? batch.progressPct : 0) + '%';
         document.getElementById('batch-remaining-val').textContent = batch.remainingUnits !== undefined ? batch.remainingUnits : 0;
 
         const fill = document.getElementById('batch-progress-fill');
