@@ -1350,44 +1350,105 @@ function getActiveBatch() {
   return batch;
 }
 
-function getBatchAnalytics() {
+function getBatchAnalytics(fromDate = null, toDate = null) {
+  const dateRe = /^\d{4}-\d{2}-\d{2}$/;
+  let fDate = (fromDate && dateRe.test(fromDate)) ? fromDate : null;
+  let tDate = (toDate && dateRe.test(toDate)) ? toDate : null;
+  if (fDate && !tDate) tDate = fDate;
+  if (!fDate && tDate) fDate = tDate;
+  if (fDate && tDate && fDate > tDate) {
+    const tmp = fDate;
+    fDate = tDate;
+    tDate = tmp;
+  }
+  const hasRange = Boolean(fDate && tDate);
+
   let hourly = [];
   try {
-    const hourlyRows = db.prepare(`
-      SELECT hour_bucket, production_count_total
-      FROM hourly_history
-      ORDER BY hour_bucket DESC
-      LIMIT 13
-    `).all().reverse();
+    if (hasRange) {
+      const startTs = Math.floor(new Date(fDate + 'T00:00:00').getTime() / 1000);
+      const endTs = Math.floor(new Date(tDate + 'T23:59:59').getTime() / 1000);
+      const priorHour = db.prepare(`
+        SELECT hour_bucket, production_count_total
+        FROM hourly_history
+        WHERE hour_bucket < ?
+        ORDER BY hour_bucket DESC
+        LIMIT 1
+      `).get(startTs);
+      const rangeHours = db.prepare(`
+        SELECT hour_bucket, production_count_total
+        FROM hourly_history
+        WHERE hour_bucket >= ? AND hour_bucket <= ?
+        ORDER BY hour_bucket ASC
+      `).all(startTs, endTs);
 
-    if (hourlyRows.length >= 2) {
-      for (let i = 1; i < hourlyRows.length; i++) {
-        const diff = Math.max(0, hourlyRows[i].production_count_total - hourlyRows[i-1].production_count_total);
-        const d = new Date(hourlyRows[i].hour_bucket * 1000);
-        const hourStr = d.getHours().toString().padStart(2, '0') + ':00';
-        hourly.push({
-          label: hourStr,
-          timestamp: hourlyRows[i].hour_bucket,
-          output: diff
+      const combined = priorHour ? [priorHour, ...rangeHours] : rangeHours;
+      if (combined.length >= 2) {
+        for (let i = 1; i < combined.length; i++) {
+          const diff = Math.max(0, combined[i].production_count_total - combined[i-1].production_count_total);
+          const d = new Date(combined[i].hour_bucket * 1000);
+          const hourStr = d.getHours().toString().padStart(2, '0') + ':00';
+          hourly.push({
+            label: hourStr,
+            timestamp: combined[i].hour_bucket,
+            output: diff
+          });
+        }
+      } else {
+        const rawHourly = db.prepare(`
+          SELECT CAST(timestamp / 3600 AS INTEGER) * 3600 AS hour_bucket,
+                 MAX(product_count_total) - MIN(product_count_total) AS diff
+          FROM telemetry_history
+          WHERE timestamp >= ? AND timestamp <= ?
+          GROUP BY CAST(timestamp / 3600 AS INTEGER)
+          ORDER BY hour_bucket ASC
+        `).all(startTs, endTs);
+        hourly = rawHourly.map(r => {
+          const d = new Date(r.hour_bucket * 1000);
+          return {
+            label: d.getHours().toString().padStart(2, '0') + ':00',
+            timestamp: r.hour_bucket,
+            output: Math.max(0, r.diff || 0)
+          };
         });
       }
     } else {
-      const rawHourly = db.prepare(`
-        SELECT CAST(timestamp / 3600 AS INTEGER) * 3600 AS hour_bucket,
-               MAX(product_count_total) - MIN(product_count_total) AS diff
-        FROM telemetry_history
-        GROUP BY CAST(timestamp / 3600 AS INTEGER)
+      const hourlyRows = db.prepare(`
+        SELECT hour_bucket, production_count_total
+        FROM hourly_history
         ORDER BY hour_bucket DESC
-        LIMIT 10
+        LIMIT 13
       `).all().reverse();
-      hourly = rawHourly.map(r => {
-        const d = new Date(r.hour_bucket * 1000);
-        return {
-          label: d.getHours().toString().padStart(2, '0') + ':00',
-          timestamp: r.hour_bucket,
-          output: Math.max(0, r.diff || 0)
-        };
-      });
+
+      if (hourlyRows.length >= 2) {
+        for (let i = 1; i < hourlyRows.length; i++) {
+          const diff = Math.max(0, hourlyRows[i].production_count_total - hourlyRows[i-1].production_count_total);
+          const d = new Date(hourlyRows[i].hour_bucket * 1000);
+          const hourStr = d.getHours().toString().padStart(2, '0') + ':00';
+          hourly.push({
+            label: hourStr,
+            timestamp: hourlyRows[i].hour_bucket,
+            output: diff
+          });
+        }
+      } else {
+        const rawHourly = db.prepare(`
+          SELECT CAST(timestamp / 3600 AS INTEGER) * 3600 AS hour_bucket,
+                 MAX(product_count_total) - MIN(product_count_total) AS diff
+          FROM telemetry_history
+          GROUP BY CAST(timestamp / 3600 AS INTEGER)
+          ORDER BY hour_bucket DESC
+          LIMIT 10
+        `).all().reverse();
+        hourly = rawHourly.map(r => {
+          const d = new Date(r.hour_bucket * 1000);
+          return {
+            label: d.getHours().toString().padStart(2, '0') + ':00',
+            timestamp: r.hour_bucket,
+            output: Math.max(0, r.diff || 0)
+          };
+        });
+      }
     }
   } catch (e) {
     console.error("[ANALYTICS] Hourly error:", e.message);
@@ -1395,14 +1456,45 @@ function getBatchAnalytics() {
 
   let daily = [];
   try {
-    const dailyRows = db.prepare(`
-      SELECT day_date, production_count_total
-      FROM daily_history
-      ORDER BY day_date DESC
-      LIMIT 8
-    `).all().reverse();
-
     const monthsList = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+    let dailyRows = [];
+    if (hasRange) {
+      const priorDay = db.prepare(`
+        SELECT day_date, production_count_total
+        FROM daily_history
+        WHERE day_date < ?
+        ORDER BY day_date DESC
+        LIMIT 1
+      `).get(fDate);
+      const rangeDays = db.prepare(`
+        SELECT day_date, production_count_total
+        FROM daily_history
+        WHERE day_date >= ? AND day_date <= ?
+        ORDER BY day_date ASC
+      `).all(fDate, tDate);
+      dailyRows = priorDay ? [priorDay, ...rangeDays] : rangeDays;
+      if (!priorDay && dailyRows.length > 0) {
+        const firstDay = dailyRows[0];
+        const parts = (firstDay.day_date || '').split('-');
+        const formattedDate = (parts.length === 3)
+          ? (parts[2] + ' ' + (monthsList[parseInt(parts[1], 10) - 1] || parts[1]))
+          : firstDay.day_date.slice(5);
+        daily.push({
+          date: firstDay.day_date,
+          label: formattedDate,
+          output: 0,
+          totalCumulative: firstDay.production_count_total
+        });
+      }
+    } else {
+      dailyRows = db.prepare(`
+        SELECT day_date, production_count_total
+        FROM daily_history
+        ORDER BY day_date DESC
+        LIMIT 8
+      `).all().reverse();
+    }
+
     for (let i = 1; i < dailyRows.length; i++) {
       const diff = Math.max(0, dailyRows[i].production_count_total - dailyRows[i-1].production_count_total);
       const parts = (dailyRows[i].day_date || '').split('-');
@@ -1424,7 +1516,7 @@ function getBatchAnalytics() {
   let weekly = [];
   try {
     const monthsList = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
-    const weekRows = daily.slice(-7);
+    const weekRows = hasRange ? daily : daily.slice(-7);
     weekly = weekRows.map(d => {
       const parts = (d.date || '').split('-');
       const formattedDate = (parts.length === 3)
@@ -1443,16 +1535,27 @@ function getBatchAnalytics() {
 
   let monthly = [];
   try {
-    const monthlyRows = db.prepare(`
-      SELECT substr(day_date, 1, 7) AS month_str,
-             MAX(production_count_total) - MIN(production_count_total) AS output,
-             MAX(production_count_total) AS month_end_total,
-             COUNT(DISTINCT day_date) AS active_days
-      FROM daily_history
-      GROUP BY substr(day_date, 1, 7)
-      ORDER BY month_str DESC
-      LIMIT 6
-    `).all().reverse();
+    const monthlyRows = hasRange
+      ? db.prepare(`
+          SELECT substr(day_date, 1, 7) AS month_str,
+                 MAX(production_count_total) - MIN(production_count_total) AS output,
+                 MAX(production_count_total) AS month_end_total,
+                 COUNT(DISTINCT day_date) AS active_days
+          FROM daily_history
+          WHERE day_date >= ? AND day_date <= ?
+          GROUP BY substr(day_date, 1, 7)
+          ORDER BY month_str ASC
+        `).all(fDate, tDate)
+      : db.prepare(`
+          SELECT substr(day_date, 1, 7) AS month_str,
+                 MAX(production_count_total) - MIN(production_count_total) AS output,
+                 MAX(production_count_total) AS month_end_total,
+                 COUNT(DISTINCT day_date) AS active_days
+          FROM daily_history
+          GROUP BY substr(day_date, 1, 7)
+          ORDER BY month_str DESC
+          LIMIT 6
+        `).all().reverse();
 
     monthly = monthlyRows.map(r => ({
       month: r.month_str,
@@ -1466,17 +1569,34 @@ function getBatchAnalytics() {
 
   let batches = [];
   try {
-    batches = db.prepare(`
-      SELECT id, batch_id, product_name, target_units, start_total_count, current_output, status, start_time, end_time
-      FROM batch_management
-      ORDER BY id DESC
-      LIMIT 6
-    `).all();
+    batches = hasRange
+      ? db.prepare(`
+          SELECT id, batch_id, product_name, target_units, start_total_count, current_output, status, start_time, end_time
+          FROM batch_management
+          WHERE date(start_time, 'localtime') >= ? AND date(start_time, 'localtime') <= ?
+          ORDER BY id DESC
+          LIMIT 50
+        `).all(fDate, tDate)
+      : db.prepare(`
+          SELECT id, batch_id, product_name, target_units, start_total_count, current_output, status, start_time, end_time
+          FROM batch_management
+          ORDER BY id DESC
+          LIMIT 6
+        `).all();
   } catch (e) {
     console.error("[ANALYTICS] Batches error:", e.message);
   }
 
-  return { hourly, daily, weekly, monthly, batches };
+  const totalRangeOutput = daily.reduce((sum, d) => sum + (Number(d.output) || 0), 0);
+
+  return {
+    hourly,
+    daily,
+    weekly,
+    monthly,
+    batches,
+    filter: hasRange ? { from: fDate, to: tDate, totalOutput: totalRangeOutput } : null
+  };
 }
 
 app.get("/api/batch/active", async (req, res) => {
@@ -1679,7 +1799,9 @@ app.post("/api/batch/extend", async (req, res) => {
 
 app.get("/api/batch/analytics", (req, res) => {
   try {
-    const analytics = getBatchAnalytics();
+    const fromDate = typeof req.query.from === "string" ? req.query.from.trim() : null;
+    const toDate = typeof req.query.to === "string" ? req.query.to.trim() : null;
+    const analytics = getBatchAnalytics(fromDate, toDate);
     res.json({
       success: true,
       analytics
@@ -3518,6 +3640,93 @@ function productionMesDisplayPage() {
       box-shadow: 0 0 14px rgba(255, 190, 11, 0.7);
     }
 
+    /* Analytics Date Range Filter Bar */
+    .date-filter-bar {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      background: rgba(0, 0, 0, 0.42);
+      border: 1px solid rgba(251, 191, 36, 0.25);
+      border-radius: 8px;
+      padding: 6px 10px;
+      width: 100%;
+      box-sizing: border-box;
+      flex-wrap: wrap;
+    }
+    .date-filter-group {
+      display: flex;
+      align-items: center;
+      gap: 5px;
+      flex: 1;
+      min-width: 155px;
+    }
+    .date-filter-label {
+      font-size: 15px !important;
+      font-weight: 800;
+      color: #fef08a;
+      text-transform: uppercase;
+      white-space: nowrap;
+    }
+    .date-input {
+      flex: 1;
+      height: 34px;
+      background: #1e293b;
+      border: 1px solid rgba(255, 255, 255, 0.2);
+      border-radius: 6px;
+      color: #ffffff;
+      font-size: 15px !important;
+      font-weight: 700;
+      padding: 0 8px;
+      outline: none;
+      color-scheme: dark;
+      box-sizing: border-box;
+      min-width: 0;
+    }
+    .date-input:focus {
+      border-color: #fbbf24;
+    }
+    .date-filter-btn {
+      height: 34px;
+      padding: 0 12px;
+      border-radius: 6px;
+      border: 1px solid #fde047;
+      background: linear-gradient(135deg, #ffbe0b, #f59e0b);
+      color: #111827;
+      font-size: 14px !important;
+      font-weight: 900;
+      cursor: pointer;
+      text-transform: uppercase;
+      white-space: nowrap;
+    }
+    .date-filter-clear {
+      height: 34px;
+      padding: 0 10px;
+      border-radius: 6px;
+      border: 1px solid rgba(148, 163, 184, 0.45);
+      background: rgba(148, 163, 184, 0.18);
+      color: #e2e8f0;
+      font-size: 14px !important;
+      font-weight: 800;
+      cursor: pointer;
+      text-transform: uppercase;
+      white-space: nowrap;
+      display: none;
+    }
+    .date-range-summary {
+      font-size: 16px !important;
+      font-weight: 800;
+      color: #34d399;
+      background: rgba(16, 185, 129, 0.14);
+      border: 1px solid rgba(52, 211, 153, 0.35);
+      border-radius: 6px;
+      padding: 4px 10px;
+      display: none;
+      justify-content: space-between;
+      align-items: center;
+      width: 100%;
+      box-sizing: border-box;
+    }
+
     /* Analytics Navigation Tabs (Contained, no overflow) */
     .tabs-header {
       display: flex;
@@ -3817,6 +4026,24 @@ function productionMesDisplayPage() {
 
       <!-- VIEW 2: PRODUCTION HISTORY & ANALYTICS TABS -->
       <div id="panel-history" class="main-panel" style="display: none;">
+        <div class="date-filter-bar">
+          <div class="date-filter-group">
+            <span class="date-filter-label">From:</span>
+            <input type="date" id="hist-from-date" class="date-input" />
+          </div>
+          <div class="date-filter-group">
+            <span class="date-filter-label">To:</span>
+            <input type="date" id="hist-to-date" class="date-input" />
+          </div>
+          <button class="date-filter-btn" onclick="applyDateFilter()">Filter</button>
+          <button id="btn-clear-date-filter" class="date-filter-clear" onclick="clearDateFilter()">Clear</button>
+        </div>
+
+        <div id="date-range-summary" class="date-range-summary">
+          <span id="date-range-text">Filtered Range</span>
+          <span id="date-range-total">Total: 0 pcs</span>
+        </div>
+
         <div class="tabs-header">
           <button class="tab-btn active" onclick="switchTab('hourly')">Hourly</button>
           <button class="tab-btn" onclick="switchTab('daily')">Daily</button>
@@ -3942,114 +4169,180 @@ function productionMesDisplayPage() {
       }
     }
 
+    let filterFromDate = '';
+    let filterToDate = '';
+
+    function applyDateFilter() {
+      const fromEl = document.getElementById('hist-from-date');
+      const toEl = document.getElementById('hist-to-date');
+      filterFromDate = fromEl ? fromEl.value : '';
+      filterToDate = toEl ? toEl.value : '';
+      const clearBtn = document.getElementById('btn-clear-date-filter');
+      if (clearBtn) {
+        clearBtn.style.display = (filterFromDate || filterToDate) ? 'inline-block' : 'none';
+      }
+      fetchAnalytics();
+    }
+
+    function clearDateFilter() {
+      const fromEl = document.getElementById('hist-from-date');
+      const toEl = document.getElementById('hist-to-date');
+      if (fromEl) fromEl.value = '';
+      if (toEl) toEl.value = '';
+      filterFromDate = '';
+      filterToDate = '';
+      const clearBtn = document.getElementById('btn-clear-date-filter');
+      if (clearBtn) clearBtn.style.display = 'none';
+      const summaryEl = document.getElementById('date-range-summary');
+      if (summaryEl) summaryEl.style.display = 'none';
+      fetchAnalytics();
+    }
+
     async function fetchAnalytics() {
       try {
-        const res = await fetch('/api/batch/analytics', { cache: 'no-store' });
+        const params = new URLSearchParams();
+        if (filterFromDate) params.set('from', filterFromDate);
+        if (filterToDate) params.set('to', filterToDate);
+        const qs = params.toString();
+        const url = '/api/batch/analytics' + (qs ? '?' + qs : '');
+        const res = await fetch(url, { cache: 'no-store' });
         const data = await res.json();
         if (!data.success || !data.analytics) return;
 
         const a = data.analytics;
 
+        const summaryEl = document.getElementById('date-range-summary');
+        const rangeTextEl = document.getElementById('date-range-text');
+        const rangeTotalEl = document.getElementById('date-range-total');
+        if (summaryEl && a.filter) {
+          summaryEl.style.display = 'flex';
+          if (rangeTextEl) rangeTextEl.textContent = a.filter.from + ' to ' + a.filter.to;
+          if (rangeTotalEl) rangeTotalEl.textContent = 'Total: ' + a.filter.totalOutput + ' pcs';
+        } else if (summaryEl) {
+          summaryEl.style.display = 'none';
+        }
+
+        const emptyMsg = '<div style="color:#94a3b8; font-size:22px; padding:10px 0;">No data found for selected date range.</div>';
+
         // 1. Hourly render
         const hourlyEl = document.getElementById('hourly-list');
-        if (hourlyEl && Array.isArray(a.hourly) && a.hourly.length) {
-          const maxOut = Math.max(1, ...a.hourly.map(h => h.output));
-          hourlyEl.innerHTML = a.hourly.slice(-8).map(h => {
-            const pct = Math.round((h.output / maxOut) * 100);
-            return '<div class="bar-row">' +
-              '<span class="bar-label">' + h.label + '</span>' +
-              '<div class="bar-track"><div class="bar-fill" style="width:' + pct + '%;"></div></div>' +
-              '<span class="bar-val">' + h.output + ' pcs</span>' +
-            '</div>';
-          }).join('');
+        if (hourlyEl) {
+          if (Array.isArray(a.hourly) && a.hourly.length) {
+            const maxOut = Math.max(1, ...a.hourly.map(h => h.output));
+            hourlyEl.innerHTML = a.hourly.slice(-12).map(h => {
+              const pct = Math.round((h.output / maxOut) * 100);
+              return '<div class="bar-row">' +
+                '<span class="bar-label">' + h.label + '</span>' +
+                '<div class="bar-track"><div class="bar-fill" style="width:' + pct + '%;"></div></div>' +
+                '<span class="bar-val">' + h.output + ' pcs</span>' +
+              '</div>';
+            }).join('');
+          } else {
+            hourlyEl.innerHTML = emptyMsg;
+          }
         }
 
         // 2. Daily render
         const dailyEl = document.getElementById('daily-list');
-        if (dailyEl && Array.isArray(a.daily) && a.daily.length) {
-          const maxDay = Math.max(1, ...a.daily.map(d => d.output));
-          dailyEl.innerHTML = a.daily.map(d => {
-            const pct = Math.round((d.output / maxDay) * 100);
-            return '<div class="bar-row">' +
-              '<span class="bar-label">' + (d.label || d.date) + '</span>' +
-              '<div class="bar-track"><div class="bar-fill" style="width:' + pct + '%; background: linear-gradient(90deg, #ff9e00, #34d399);"></div></div>' +
-              '<span class="bar-val">' + d.output + ' pcs</span>' +
-            '</div>';
-          }).join('');
+        if (dailyEl) {
+          if (Array.isArray(a.daily) && a.daily.length) {
+            const maxDay = Math.max(1, ...a.daily.map(d => d.output));
+            dailyEl.innerHTML = a.daily.map(d => {
+              const pct = Math.round((d.output / maxDay) * 100);
+              return '<div class="bar-row">' +
+                '<span class="bar-label">' + (d.label || d.date) + '</span>' +
+                '<div class="bar-track"><div class="bar-fill" style="width:' + pct + '%; background: linear-gradient(90deg, #ff9e00, #34d399);"></div></div>' +
+                '<span class="bar-val">' + d.output + ' pcs</span>' +
+              '</div>';
+            }).join('');
+          } else {
+            dailyEl.innerHTML = emptyMsg;
+          }
         }
 
         // 3. Weekly render (Date-wise breakdown)
         const weeklyEl = document.getElementById('weekly-grid');
-        if (weeklyEl && Array.isArray(a.weekly) && a.weekly.length) {
-          const todayStr = new Date().toISOString().slice(0, 10);
-          weeklyEl.innerHTML = a.weekly.map(w => {
-            const isToday = w.date === todayStr;
-            return '<div class="report-card ' + (isToday ? 'today' : '') + '">' +
-              '<span class="report-key">' + (w.day || w.date) + '</span>' +
-              '<span class="report-num">' + w.output + '</span>' +
-              '<span class="report-unit">pcs</span>' +
-            '</div>';
-          }).join('');
+        if (weeklyEl) {
+          if (Array.isArray(a.weekly) && a.weekly.length) {
+            const todayStr = new Date().toISOString().slice(0, 10);
+            weeklyEl.innerHTML = a.weekly.map(w => {
+              const isToday = w.date === todayStr;
+              return '<div class="report-card ' + (isToday ? 'today' : '') + '">' +
+                '<span class="report-key">' + (w.day || w.date) + '</span>' +
+                '<span class="report-num">' + w.output + '</span>' +
+                '<span class="report-unit">pcs</span>' +
+              '</div>';
+            }).join('');
+          } else {
+            weeklyEl.innerHTML = emptyMsg;
+          }
         }
 
         // 4. Monthly render
         const monthlyEl = document.getElementById('monthly-list');
-        if (monthlyEl && Array.isArray(a.monthly) && a.monthly.length) {
-          monthlyEl.innerHTML = a.monthly.map(m => {
-            return '<div style="display:flex; justify-content:space-between; align-items:center; background:rgba(255,255,255,0.05); padding:10px 14px; border-radius:8px;">' +
-              '<div style="display:flex; flex-direction:column;">' +
-                '<strong style="color:#fef08a; font-size:29px;">' + m.month + '</strong>' +
-                '<span style="font-size:25px; color:#cbd5e1;">' + m.activeDays + ' production days</span>' +
-              '</div>' +
-              '<div style="text-align:right;">' +
-                '<strong style="color:#ffbe0b; font-size:31px;">' + m.output + ' pcs</strong>' +
-                '<div style="font-size:25px; color:#cbd5e1;">Cumulative: ' + m.endTotal + '</div>' +
-              '</div>' +
-            '</div>';
-          }).join('');
+        if (monthlyEl) {
+          if (Array.isArray(a.monthly) && a.monthly.length) {
+            monthlyEl.innerHTML = a.monthly.map(m => {
+              return '<div style="display:flex; justify-content:space-between; align-items:center; background:rgba(255,255,255,0.05); padding:10px 14px; border-radius:8px;">' +
+                '<div style="display:flex; flex-direction:column;">' +
+                  '<strong style="color:#fef08a; font-size:29px;">' + m.month + '</strong>' +
+                  '<span style="font-size:25px; color:#cbd5e1;">' + m.activeDays + ' production days</span>' +
+                '</div>' +
+                '<div style="text-align:right;">' +
+                  '<strong style="color:#ffbe0b; font-size:31px;">' + m.output + ' pcs</strong>' +
+                  '<div style="font-size:25px; color:#cbd5e1;">Cumulative: ' + m.endTotal + '</div>' +
+                '</div>' +
+              '</div>';
+            }).join('');
+          } else {
+            monthlyEl.innerHTML = emptyMsg;
+          }
         }
 
         // 5. Batches log render
         const batchesEl = document.getElementById('batches-list');
-        if (batchesEl && Array.isArray(a.batches) && a.batches.length) {
-          batchesEl.innerHTML = a.batches.map(b => {
-            const isRun = b.status === 'RUNNING';
-            const isPau = b.status === 'PAUSED';
-            const target = Number(b.target_units) || 0;
-            const output = Number(b.current_output) || 0;
-            const isShort = (!isRun && !isPau) && target > 0 && output < target;
-            const diff = target - output;
+        if (batchesEl) {
+          if (Array.isArray(a.batches) && a.batches.length) {
+            batchesEl.innerHTML = a.batches.map(b => {
+              const isRun = b.status === 'RUNNING';
+              const isPau = b.status === 'PAUSED';
+              const target = Number(b.target_units) || 0;
+              const output = Number(b.current_output) || 0;
+              const isShort = (!isRun && !isPau) && target > 0 && output < target;
 
-            let statusLabel = b.status;
-            let statusColor = '#34d399';
-            let outputColor = '#ffffff';
+              let statusLabel = b.status;
+              let statusColor = '#34d399';
+              let outputColor = '#ffffff';
 
-            if (isRun) {
-              statusColor = '#34d399';
-              statusLabel = 'RUNNING';
-            } else if (isPau) {
-              statusColor = '#fbbf24';
-              statusLabel = 'PAUSED';
-            } else if (isShort) {
-              statusColor = '#f87171';
-              statusLabel = 'INCOMPLETE';
-              outputColor = '#f87171';
-            } else {
-              statusColor = '#34d399';
-              statusLabel = 'COMPLETED';
-            }
+              if (isRun) {
+                statusColor = '#34d399';
+                statusLabel = 'RUNNING';
+              } else if (isPau) {
+                statusColor = '#fbbf24';
+                statusLabel = 'PAUSED';
+              } else if (isShort) {
+                statusColor = '#f87171';
+                statusLabel = 'INCOMPLETE';
+                outputColor = '#f87171';
+              } else {
+                statusColor = '#34d399';
+                statusLabel = 'COMPLETED';
+              }
 
-            return '<div style="display:flex; justify-content:space-between; align-items:center; background:rgba(255,255,255,0.05); padding:10px 14px; border-radius:8px;">' +
-              '<div>' +
-                '<strong style="color:#ffbe0b; font-size:29px;">' + b.batch_id + '</strong>' +
-                '<div style="color:#cbd5e1; font-size:25px; font-weight:700;">Target: ' + b.target_units + ' pcs</div>' +
-              '</div>' +
-              '<div style="text-align:right;">' +
-                '<strong style="color:' + outputColor + '; font-size:29px;">' + b.current_output + ' pcs</strong>' +
-                '<div style="color:' + statusColor + '; font-weight:900; font-size:25px;">' + statusLabel + '</div>' +
-              '</div>' +
-            '</div>';
-          }).join('');
+              return '<div style="display:flex; justify-content:space-between; align-items:center; background:rgba(255,255,255,0.05); padding:10px 14px; border-radius:8px;">' +
+                '<div>' +
+                  '<strong style="color:#ffbe0b; font-size:29px;">' + b.batch_id + '</strong>' +
+                  '<div style="color:#cbd5e1; font-size:25px; font-weight:700;">Target: ' + b.target_units + ' pcs</div>' +
+                '</div>' +
+                '<div style="text-align:right;">' +
+                  '<strong style="color:' + outputColor + '; font-size:29px;">' + b.current_output + ' pcs</strong>' +
+                  '<div style="color:' + statusColor + '; font-weight:900; font-size:25px;">' + statusLabel + '</div>' +
+                '</div>' +
+              '</div>';
+            }).join('');
+          } else {
+            batchesEl.innerHTML = emptyMsg;
+          }
         }
 
       } catch (err) {
