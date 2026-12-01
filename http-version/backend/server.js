@@ -2076,7 +2076,7 @@ app.get("/api/monitor/system", (req, res) => {
    ============================================================ */
 
 function iframeDisplayPage(arg1, arg2, arg3, arg4) {
-  let title, valueExpression, unit, theme, icon, type, metricLabel, rowLabel;
+  let title, valueExpression, unit, theme, icon, type, metricLabel, rowLabel, controlBase;
 
   if (typeof arg1 === "object" && arg1 !== null) {
     title = arg1.title || "Display";
@@ -2087,6 +2087,7 @@ function iframeDisplayPage(arg1, arg2, arg3, arg4) {
     type = arg1.type || "sensor";
     metricLabel = arg1.metricLabel || title;
     rowLabel = arg1.rowLabel || title;
+    controlBase = arg1.controlBase || "";
   } else {
     title = arg1 || "Display";
     valueExpression = arg2 || "''";
@@ -2098,6 +2099,7 @@ function iframeDisplayPage(arg1, arg2, arg3, arg4) {
     type = options.type || (isLaser ? "laser" : "sensor");
     metricLabel = options.metricLabel || title;
     rowLabel = options.rowLabel || title;
+    controlBase = options.controlBase || "";
   }
 
   let bodyHtml = "";
@@ -2111,7 +2113,15 @@ function iframeDisplayPage(arg1, arg2, arg3, arg4) {
         </div>
       </div>`;
   } else if (type === "switch") {
-    bodyHtml = `
+    bodyHtml = controlBase
+      ? `
+      <div class="control-row">
+        <div class="btn-group">
+          <button class="state-btn btn-on" id="btn-on" onclick="triggerSwitch('on')">ON</button>
+          <button class="state-btn btn-off" id="btn-off" onclick="triggerSwitch('off')">OFF</button>
+        </div>
+      </div>`
+      : `
       <div class="control-row">
         <div class="btn-group">
           <span class="state-btn btn-on" id="btn-on">ON</span>
@@ -2553,6 +2563,25 @@ function iframeDisplayPage(arg1, arg2, arg3, arg4) {
         }
       } catch (err) {
         console.error('Update error:', err);
+      }
+    }
+
+    async function triggerSwitch(action) {
+      const controlBase = ${JSON.stringify(controlBase)};
+      if (!controlBase) return;
+      const endpoint = controlBase + '/' + action;
+      const btnOn = document.getElementById('btn-on');
+      const btnOff = document.getElementById('btn-off');
+      const isOn = action === 'on';
+      if (btnOn && btnOff) {
+        btnOn.className = 'state-btn btn-on' + (isOn ? ' active-on' : '');
+        btnOff.className = 'state-btn btn-off' + (!isOn ? ' active-off' : '');
+      }
+      try {
+        await fetch(endpoint, { method: 'POST' });
+        setTimeout(updateDisplay, 400);
+      } catch (err) {
+        console.error('Trigger switch error:', err);
       }
     }
 
@@ -3214,7 +3243,8 @@ app.get(
             theme: req.query.theme || "gold",
             icon: "💡",
             type: "switch",
-            rowLabel: "Main Lighting"
+            rowLabel: "Main Lighting",
+            controlBase: "/api/control/lighting"
           })
         );
       }
@@ -4864,7 +4894,8 @@ app.get(
             theme: req.query.theme || "indigo",
             icon: "🔄",
             type: "switch",
-            rowLabel: "Conveyor Motor"
+            rowLabel: "Conveyor Motor",
+            controlBase: "/api/control/conveyor"
           })
         );
       } else {
@@ -4939,7 +4970,8 @@ app.get("/display/lighting-status", (req, res) => {
         theme: req.query.theme || "gold",
         icon: "💡",
         type: "switch",
-        rowLabel: "Main Lighting"
+        rowLabel: "Main Lighting",
+        controlBase: "/api/control/lighting"
       })
     );
   } else {
@@ -4957,7 +4989,8 @@ app.get("/display/mist1-status", (req, res) => {
         theme: req.query.theme || "teal",
         icon: "🌫️",
         type: "switch",
-        rowLabel: "Mist Machine 1"
+        rowLabel: "Mist Machine 1",
+        controlBase: "/api/control/mist1"
       })
     );
   } else {
@@ -4975,7 +5008,8 @@ app.get("/display/mist2-status", (req, res) => {
         theme: req.query.theme || "cyan",
         icon: "🌫️",
         type: "switch",
-        rowLabel: "Mist Machine 2"
+        rowLabel: "Mist Machine 2",
+        controlBase: "/api/control/mist2"
       })
     );
   } else {
@@ -4992,7 +5026,8 @@ app.get("/display/heater-status", (req, res) => {
       theme: req.query.theme || "coral",
       icon: "🔥",
       type: "switch",
-      rowLabel: "Heater Element"
+      rowLabel: "Heater Element",
+      controlBase: "/api/control/heater"
     })
   );
 });
