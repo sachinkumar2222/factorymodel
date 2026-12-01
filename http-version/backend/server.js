@@ -1397,9 +1397,16 @@ function getActiveBatch() {
 }
 
 function getBatchAnalytics(fromDate = null, toDate = null) {
+  // Keep hourly & daily aggregates fresh for live/today accuracy
+  refreshHourlyHistory();
+  refreshDailyHistory();
+
+  const todayLocal = new Date(Date.now() - new Date().getTimezoneOffset() * 60000).toISOString().slice(0, 10);
   const dateRe = /^\d{4}-\d{2}-\d{2}$/;
   let fDate = (fromDate && dateRe.test(fromDate)) ? fromDate : null;
   let tDate = (toDate && dateRe.test(toDate)) ? toDate : null;
+  if (fDate && fDate > todayLocal) fDate = todayLocal;
+  if (tDate && tDate > todayLocal) tDate = todayLocal;
   if (fDate && !tDate) tDate = fDate;
   if (!fDate && tDate) fDate = tDate;
   if (fDate && tDate && fDate > tDate) {
@@ -1411,7 +1418,9 @@ function getBatchAnalytics(fromDate = null, toDate = null) {
 
   let hourly = [];
   try {
-    if (hasRange) {
+    if (hasRange && fDate !== tDate) {
+      hourly = [];
+    } else if (hasRange) {
       const startTs = Math.floor(new Date(fDate + 'T00:00:00').getTime() / 1000);
       const endTs = Math.floor(new Date(tDate + 'T23:59:59').getTime() / 1000);
       const priorHour = db.prepare(`
@@ -4266,7 +4275,31 @@ function productionMesDisplayPage() {
     let filterFromDate = '';
     let filterToDate = '';
 
+    function getTodayLocalDate() {
+      const now = new Date();
+      return new Date(now.getTime() - now.getTimezoneOffset() * 60000).toISOString().slice(0, 10);
+    }
+
+    function syncDatePickerBounds() {
+      const today = getTodayLocalDate();
+      const fromEl = document.getElementById('hist-from-date');
+      const toEl = document.getElementById('hist-to-date');
+      if (fromEl) {
+        if (fromEl.value && fromEl.value > today) fromEl.value = today;
+        fromEl.max = (toEl && toEl.value && toEl.value < today) ? toEl.value : today;
+      }
+      if (toEl) {
+        if (toEl.value && toEl.value > today) toEl.value = today;
+        toEl.max = today;
+        toEl.min = (fromEl && fromEl.value) ? fromEl.value : '';
+        if (fromEl && fromEl.value && toEl.value && toEl.value < fromEl.value) {
+          toEl.value = fromEl.value;
+        }
+      }
+    }
+
     function applyDateFilter() {
+      syncDatePickerBounds();
       const fromEl = document.getElementById('hist-from-date');
       const toEl = document.getElementById('hist-to-date');
       filterFromDate = fromEl ? fromEl.value : '';
@@ -4285,10 +4318,19 @@ function productionMesDisplayPage() {
       if (toEl) toEl.value = '';
       filterFromDate = '';
       filterToDate = '';
+      syncDatePickerBounds();
       const clearBtn = document.getElementById('btn-clear-date-filter');
       if (clearBtn) clearBtn.style.display = 'none';
       fetchAnalytics();
     }
+
+    (function initDatePickers() {
+      syncDatePickerBounds();
+      const fromEl = document.getElementById('hist-from-date');
+      const toEl = document.getElementById('hist-to-date');
+      if (fromEl) fromEl.addEventListener('change', syncDatePickerBounds);
+      if (toEl) toEl.addEventListener('change', syncDatePickerBounds);
+    })();
 
     async function fetchAnalytics() {
       try {
