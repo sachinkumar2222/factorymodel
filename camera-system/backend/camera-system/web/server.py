@@ -62,11 +62,12 @@ class Handler(SimpleHTTPRequestHandler):
         return name,p
 
     def do_GET(self):
-        if self.path=="/api/recordings": return self.recordings()
-        if self.path=="/api/storage": return self.storage()
-        if self.path.startswith("/video/"): return self.video("/video/")
-        if self.path.startswith("/download/"): return self.download()
-        if self.path.startswith("/thumbnail/"): return self.thumbnail()
+        clean_path = self.path.split("?", 1)[0]
+        if clean_path=="/api/recordings": return self.recordings()
+        if clean_path=="/api/storage": return self.storage()
+        if clean_path.startswith("/video/"): return self.video("/video/")
+        if clean_path.startswith("/download/"): return self.download()
+        if clean_path.startswith("/thumbnail/"): return self.thumbnail()
         return super().do_GET()
 
     def recordings(self):

@@ -39,11 +39,13 @@ RECORDINGS_DIR = os.environ.get("RECORDINGS_DIR", "/opt/factory-camera/recording
 # cam3 = Conveyor
 # ============================================================
 
+RTSP_BASE_URL = os.environ.get("RTSP_BASE_URL", "rtsp://127.0.0.1:8554").rstrip("/")
+
 CAMERA_MAP = {
-    1: "rtsp://127.0.0.1:8554/cam6",
-    2: "rtsp://127.0.0.1:8554/cam1",
-    3: "rtsp://127.0.0.1:8554/cam4",
-    4: "rtsp://127.0.0.1:8554/cam5",
+    1: f"{RTSP_BASE_URL}/cam6",
+    2: f"{RTSP_BASE_URL}/cam1",
+    3: f"{RTSP_BASE_URL}/cam4",
+    4: f"{RTSP_BASE_URL}/cam5",
 }
 
 
@@ -287,7 +289,8 @@ def intrusion():
     # Validate intrusion flag
     # --------------------------------------------------------
 
-    if data.get("switchyardIntrusion") is not True:
+    is_intrusion = data.get("switchyardIntrusion") is True or data.get("intrusion") is True
+    if not is_intrusion:
 
         return jsonify({
             "success": False,
@@ -299,7 +302,7 @@ def intrusion():
     # Get zone reported by ESP32
     # --------------------------------------------------------
 
-    received_zone = data.get("switchyardZone")
+    received_zone = data.get("switchyardZone") if "switchyardZone" in data else data.get("zone")
 
 
     if received_zone not in (1, 2, 3, 4):

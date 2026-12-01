@@ -28,13 +28,17 @@ services:
     image: factory-camera-recorder:latest
     container_name: factory-camera-recorder
     restart: unless-stopped
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
     ports:
       - "${CAMERA_TRIGGER_PORT:-8081}:8081"
     environment:
       - PORT=8081
       - RECORDINGS_DIR=/opt/factory-camera/recordings
+      - RTSP_BASE_URL=${RTSP_BASE_URL:-rtsp://host.docker.internal:8554}
     volumes:
       - ${RECORDINGS_PATH:-./recordings}:/opt/factory-camera/recordings
+      - ./camera-system/backend/camera_http_service.py:/opt/factory-camera/camera_http_service.py
 
   camera-dashboard:
     build:

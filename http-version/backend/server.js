@@ -492,6 +492,39 @@ async function pollCameraService() {
   }
 }
 
+const lastIntrusionTriggerAt = {};
+
+async function triggerCameraIntrusion(zoneNum) {
+  const now = Date.now();
+  if (lastIntrusionTriggerAt[zoneNum] && now - lastIntrusionTriggerAt[zoneNum] < 12000) {
+    return;
+  }
+  lastIntrusionTriggerAt[zoneNum] = now;
+  try {
+    console.log(`[CAMERA TRIGGER] Laser Zone ${zoneNum} INTRUSION -> POST ${CAMERA_URL}/intrusion`);
+    const controller = new AbortController();
+    const timeout = setTimeout(() => controller.abort(), 3000);
+    const resp = await fetch(`${CAMERA_URL}/intrusion`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        switchyardIntrusion: true,
+        switchyardZone: zoneNum,
+        source: "backend_telemetry"
+      }),
+      signal: controller.signal
+    });
+    clearTimeout(timeout);
+    if (resp.ok || resp.status === 409) {
+      setTimeout(pollCameraService, 250);
+    } else {
+      console.error(`[CAMERA TRIGGER] HTTP ${resp.status} for zone ${zoneNum}`);
+    }
+  } catch (err) {
+    console.error(`[CAMERA TRIGGER ERROR] Zone ${zoneNum}:`, err.message);
+  }
+}
+
 setInterval(pollCameraService, 4000);
 pollCameraService();
 
@@ -738,6 +771,7 @@ app.post("/api/device/telemetry", (req, res) => {
     );
 
     const wasCameraConnected = deviceState.camera?.connected ?? true;
+    const prevZones = { ...(deviceState.laserZones || {}) };
 
     deviceState = {
       ...deviceState,
@@ -788,6 +822,18 @@ app.post("/api/device/telemetry", (req, res) => {
       console.log(
         `  Product Count: ${incomingState.sensors.productCount}`
       );
+    }
+
+    // Trigger camera recording if any laser zone transitioned to INTRUSION
+    if (incomingState.laserZones) {
+      for (let z = 1; z <= 4; z++) {
+        const key = `zone${z}`;
+        const prevVal = String(prevZones[key] || "SAFE").toUpperCase();
+        const currVal = String(incomingState.laserZones[key] || "SAFE").toUpperCase();
+        if (currVal === "INTRUSION" && prevVal !== "INTRUSION") {
+          triggerCameraIntrusion(z);
+        }
+      }
     }
 
     broadcastState();
