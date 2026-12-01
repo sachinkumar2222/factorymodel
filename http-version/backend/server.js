@@ -3440,9 +3440,9 @@ function productionMesDisplayPage() {
       background: transparent;
       border: none;
       color: #94a3b8;
-      font-size: 14px !important;
+      font-size: 18px !important;
       font-weight: 800;
-      padding: 6px 12px;
+      padding: 7px 14px;
       border-radius: 6px;
       cursor: pointer;
       transition: all 0.2s ease;
@@ -3698,7 +3698,7 @@ function productionMesDisplayPage() {
       min-width: 155px;
     }
     .date-filter-label {
-      font-size: 15px !important;
+      font-size: 19px !important;
       font-weight: 800;
       color: #fef08a;
       text-transform: uppercase;
@@ -3706,12 +3706,12 @@ function productionMesDisplayPage() {
     }
     .date-input {
       flex: 1;
-      height: 34px;
+      height: 40px;
       background: #1e293b;
       border: 1px solid rgba(255, 255, 255, 0.2);
       border-radius: 6px;
       color: #ffffff;
-      font-size: 15px !important;
+      font-size: 19px !important;
       font-weight: 700;
       padding: 0 8px;
       outline: none;
@@ -3723,45 +3723,31 @@ function productionMesDisplayPage() {
       border-color: #fbbf24;
     }
     .date-filter-btn {
-      height: 34px;
-      padding: 0 12px;
+      height: 40px;
+      padding: 0 14px;
       border-radius: 6px;
       border: 1px solid #fde047;
       background: linear-gradient(135deg, #ffbe0b, #f59e0b);
       color: #111827;
-      font-size: 14px !important;
+      font-size: 18px !important;
       font-weight: 900;
       cursor: pointer;
       text-transform: uppercase;
       white-space: nowrap;
     }
     .date-filter-clear {
-      height: 34px;
-      padding: 0 10px;
+      height: 40px;
+      padding: 0 12px;
       border-radius: 6px;
       border: 1px solid rgba(148, 163, 184, 0.45);
       background: rgba(148, 163, 184, 0.18);
       color: #e2e8f0;
-      font-size: 14px !important;
+      font-size: 18px !important;
       font-weight: 800;
       cursor: pointer;
       text-transform: uppercase;
       white-space: nowrap;
       display: none;
-    }
-    .date-range-summary {
-      font-size: 16px !important;
-      font-weight: 800;
-      color: #34d399;
-      background: rgba(16, 185, 129, 0.14);
-      border: 1px solid rgba(52, 211, 153, 0.35);
-      border-radius: 6px;
-      padding: 4px 10px;
-      display: none;
-      justify-content: space-between;
-      align-items: center;
-      width: 100%;
-      box-sizing: border-box;
     }
 
     /* Analytics Navigation Tabs (Contained, no overflow) */
@@ -4076,11 +4062,6 @@ function productionMesDisplayPage() {
           <button id="btn-clear-date-filter" class="date-filter-clear" onclick="clearDateFilter()">Clear</button>
         </div>
 
-        <div id="date-range-summary" class="date-range-summary">
-          <span id="date-range-text">Filtered Range</span>
-          <span id="date-range-total">Total: 0 pcs</span>
-        </div>
-
         <div class="tabs-header">
           <button id="tab-btn-hourly" class="tab-btn active" onclick="switchTab('hourly')">Hourly</button>
           <button id="tab-btn-daily" class="tab-btn" onclick="switchTab('daily')">Daily</button>
@@ -4230,8 +4211,6 @@ function productionMesDisplayPage() {
       filterToDate = '';
       const clearBtn = document.getElementById('btn-clear-date-filter');
       if (clearBtn) clearBtn.style.display = 'none';
-      const summaryEl = document.getElementById('date-range-summary');
-      if (summaryEl) summaryEl.style.display = 'none';
       fetchAnalytics();
     }
 
@@ -4265,21 +4244,6 @@ function productionMesDisplayPage() {
           if (parts.length !== 3) return isoDate;
           const months = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
           return parts[2] + ' ' + (months[parseInt(parts[1], 10) - 1] || parts[1]) + ' ' + parts[0];
-        }
-
-        const summaryEl = document.getElementById('date-range-summary');
-        const rangeTextEl = document.getElementById('date-range-text');
-        const rangeTotalEl = document.getElementById('date-range-total');
-        if (summaryEl && a.filter) {
-          summaryEl.style.display = 'flex';
-          if (rangeTextEl) {
-            rangeTextEl.textContent = a.filter.isSingleDay
-              ? ('📅 ' + formatDisplayDate(a.filter.from) + ' (1 day)')
-              : ('📅 ' + formatDisplayDate(a.filter.from) + ' → ' + formatDisplayDate(a.filter.to) + ' (' + a.filter.daysCount + ' days)');
-          }
-          if (rangeTotalEl) rangeTotalEl.textContent = 'Total: ' + a.filter.totalOutput + ' pcs';
-        } else if (summaryEl) {
-          summaryEl.style.display = 'none';
         }
 
         // Dynamic Titles
