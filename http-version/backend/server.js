@@ -3215,7 +3215,7 @@ function productionMesDisplayPage() {
       padding: 0;
       display: inline-flex;
       width: 100%;
-      max-width: 630px;
+      max-width: 680px;
       justify-content: flex-start;
       box-sizing: border-box;
       transition: max-width 0.35s ease;
@@ -3254,7 +3254,7 @@ function productionMesDisplayPage() {
       width: 100%;
     }
     .terminal-title {
-      font-size: 19px !important;
+      font-size: 22px !important;
       font-weight: 800;
       letter-spacing: 0.02em;
       text-transform: uppercase;
@@ -3328,7 +3328,7 @@ function productionMesDisplayPage() {
       min-width: 0;
     }
     .metric-label {
-      font-size: 18px !important;
+      font-size: 21px !important;
       font-weight: 800;
       letter-spacing: 0.02em;
       text-transform: uppercase;
@@ -3349,7 +3349,7 @@ function productionMesDisplayPage() {
       margin-top: 1px;
     }
     .metric-value {
-      font-size: 30px !important;
+      font-size: 33px !important;
       font-weight: 900;
       letter-spacing: -0.02em;
       line-height: 1.1;
@@ -3369,7 +3369,7 @@ function productionMesDisplayPage() {
       text-shadow: 0 2px 8px rgba(0,0,0,0.9), 0 0 14px rgba(167, 139, 250, 0.45);
     }
     .metric-unit {
-      font-size: 18px !important;
+      font-size: 21px !important;
       font-weight: 800;
       color: rgba(255, 255, 255, 0.85);
     }
@@ -3394,11 +3394,12 @@ function productionMesDisplayPage() {
       display: flex;
       justify-content: space-between;
       align-items: center;
-      font-size: 24px;
+      font-size: 27px;
       font-weight: 800;
+      gap: 8px;
     }
     .batch-id-tag {
-      font-size: 24px !important;
+      font-size: 27px !important;
       color: #ffbe0b;
       font-weight: 800;
       letter-spacing: 0.02em;
@@ -3408,7 +3409,7 @@ function productionMesDisplayPage() {
       white-space: nowrap;
     }
     .batch-target-tag {
-      font-size: 23px !important;
+      font-size: 26px !important;
       font-weight: 800;
       color: #f1f5f9;
       background: rgba(255, 255, 255, 0.12);
@@ -3447,7 +3448,7 @@ function productionMesDisplayPage() {
       display: flex;
       justify-content: space-between;
       gap: 12px;
-      font-size: 22px !important;
+      font-size: 25px !important;
       font-weight: 700;
       color: #cbd5e1;
       white-space: nowrap;
@@ -3455,7 +3456,7 @@ function productionMesDisplayPage() {
     .progress-highlight {
       color: #ffbe0b;
       font-weight: 800;
-      font-size: 22px !important;
+      font-size: 25px !important;
     }
 
     /* Batch Action Buttons (20px font, generously spaced, zero squishing/overlap) */
@@ -3570,7 +3571,7 @@ function productionMesDisplayPage() {
       box-sizing: border-box;
     }
     .tab-title {
-      font-size: 24px !important;
+      font-size: 27px !important;
       font-weight: 800;
       color: #fef08a;
       margin-bottom: 8px;
@@ -3592,15 +3593,15 @@ function productionMesDisplayPage() {
       display: flex;
       align-items: center;
       gap: 14px;
-      font-size: 24px !important;
+      font-size: 27px !important;
       font-weight: 800;
       width: 100%;
       box-sizing: border-box;
     }
     .bar-label {
-      font-size: 24px !important;
-      width: 100px;
-      min-width: 100px;
+      font-size: 27px !important;
+      width: 110px;
+      min-width: 110px;
       color: #cbd5e1;
       font-weight: 800;
       white-space: nowrap;
@@ -3624,9 +3625,9 @@ function productionMesDisplayPage() {
       transition: width 0.3s ease;
     }
     .bar-val {
-      font-size: 24px !important;
-      width: 105px;
-      min-width: 105px;
+      font-size: 27px !important;
+      width: 115px;
+      min-width: 115px;
       text-align: right;
       color: #fef08a;
       font-weight: 800;
@@ -3637,7 +3638,7 @@ function productionMesDisplayPage() {
     /* Grid for Weekly (Ample space, 0 overlap) */
     .report-grid {
       display: grid;
-      grid-template-columns: repeat(auto-fill, minmax(115px, 1fr));
+      grid-template-columns: repeat(auto-fill, minmax(125px, 1fr));
       gap: 12px;
       width: 100%;
       box-sizing: border-box;
@@ -3658,19 +3659,19 @@ function productionMesDisplayPage() {
       background: rgba(251, 191, 36, 0.14);
     }
     .report-key {
-      font-size: 21px !important;
+      font-size: 24px !important;
       font-weight: 800;
       color: #cbd5e1;
       text-transform: uppercase;
       white-space: nowrap;
     }
     .report-num {
-      font-size: 30px !important;
+      font-size: 33px !important;
       font-weight: 900;
       color: #ffbe0b;
     }
     .report-unit {
-      font-size: 20px !important;
+      font-size: 23px !important;
       font-weight: 700;
       color: #94a3b8;
     }
@@ -3829,7 +3830,7 @@ function productionMesDisplayPage() {
           <div class="tab-view active" id="view-hourly">
             <div class="tab-title">Hourly Output (Last 12 Hours):</div>
             <div id="hourly-list" style="display:flex; flex-direction:column; gap:6px;">
-              <div style="color:#94a3b8; font-size:22px;">Loading hourly data...</div>
+              <div style="color:#94a3b8; font-size:25px;">Loading hourly data...</div>
             </div>
           </div>
 
@@ -3837,7 +3838,7 @@ function productionMesDisplayPage() {
           <div class="tab-view" id="view-daily">
             <div class="tab-title">Date-wise Production (Last 7 Days):</div>
             <div id="daily-list" style="display:flex; flex-direction:column; gap:6px;">
-              <div style="color:#94a3b8; font-size:22px;">Loading daily history...</div>
+              <div style="color:#94a3b8; font-size:25px;">Loading daily history...</div>
             </div>
           </div>
 
@@ -3845,7 +3846,7 @@ function productionMesDisplayPage() {
           <div class="tab-view" id="view-weekly">
             <div class="tab-title">Weekly Output (Date-wise Breakdown):</div>
             <div class="report-grid" id="weekly-grid">
-              <div style="color:#94a3b8; font-size:22px;">Loading weekly breakdown...</div>
+              <div style="color:#94a3b8; font-size:25px;">Loading weekly breakdown...</div>
             </div>
           </div>
 
@@ -3853,7 +3854,7 @@ function productionMesDisplayPage() {
           <div class="tab-view" id="view-monthly">
             <div class="tab-title">Month-wise Production Reports:</div>
             <div id="monthly-list" style="display:flex; flex-direction:column; gap:6px;">
-              <div style="color:#94a3b8; font-size:22px;">Loading monthly reports...</div>
+              <div style="color:#94a3b8; font-size:25px;">Loading monthly reports...</div>
             </div>
           </div>
 
@@ -3861,7 +3862,7 @@ function productionMesDisplayPage() {
           <div class="tab-view" id="view-batches">
             <div class="tab-title">Recent Batches Execution Log:</div>
             <div id="batches-list" style="display:flex; flex-direction:column; gap:6px;">
-              <div style="color:#94a3b8; font-size:22px;">Loading batches log...</div>
+              <div style="color:#94a3b8; font-size:25px;">Loading batches log...</div>
             </div>
           </div>
         </div>
@@ -3930,7 +3931,7 @@ function productionMesDisplayPage() {
             const isShort = (activeBatchStatus === 'COMPLETED' || activeBatchStatus === 'INCOMPLETE') && !isReached;
             const statusLabel = isShort ? '● INCOMPLETE' : (isCompleted ? '● COMPLETED' : '● STOPPED');
             const statusColor = isCompleted && isReached ? '#34d399' : '#f87171';
-            targetTag.innerHTML = (batch.target_units || 100) + ' pcs <span style="color:' + statusColor + '; font-size:11px; margin-left:3px;">' + statusLabel + '</span>';
+            targetTag.innerHTML = (batch.target_units || 100) + ' pcs <span style="color:' + statusColor + '; font-size:14px; margin-left:4px;">' + statusLabel + '</span>';
           } else {
             targetTag.textContent = (batch.target_units || 100) + ' pcs';
           }
@@ -4004,12 +4005,12 @@ function productionMesDisplayPage() {
           monthlyEl.innerHTML = a.monthly.map(m => {
             return '<div style="display:flex; justify-content:space-between; align-items:center; background:rgba(255,255,255,0.05); padding:10px 14px; border-radius:8px;">' +
               '<div style="display:flex; flex-direction:column;">' +
-                '<strong style="color:#fef08a; font-size:26px;">' + m.month + '</strong>' +
-                '<span style="font-size:22px; color:#cbd5e1;">' + m.activeDays + ' production days</span>' +
+                '<strong style="color:#fef08a; font-size:29px;">' + m.month + '</strong>' +
+                '<span style="font-size:25px; color:#cbd5e1;">' + m.activeDays + ' production days</span>' +
               '</div>' +
               '<div style="text-align:right;">' +
-                '<strong style="color:#ffbe0b; font-size:28px;">' + m.output + ' pcs</strong>' +
-                '<div style="font-size:22px; color:#cbd5e1;">Cumulative: ' + m.endTotal + '</div>' +
+                '<strong style="color:#ffbe0b; font-size:31px;">' + m.output + ' pcs</strong>' +
+                '<div style="font-size:25px; color:#cbd5e1;">Cumulative: ' + m.endTotal + '</div>' +
               '</div>' +
             '</div>';
           }).join('');
@@ -4046,17 +4047,17 @@ function productionMesDisplayPage() {
             }
 
             const diffBadge = isShort
-              ? '<span style="color:#f87171; font-size:18px; font-weight:800; margin-left:6px;">(-' + diff + ' diff)</span>'
+              ? '<span style="color:#f87171; font-size:21px; font-weight:800; margin-left:6px;">(-' + diff + ' diff)</span>'
               : '';
 
             return '<div style="display:flex; justify-content:space-between; align-items:center; background:rgba(255,255,255,0.05); padding:10px 14px; border-radius:8px;">' +
               '<div>' +
-                '<strong style="color:#ffbe0b; font-size:26px;">' + b.batch_id + '</strong>' +
-                '<div style="color:#cbd5e1; font-size:22px; font-weight:700;">Target: ' + b.target_units + ' pcs ' + diffBadge + '</div>' +
+                '<strong style="color:#ffbe0b; font-size:29px;">' + b.batch_id + '</strong>' +
+                '<div style="color:#cbd5e1; font-size:25px; font-weight:700;">Target: ' + b.target_units + ' pcs ' + diffBadge + '</div>' +
               '</div>' +
               '<div style="text-align:right;">' +
-                '<strong style="color:' + outputColor + '; font-size:26px;">' + b.current_output + ' pcs</strong>' +
-                '<div style="color:' + statusColor + '; font-weight:900; font-size:22px;">' + statusLabel + '</div>' +
+                '<strong style="color:' + outputColor + '; font-size:29px;">' + b.current_output + ' pcs</strong>' +
+                '<div style="color:' + statusColor + '; font-weight:900; font-size:25px;">' + statusLabel + '</div>' +
               '</div>' +
             '</div>';
           }).join('');
