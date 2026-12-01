@@ -3695,14 +3695,14 @@ function productionMesDisplayPage() {
       align-items: center;
     }
     .inline-action-title {
-      font-size: 14px !important;
+      font-size: 20px !important;
       font-weight: 800;
       color: #fef08a;
     }
     .inline-close-btn {
       cursor: pointer;
       color: #94a3b8;
-      font-size: 16px;
+      font-size: 20px;
       font-weight: 800;
       padding: 0 4px;
       transition: color 0.2s ease;
@@ -3712,21 +3712,21 @@ function productionMesDisplayPage() {
     }
     .inline-action-controls {
       display: flex;
-      gap: 6px;
+      gap: 8px;
       align-items: center;
       width: 100%;
       box-sizing: border-box;
     }
     .inline-number-input {
       flex: 1;
-      height: 36px;
+      height: 44px;
       background: #1e293b;
       border: 1px solid #475569;
-      border-radius: 6px;
+      border-radius: 8px;
       color: #ffffff;
-      font-size: 16px;
+      font-size: 20px !important;
       font-weight: 800;
-      padding: 0 8px;
+      padding: 0 10px;
       outline: none;
       box-sizing: border-box;
     }
@@ -3809,7 +3809,7 @@ function productionMesDisplayPage() {
             </div>
             <div class="inline-action-controls">
               <input type="number" id="inline-action-input" class="inline-number-input" value="100" min="1" max="10000" />
-              <button id="inline-action-btn" class="btn-action btn-next" style="flex: 1; height: 36px; font-size: 14px; font-weight: 800;" onclick="submitInlineAction()">Start &amp; Run</button>
+              <button id="inline-action-btn" class="btn-action btn-next" style="flex: 1; height: 44px; font-size: 18px !important; font-weight: 800;" onclick="submitInlineAction()">Start &amp; Run</button>
             </div>
           </div>
         </div>
@@ -3927,14 +3927,7 @@ function productionMesDisplayPage() {
 
         const targetTag = document.getElementById('batch-target-val');
         if (targetTag) {
-          if (isCompleted || !conveyorOn) {
-            const isShort = (activeBatchStatus === 'COMPLETED' || activeBatchStatus === 'INCOMPLETE') && !isReached;
-            const statusLabel = isShort ? '● INCOMPLETE' : (isCompleted ? '● COMPLETED' : '● STOPPED');
-            const statusColor = isCompleted && isReached ? '#34d399' : '#f87171';
-            targetTag.innerHTML = (batch.target_units || 100) + ' pcs <span style="color:' + statusColor + '; font-size:14px; margin-left:4px;">' + statusLabel + '</span>';
-          } else {
-            targetTag.textContent = (batch.target_units || 100) + ' pcs';
-          }
+          targetTag.textContent = (batch.target_units || 100) + ' pcs';
         }
 
         document.getElementById('batch-produced-val').textContent = batch.current_output || 0;
@@ -4046,14 +4039,10 @@ function productionMesDisplayPage() {
               statusLabel = 'COMPLETED';
             }
 
-            const diffBadge = isShort
-              ? '<span style="color:#f87171; font-size:21px; font-weight:800; margin-left:6px;">(-' + diff + ' diff)</span>'
-              : '';
-
             return '<div style="display:flex; justify-content:space-between; align-items:center; background:rgba(255,255,255,0.05); padding:10px 14px; border-radius:8px;">' +
               '<div>' +
                 '<strong style="color:#ffbe0b; font-size:29px;">' + b.batch_id + '</strong>' +
-                '<div style="color:#cbd5e1; font-size:25px; font-weight:700;">Target: ' + b.target_units + ' pcs ' + diffBadge + '</div>' +
+                '<div style="color:#cbd5e1; font-size:25px; font-weight:700;">Target: ' + b.target_units + ' pcs</div>' +
               '</div>' +
               '<div style="text-align:right;">' +
                 '<strong style="color:' + outputColor + '; font-size:29px;">' + b.current_output + ' pcs</strong>' +
