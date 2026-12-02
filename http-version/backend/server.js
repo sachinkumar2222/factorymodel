@@ -5526,7 +5526,7 @@ function analyticsDisplayPage() {
       border-radius: 12px;
       overflow: hidden;
       border: 1px solid rgba(255, 255, 255, 0.14);
-      background: rgba(4, 8, 16, 0.35);
+      background: rgba(4, 8, 16, 0.12);
     }
     canvas {
       width: 100%;
@@ -5607,9 +5607,6 @@ function analyticsDisplayPage() {
       const ctx = canvas.getContext('2d');
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
       ctx.clearRect(0, 0, width, height);
-
-      ctx.fillStyle = 'rgba(4, 8, 16, 0.30)';
-      ctx.fillRect(0, 0, width, height);
 
       const allValues = [];
       datasets.forEach(ds => ds.data.forEach(v => {
