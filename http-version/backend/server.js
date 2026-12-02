@@ -1271,7 +1271,34 @@ app.get("/api/history/power", (req, res) => {
           LIMIT 60
         `).all().reverse();
       }
-    } else if (range === "1d" || range === "1w") {
+    } else if (range === "1d") {
+      rows = db.prepare(`
+        SELECT
+          CAST(timestamp / 60 AS INTEGER) * 60 AS timestamp,
+          AVG(lighting_power_w) AS lightingPowerW,
+          AVG(conveyor_power_w) AS conveyorPowerW,
+          AVG(total_power_w) AS totalPowerW
+        FROM telemetry_history
+        WHERE timestamp >= ?
+        GROUP BY CAST(timestamp / 60 AS INTEGER)
+        ORDER BY timestamp ASC
+      `).all(start);
+
+      if (rows.length < 2) {
+        refreshHourlyHistory();
+        rows = db.prepare(`
+          SELECT
+            hour_bucket AS timestamp,
+            lighting_power_avg_w AS lightingPowerW,
+            conveyor_power_avg_w AS conveyorPowerW,
+            total_power_avg_w AS totalPowerW
+          FROM hourly_history
+          WHERE hour_bucket >= ?
+          ORDER BY hour_bucket ASC
+        `).all(start);
+      }
+    } else if (range === "1w") {
+      refreshHourlyHistory();
       rows = db.prepare(`
         SELECT
           hour_bucket AS timestamp,
@@ -1283,6 +1310,7 @@ app.get("/api/history/power", (req, res) => {
         ORDER BY hour_bucket ASC
       `).all(start);
     } else {
+      refreshDailyHistory();
       rows = db.prepare(`
         SELECT
           CAST(strftime('%s', day_date || ' 00:00:00') AS INTEGER) AS timestamp,
@@ -1339,7 +1367,30 @@ app.get("/api/history/production", (req, res) => {
           LIMIT 60
         `).all().reverse();
       }
-    } else if (range === "1d" || range === "1w") {
+    } else if (range === "1d") {
+      rows = db.prepare(`
+        SELECT
+          CAST(timestamp / 60 AS INTEGER) * 60 AS timestamp,
+          MAX(product_count_total) AS productionCount
+        FROM telemetry_history
+        WHERE timestamp >= ?
+        GROUP BY CAST(timestamp / 60 AS INTEGER)
+        ORDER BY timestamp ASC
+      `).all(start);
+
+      if (rows.length < 2) {
+        refreshHourlyHistory();
+        rows = db.prepare(`
+          SELECT
+            hour_bucket AS timestamp,
+            production_count_total AS productionCount
+          FROM hourly_history
+          WHERE hour_bucket >= ?
+          ORDER BY hour_bucket ASC
+        `).all(start);
+      }
+    } else if (range === "1w") {
+      refreshHourlyHistory();
       rows = db.prepare(`
         SELECT
           hour_bucket AS timestamp,
@@ -1349,6 +1400,7 @@ app.get("/api/history/production", (req, res) => {
         ORDER BY hour_bucket ASC
       `).all(start);
     } else {
+      refreshDailyHistory();
       rows = db.prepare(`
         SELECT
           CAST(strftime('%s', day_date || ' 00:00:00') AS INTEGER) AS timestamp,
@@ -5521,12 +5573,51 @@ function analyticsDisplayPage() {
       margin: 0 2px;
     }
     .chart-box {
+      position: relative;
       width: 100%;
       height: 280px;
       border-radius: 12px;
       overflow: hidden;
       border: 1px solid rgba(255, 255, 255, 0.14);
       background: rgba(4, 8, 16, 0.12);
+      cursor: crosshair;
+      touch-action: none;
+    }
+    .zoom-controls {
+      display: flex;
+      gap: 4px;
+      align-items: center;
+    }
+    .zoom-btn {
+      background: rgba(255, 255, 255, 0.10);
+      border: 1px solid rgba(255, 255, 255, 0.22);
+      color: #f1f5f9;
+      font-size: 16px;
+      font-weight: 900;
+      padding: 4px 10px;
+      border-radius: 6px;
+      cursor: pointer;
+      transition: all 0.15s ease;
+    }
+    .zoom-btn:hover {
+      background: rgba(16, 185, 129, 0.28);
+      border-color: #34d399;
+    }
+    .chart-tooltip {
+      position: absolute;
+      display: none;
+      pointer-events: none;
+      background: rgba(8, 15, 28, 0.88);
+      border: 1px solid rgba(52, 211, 153, 0.65);
+      border-radius: 8px;
+      padding: 7px 10px;
+      color: #ffffff;
+      font-size: 14px;
+      font-weight: 700;
+      line-height: 1.35;
+      box-shadow: 0 6px 18px rgba(0, 0, 0, 0.6);
+      z-index: 10;
+      white-space: nowrap;
     }
     canvas {
       width: 100%;
@@ -5553,14 +5644,20 @@ function analyticsDisplayPage() {
           <button class="range-btn" data-range="1w" onclick="selectRange('1w')">1W</button>
           <button class="range-btn" data-range="1m" onclick="selectRange('1m')">1M</button>
           <button class="range-btn" data-range="1y" onclick="selectRange('1y')">1Y</button>
+          <div class="zoom-controls">
+            <button class="zoom-btn" onclick="zoomStep(0.65)" title="Zoom In">+</button>
+            <button class="zoom-btn" onclick="zoomStep(1.45)" title="Zoom Out">-</button>
+            <button class="zoom-btn" id="btn-zoom-reset" onclick="resetZoom()" title="Reset Zoom" style="display:none;">↺</button>
+          </div>
         </div>
         <div class="live-stat" id="live-stat-label">
           Current Total: <strong id="live-stat-val">--</strong> <span id="live-stat-unit">W</span>
         </div>
       </div>
 
-      <div class="chart-box">
+      <div class="chart-box" id="chart-box">
         <canvas id="analyticsChart"></canvas>
+        <div id="chart-tooltip" class="chart-tooltip"></div>
       </div>
     </div>
   </div>
@@ -5570,10 +5667,22 @@ function analyticsDisplayPage() {
     let activeTab = urlParams.get('tab') === 'production' ? 'production' : 'power';
     let activeRange = urlParams.get('range') || '1h';
 
+    let allPoints = [];
+    let viewStart = 0;
+    let viewEnd = 0;
+    let hoverIdx = -1;
+    let isDragging = false;
+    let dragStartX = 0;
+    let dragStartViewStart = 0;
+    let dragStartViewEnd = 0;
+    let lastPinchDist = null;
+    let lastChartMeta = null;
+
     function switchChartTab(tab) {
       activeTab = tab;
       document.getElementById('tab-power').classList.toggle('active', tab === 'power');
       document.getElementById('tab-output').classList.toggle('active', tab === 'production');
+      resetZoom(false);
       loadChartData();
     }
 
@@ -5582,19 +5691,91 @@ function analyticsDisplayPage() {
       document.querySelectorAll('.range-btn').forEach(btn => {
         btn.classList.toggle('active', btn.dataset.range === range);
       });
+      resetZoom(false);
       loadChartData();
     }
 
-    function formatTimeLabel(ts, range) {
+    function updateZoomButton() {
+      const btn = document.getElementById('btn-zoom-reset');
+      if (!btn) return;
+      const isZoomed = allPoints.length > 5 && (viewStart > 0 || viewEnd < allPoints.length - 1);
+      btn.style.display = isZoomed ? 'inline-block' : 'none';
+    }
+
+    function resetZoom(redraw = true) {
+      viewStart = 0;
+      viewEnd = Math.max(0, allPoints.length - 1);
+      updateZoomButton();
+      if (redraw) renderCurrentView();
+    }
+
+    function zoomStep(factor, centerRatio = 0.5) {
+      if (allPoints.length <= 5) return;
+      const total = allPoints.length - 1;
+      const currentSpan = Math.max(4, viewEnd - viewStart);
+      let newSpan = Math.round(currentSpan * factor);
+      newSpan = Math.max(4, Math.min(total, newSpan));
+
+      const centerIdx = viewStart + currentSpan * centerRatio;
+      let nextStart = Math.round(centerIdx - newSpan * centerRatio);
+      let nextEnd = nextStart + newSpan;
+
+      if (nextStart < 0) {
+        nextStart = 0;
+        nextEnd = Math.min(total, newSpan);
+      }
+      if (nextEnd > total) {
+        nextEnd = total;
+        nextStart = Math.max(0, total - newSpan);
+      }
+      viewStart = nextStart;
+      viewEnd = nextEnd;
+      updateZoomButton();
+      renderCurrentView();
+    }
+
+    function formatTimeLabel(ts, range, isZoomed) {
       const d = new Date(Number(ts) * 1000);
       if (isNaN(d.getTime())) return '--';
       if (range === '1h' || range === '1d') {
-        return d.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+        return d.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', second: isZoomed ? '2-digit' : undefined, hour12: false });
+      }
+      if (range === '1w') {
+        return d.toLocaleDateString([], { day: '2-digit', month: 'short' }) + ' ' + d.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', hour12: false });
       }
       return d.toLocaleDateString([], { day: '2-digit', month: 'short' });
     }
 
-    function drawChart(labels, datasets, yTitle) {
+    function formatFullTimestamp(ts) {
+      const d = new Date(Number(ts) * 1000);
+      if (isNaN(d.getTime())) return '--';
+      return d.toLocaleDateString([], { day: '2-digit', month: 'short', year: 'numeric' }) + ' ' +
+             d.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', second: '2-digit', hour12: false });
+    }
+
+    function renderCurrentView() {
+      const slice = allPoints.slice(viewStart, viewEnd + 1);
+      const isZoomed = allPoints.length > 5 && (viewEnd - viewStart) < Math.min(120, allPoints.length * 0.4);
+      const labels = slice.map(p => formatTimeLabel(p.timestamp ?? p.recorded_at, activeRange, isZoomed));
+
+      if (activeTab === 'power') {
+        const conv = slice.map(p => Number(p.conveyorPowerW ?? p.conveyor_watts ?? 0));
+        const light = slice.map(p => Number(p.lightingPowerW ?? p.lighting_watts ?? 0));
+        const total = slice.map(p => Number(p.totalPowerW ?? p.total_watts ?? 0));
+        drawChart(slice, labels, [
+          { label: 'Conveyor', color: '#00f0ff', data: conv, unit: 'W' },
+          { label: 'Lighting', color: '#ffe600', data: light, unit: 'W' },
+          { label: 'Total Power', color: '#ff007f', data: total, unit: 'W' }
+        ]);
+      } else {
+        const counts = slice.map(p => Number(p.productionCount ?? p.product_count ?? 0));
+        drawChart(slice, labels, [
+          { label: 'Production Output', color: '#00f5a0', data: counts, unit: 'pcs' }
+        ]);
+      }
+    }
+
+    function drawChart(slice, labels, datasets) {
       const canvas = document.getElementById('analyticsChart');
       if (!canvas) return;
       const rect = canvas.parentElement.getBoundingClientRect();
@@ -5615,6 +5796,7 @@ function analyticsDisplayPage() {
       }));
 
       if (!labels.length || !allValues.length) {
+        lastChartMeta = null;
         ctx.fillStyle = '#cbd5e1';
         ctx.font = 'bold 20px sans-serif';
         ctx.textAlign = 'center';
@@ -5633,6 +5815,8 @@ function analyticsDisplayPage() {
       const span = max - min;
       min -= span * 0.08;
       max += span * 0.08;
+
+      lastChartMeta = { width, height, padding, cw, ch, min, max, slice, datasets };
 
       ctx.font = 'bold 15px monospace';
       ctx.textAlign = 'right';
@@ -5689,6 +5873,193 @@ function analyticsDisplayPage() {
         ctx.fillText(ds.label, lx + 24, 21);
         lx += 160;
       });
+
+      // Hover Crosshair & Highlight Dots
+      if (hoverIdx >= 0 && hoverIdx < slice.length) {
+        const hx = padding.left + (hoverIdx / Math.max(1, slice.length - 1)) * cw;
+        ctx.save();
+        ctx.setLineDash([4, 4]);
+        ctx.strokeStyle = 'rgba(255, 255, 255, 0.55)';
+        ctx.lineWidth = 1.5;
+        ctx.beginPath();
+        ctx.moveTo(hx, padding.top);
+        ctx.lineTo(hx, padding.top + ch);
+        ctx.stroke();
+        ctx.restore();
+
+        datasets.forEach(ds => {
+          const val = Number(ds.data[hoverIdx]) || 0;
+          const hy = padding.top + ch - ((val - min) / (max - min)) * ch;
+          ctx.beginPath();
+          ctx.arc(hx, hy, 6, 0, Math.PI * 2);
+          ctx.fillStyle = ds.color;
+          ctx.shadowColor = ds.color;
+          ctx.shadowBlur = 10;
+          ctx.fill();
+          ctx.shadowBlur = 0;
+          ctx.lineWidth = 2;
+          ctx.strokeStyle = '#ffffff';
+          ctx.stroke();
+        });
+      }
+    }
+
+    function updateTooltipAt(clientX, clientY) {
+      const tooltip = document.getElementById('chart-tooltip');
+      const box = document.getElementById('chart-box');
+      if (!tooltip || !box || !lastChartMeta || !lastChartMeta.slice.length) {
+        if (tooltip) tooltip.style.display = 'none';
+        return;
+      }
+      const rect = box.getBoundingClientRect();
+      const relX = clientX - rect.left;
+      const { padding, cw, slice, datasets } = lastChartMeta;
+      if (relX < padding.left || relX > padding.left + cw) {
+        hoverIdx = -1;
+        tooltip.style.display = 'none';
+        renderCurrentView();
+        return;
+      }
+      const ratio = (relX - padding.left) / Math.max(1, cw);
+      hoverIdx = Math.max(0, Math.min(slice.length - 1, Math.round(ratio * (slice.length - 1))));
+      renderCurrentView();
+
+      const pt = slice[hoverIdx];
+      const timeStr = formatFullTimestamp(pt.timestamp ?? pt.recorded_at);
+      let html = '<div style="color:#6ee7b7; margin-bottom:3px; font-size:13px;">🕒 ' + timeStr + '</div>';
+      datasets.forEach(ds => {
+        const v = Number(ds.data[hoverIdx] ?? 0);
+        const formatted = ds.unit === 'pcs' ? v.toFixed(0) : v.toFixed(2);
+        html += '<div><span style="color:' + ds.color + ';">●</span> ' + ds.label + ': <strong>' + formatted + ' ' + ds.unit + '</strong></div>';
+      });
+      tooltip.innerHTML = html;
+      tooltip.style.display = 'block';
+
+      const tw = tooltip.offsetWidth || 180;
+      const th = tooltip.offsetHeight || 70;
+      let left = relX + 14;
+      if (left + tw > rect.width - 8) left = Math.max(8, relX - tw - 14);
+      let top = Math.max(8, Math.min(rect.height - th - 8, (clientY - rect.top) - th / 2));
+      tooltip.style.left = left + 'px';
+      tooltip.style.top = top + 'px';
+    }
+
+    (function bindChartInteractions() {
+      const box = document.getElementById('chart-box');
+      const tooltip = document.getElementById('chart-tooltip');
+      if (!box) return;
+
+      box.addEventListener('wheel', (e) => {
+        e.preventDefault();
+        if (!lastChartMeta || allPoints.length <= 5) return;
+        const rect = box.getBoundingClientRect();
+        const ratio = Math.max(0, Math.min(1, (e.clientX - rect.left - lastChartMeta.padding.left) / Math.max(1, lastChartMeta.cw)));
+        zoomStep(e.deltaY < 0 ? 0.75 : 1.35, ratio);
+        updateTooltipAt(e.clientX, e.clientY);
+      }, { passive: false });
+
+      box.addEventListener('mousedown', (e) => {
+        if (allPoints.length <= 5) return;
+        isDragging = true;
+        dragStartX = e.clientX;
+        dragStartViewStart = viewStart;
+        dragStartViewEnd = viewEnd;
+        box.style.cursor = 'grabbing';
+      });
+
+      window.addEventListener('mousemove', (e) => {
+        if (isDragging && lastChartMeta) {
+          const dx = e.clientX - dragStartX;
+          const span = dragStartViewEnd - dragStartViewStart;
+          const shift = Math.round((-dx / Math.max(1, lastChartMeta.cw)) * span);
+          const total = allPoints.length - 1;
+          let ns = dragStartViewStart + shift;
+          let ne = dragStartViewEnd + shift;
+          if (ns < 0) { ns = 0; ne = span; }
+          if (ne > total) { ne = total; ns = Math.max(0, total - span); }
+          viewStart = ns;
+          viewEnd = ne;
+          updateZoomButton();
+          renderCurrentView();
+        }
+      });
+
+      window.addEventListener('mouseup', () => {
+        if (isDragging) {
+          isDragging = false;
+          box.style.cursor = 'crosshair';
+        }
+      });
+
+      box.addEventListener('mousemove', (e) => {
+        if (!isDragging) updateTooltipAt(e.clientX, e.clientY);
+      });
+
+      box.addEventListener('mouseleave', () => {
+        hoverIdx = -1;
+        if (tooltip) tooltip.style.display = 'none';
+        renderCurrentView();
+      });
+
+      box.addEventListener('touchstart', (e) => {
+        if (e.touches.length === 2) {
+          lastPinchDist = Math.hypot(
+            e.touches[0].clientX - e.touches[1].clientX,
+            e.touches[0].clientY - e.touches[1].clientY
+          );
+        } else if (e.touches.length === 1) {
+          isDragging = true;
+          dragStartX = e.touches[0].clientX;
+          dragStartViewStart = viewStart;
+          dragStartViewEnd = viewEnd;
+          updateTooltipAt(e.touches[0].clientX, e.touches[0].clientY);
+        }
+      }, { passive: true });
+
+      box.addEventListener('touchmove', (e) => {
+        if (e.touches.length === 2 && lastPinchDist !== null) {
+          e.preventDefault();
+          const dist = Math.hypot(
+            e.touches[0].clientX - e.touches[1].clientX,
+            e.touches[0].clientY - e.touches[1].clientY
+          );
+          if (dist > 0) {
+            zoomStep(lastPinchDist / dist, 0.5);
+            lastPinchDist = dist;
+          }
+        } else if (e.touches.length === 1 && isDragging && lastChartMeta) {
+          const dx = e.touches[0].clientX - dragStartX;
+          const span = dragStartViewEnd - dragStartViewStart;
+          const shift = Math.round((-dx / Math.max(1, lastChartMeta.cw)) * span);
+          const total = allPoints.length - 1;
+          let ns = dragStartViewStart + shift;
+          let ne = dragStartViewEnd + shift;
+          if (ns < 0) { ns = 0; ne = span; }
+          if (ne > total) { ne = total; ns = Math.max(0, total - span); }
+          viewStart = ns;
+          viewEnd = ne;
+          updateZoomButton();
+          renderCurrentView();
+        }
+      }, { passive: false });
+
+      box.addEventListener('touchend', () => {
+        isDragging = false;
+        lastPinchDist = null;
+      });
+    })();
+
+    function updateLiveHeaderFromPoints() {
+      const statLabel = document.getElementById('live-stat-label');
+      if (!statLabel || !allPoints.length) return;
+      const last = allPoints[allPoints.length - 1];
+      if (activeTab === 'power') {
+        const val = Number(last.totalPowerW ?? last.total_watts ?? 0).toFixed(1);
+        statLabel.innerHTML = 'Current Total: <strong>' + val + '</strong> W';
+      } else {
+        const val = Number(last.productionCount ?? last.product_count ?? 0).toFixed(0);
+        statLabel.innerHTML = 'Current Count: <strong>' + val + '</strong> pcs';
+      }
     }
 
     async function loadChartData() {
@@ -5701,37 +6072,80 @@ function analyticsDisplayPage() {
         const result = await res.json();
         if (!result.success) return;
 
-        const points = result.data || [];
-        const labels = points.map(p => formatTimeLabel(p.timestamp ?? p.recorded_at, activeRange));
+        const prevLen = allPoints.length;
+        const wasAtEnd = prevLen === 0 || viewEnd >= prevLen - 2;
+        const prevSpan = Math.max(4, viewEnd - viewStart);
 
-        const statLabel = document.getElementById('live-stat-label');
-        if (activeTab === 'power') {
-          const conv = points.map(p => p.conveyorPowerW ?? p.conveyor_watts ?? 0);
-          const light = points.map(p => p.lightingPowerW ?? p.lighting_watts ?? 0);
-          const total = points.map(p => p.totalPowerW ?? p.total_watts ?? 0);
-          const latest = total.length ? Number(total[total.length - 1]).toFixed(1) : '--';
-          if (statLabel) statLabel.innerHTML = 'Current Total: <strong>' + latest + '</strong> W';
-          drawChart(labels, [
-            { label: 'Conveyor', color: '#00f0ff', data: conv },
-            { label: 'Lighting', color: '#ffe600', data: light },
-            { label: 'Total Power', color: '#ff007f', data: total }
-          ], 'Power (W)');
+        allPoints = result.data || [];
+        if (allPoints.length === 0) {
+          viewStart = 0;
+          viewEnd = 0;
+        } else if (prevLen === 0 || (viewStart === 0 && viewEnd >= prevLen - 1)) {
+          viewStart = 0;
+          viewEnd = allPoints.length - 1;
+        } else if (wasAtEnd) {
+          viewEnd = allPoints.length - 1;
+          viewStart = Math.max(0, viewEnd - prevSpan);
         } else {
-          const counts = points.map(p => p.productionCount ?? p.product_count ?? 0);
-          const latest = counts.length ? Number(counts[counts.length - 1]).toFixed(0) : '--';
-          if (statLabel) statLabel.innerHTML = 'Current Count: <strong>' + latest + '</strong> pcs';
-          drawChart(labels, [
-            { label: 'Production Output', color: '#00f5a0', data: counts }
-          ], 'Units');
+          viewStart = Math.min(viewStart, allPoints.length - 1);
+          viewEnd = Math.min(viewEnd, allPoints.length - 1);
         }
+
+        updateZoomButton();
+        updateLiveHeaderFromPoints();
+        renderCurrentView();
       } catch (err) {
         console.error('Analytics card error:', err);
       }
     }
 
+    function initWebSocket() {
+      try {
+        const proto = window.location.protocol === 'https:' ? 'wss:' : 'ws:';
+        const ws = new WebSocket(proto + '//' + window.location.host + '/ws');
+        ws.onmessage = (event) => {
+          try {
+            const msg = JSON.parse(event.data);
+            const s = msg && msg.state && msg.state.sensors;
+            if (!s) return;
+
+            const statLabel = document.getElementById('live-stat-label');
+            if (activeTab === 'power' && s.powerW !== null && s.powerW !== undefined) {
+              if (statLabel) statLabel.innerHTML = 'Current Total: <strong>' + Number(s.powerW).toFixed(1) + '</strong> W';
+            } else if (activeTab === 'production' && s.productCountTotal !== null && s.productCountTotal !== undefined) {
+              if (statLabel) statLabel.innerHTML = 'Current Count: <strong>' + Number(s.productCountTotal).toFixed(0) + '</strong> pcs';
+            }
+
+            if ((activeRange === '1h' || activeRange === '1d') && msg.state.online) {
+              const nowSec = Math.floor(Date.now() / 1000);
+              const newPt = {
+                timestamp: nowSec,
+                conveyorPowerW: Number(s.conveyorPowerW) || 0,
+                lightingPowerW: Number(s.lightingPowerW) || 0,
+                totalPowerW: Number(s.powerW) || 0,
+                productionCount: Number(s.productCountTotal) || 0
+              };
+              const wasAtEnd = allPoints.length === 0 || viewEnd >= allPoints.length - 2;
+              allPoints.push(newPt);
+              if (allPoints.length > 2000) allPoints.shift();
+              if (wasAtEnd) {
+                const span = Math.max(4, viewEnd - viewStart);
+                viewEnd = allPoints.length - 1;
+                viewStart = (viewStart === 0 && allPoints.length - 2 <= span) ? 0 : Math.max(0, viewEnd - span);
+              }
+              renderCurrentView();
+            }
+          } catch (e) {}
+        };
+        ws.onclose = () => { setTimeout(initWebSocket, 3000); };
+        ws.onerror = () => { ws.close(); };
+      } catch (e) {}
+    }
+
+    initWebSocket();
     switchChartTab(activeTab);
     setInterval(loadChartData, 10000);
-    window.addEventListener('resize', loadChartData);
+    window.addEventListener('resize', renderCurrentView);
   </script>
 </body>
 </html>`;
