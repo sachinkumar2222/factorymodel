@@ -5393,10 +5393,361 @@ app.get("/display/camera", (req, res) => {
   );
 });
 
+/* ---------- 22B. Historical Analytics Graph Card (Power + Output) ---------- */
+function analyticsDisplayPage() {
+  return `<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate" />
+  <meta http-equiv="Pragma" content="no-cache" />
+  <meta http-equiv="Expires" content="0" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Factory Historical Analytics</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    html, body {
+      background: transparent !important;
+      overflow: hidden;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      user-select: none;
+      width: 100%;
+      height: 100%;
+      display: flex;
+      align-items: flex-start;
+      justify-content: flex-start;
+      padding: 8px;
+    }
+    .card-wrap {
+      width: 100%;
+      max-width: 680px;
+    }
+    .card {
+      width: 100%;
+      border-radius: 20px;
+      padding: 14px 16px;
+      color: #ffffff;
+      backdrop-filter: blur(22px) saturate(190%);
+      -webkit-backdrop-filter: blur(22px) saturate(190%);
+      background: linear-gradient(145deg, rgba(10, 20, 32, 0.72) 0%, rgba(8, 14, 24, 0.68) 100%);
+      border: 1.5px solid rgba(16, 185, 129, 0.75);
+      box-shadow: 0 14px 40px -5px rgba(0, 0, 0, 0.75), 0 0 24px rgba(16, 185, 129, 0.22);
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+    .header-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      border-bottom: 1px solid rgba(16, 185, 129, 0.25);
+      padding-bottom: 8px;
+    }
+    .title {
+      font-size: 20px;
+      font-weight: 800;
+      color: #6ee7b7;
+      text-transform: uppercase;
+      letter-spacing: 0.02em;
+      white-space: nowrap;
+      text-shadow: 0 1px 6px rgba(0, 0, 0, 0.9);
+    }
+    .main-tabs {
+      display: flex;
+      gap: 4px;
+      background: rgba(0, 0, 0, 0.45);
+      padding: 3px;
+      border-radius: 8px;
+      border: 1px solid rgba(255, 255, 255, 0.12);
+    }
+    .main-tab-btn {
+      background: transparent;
+      border: none;
+      color: #94a3b8;
+      font-size: 14px;
+      font-weight: 800;
+      padding: 6px 12px;
+      border-radius: 6px;
+      cursor: pointer;
+      text-transform: uppercase;
+      white-space: nowrap;
+      transition: all 0.2s ease;
+    }
+    .main-tab-btn.active {
+      background: #10b981;
+      color: #062118;
+      box-shadow: 0 0 10px rgba(16, 185, 129, 0.55);
+    }
+    .sub-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+    .range-group {
+      display: flex;
+      gap: 6px;
+      align-items: center;
+    }
+    .range-btn {
+      background: rgba(255, 255, 255, 0.08);
+      border: 1px solid rgba(255, 255, 255, 0.16);
+      color: #cbd5e1;
+      font-size: 14px;
+      font-weight: 800;
+      padding: 5px 11px;
+      border-radius: 7px;
+      cursor: pointer;
+      transition: all 0.2s ease;
+    }
+    .range-btn.active {
+      background: #10b981;
+      border-color: #34d399;
+      color: #052e16;
+      box-shadow: 0 0 10px rgba(16, 185, 129, 0.5);
+    }
+    .live-stat {
+      font-size: 18px;
+      font-weight: 800;
+      color: #cbd5e1;
+      white-space: nowrap;
+    }
+    .live-stat strong {
+      font-size: 24px;
+      color: #34d399;
+      margin: 0 2px;
+    }
+    .chart-box {
+      width: 100%;
+      height: 250px;
+      border-radius: 12px;
+      overflow: hidden;
+      border: 1px solid rgba(255, 255, 255, 0.12);
+      background: rgba(4, 8, 16, 0.72);
+    }
+    canvas {
+      width: 100%;
+      height: 100%;
+      display: block;
+    }
+  </style>
+</head>
+<body>
+  <div class="card-wrap">
+    <div class="card">
+      <div class="header-row">
+        <div class="title">📈 HISTORICAL ANALYTICS</div>
+        <div class="main-tabs">
+          <button id="tab-power" class="main-tab-btn active" onclick="switchChartTab('power')">⚡ POWER</button>
+          <button id="tab-output" class="main-tab-btn" onclick="switchChartTab('production')">📦 OUTPUT</button>
+        </div>
+      </div>
+
+      <div class="sub-header">
+        <div class="range-group">
+          <button class="range-btn active" data-range="1h" onclick="selectRange('1h')">1H</button>
+          <button class="range-btn" data-range="1d" onclick="selectRange('1d')">1D</button>
+          <button class="range-btn" data-range="1w" onclick="selectRange('1w')">1W</button>
+          <button class="range-btn" data-range="1m" onclick="selectRange('1m')">1M</button>
+          <button class="range-btn" data-range="1y" onclick="selectRange('1y')">1Y</button>
+        </div>
+        <div class="live-stat" id="live-stat-label">
+          Current Total: <strong id="live-stat-val">--</strong> <span id="live-stat-unit">W</span>
+        </div>
+      </div>
+
+      <div class="chart-box">
+        <canvas id="analyticsChart"></canvas>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const urlParams = new URLSearchParams(window.location.search);
+    let activeTab = urlParams.get('tab') === 'production' ? 'production' : 'power';
+    let activeRange = urlParams.get('range') || '1h';
+
+    function switchChartTab(tab) {
+      activeTab = tab;
+      document.getElementById('tab-power').classList.toggle('active', tab === 'power');
+      document.getElementById('tab-output').classList.toggle('active', tab === 'production');
+      loadChartData();
+    }
+
+    function selectRange(range) {
+      activeRange = range;
+      document.querySelectorAll('.range-btn').forEach(btn => {
+        btn.classList.toggle('active', btn.dataset.range === range);
+      });
+      loadChartData();
+    }
+
+    function formatTimeLabel(ts, range) {
+      const d = new Date(Number(ts) * 1000);
+      if (isNaN(d.getTime())) return '--';
+      if (range === '1h' || range === '1d') {
+        return d.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+      }
+      return d.toLocaleDateString([], { day: '2-digit', month: 'short' });
+    }
+
+    function drawChart(labels, datasets, yTitle) {
+      const canvas = document.getElementById('analyticsChart');
+      if (!canvas) return;
+      const rect = canvas.parentElement.getBoundingClientRect();
+      const dpr = window.devicePixelRatio || 1;
+      const width = Math.max(300, Math.floor(rect.width));
+      const height = Math.max(200, Math.floor(rect.height));
+      canvas.width = width * dpr;
+      canvas.height = height * dpr;
+
+      const ctx = canvas.getContext('2d');
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      ctx.clearRect(0, 0, width, height);
+
+      ctx.fillStyle = 'rgba(4, 8, 16, 0.72)';
+      ctx.fillRect(0, 0, width, height);
+
+      const allValues = [];
+      datasets.forEach(ds => ds.data.forEach(v => {
+        const n = Number(v);
+        if (Number.isFinite(n)) allValues.push(n);
+      }));
+
+      if (!labels.length || !allValues.length) {
+        ctx.fillStyle = '#94a3b8';
+        ctx.font = 'bold 16px sans-serif';
+        ctx.textAlign = 'center';
+        ctx.fillText('No historical data available yet', width / 2, height / 2);
+        return;
+      }
+
+      const padding = { left: 56, right: 20, top: 30, bottom: 34 };
+      const cw = width - padding.left - padding.right;
+      const ch = height - padding.top - padding.bottom;
+
+      let min = Math.min(...allValues);
+      let max = Math.max(...allValues);
+      if (min > 0) min = 0;
+      if (max <= min) max = min + 1;
+      const span = max - min;
+      min -= span * 0.08;
+      max += span * 0.08;
+
+      ctx.font = 'bold 12px monospace';
+      ctx.textAlign = 'right';
+      ctx.strokeStyle = 'rgba(255, 255, 255, 0.12)';
+      ctx.lineWidth = 1;
+
+      for (let i = 0; i <= 4; i++) {
+        const r = i / 4;
+        const y = padding.top + ch - r * ch;
+        ctx.beginPath();
+        ctx.moveTo(padding.left, y);
+        ctx.lineTo(width - padding.right, y);
+        ctx.stroke();
+        const val = min + r * (max - min);
+        ctx.fillStyle = '#cbd5e1';
+        ctx.fillText(val >= 100 ? val.toFixed(0) : val.toFixed(1), padding.left - 8, y + 4);
+      }
+
+      ctx.fillStyle = '#ffffff';
+      ctx.font = 'bold 11px monospace';
+      ctx.textAlign = 'center';
+      const labelCount = Math.min(6, labels.length);
+      for (let i = 0; i < labelCount; i++) {
+        const idx = Math.floor(i * (labels.length - 1) / Math.max(1, labelCount - 1));
+        const x = padding.left + (idx / Math.max(1, labels.length - 1)) * cw;
+        ctx.fillText(labels[idx], x, height - 10);
+      }
+
+      datasets.forEach(ds => {
+        if (!ds.data.length) return;
+        ctx.beginPath();
+        ds.data.forEach((v, idx) => {
+          const n = Number(v) || 0;
+          const x = padding.left + (idx / Math.max(1, ds.data.length - 1)) * cw;
+          const y = padding.top + ch - ((n - min) / (max - min)) * ch;
+          if (idx === 0) ctx.moveTo(x, y);
+          else ctx.lineTo(x, y);
+        });
+        ctx.strokeStyle = ds.color;
+        ctx.lineWidth = 3;
+        ctx.shadowColor = ds.color;
+        ctx.shadowBlur = 8;
+        ctx.stroke();
+        ctx.shadowBlur = 0;
+      });
+
+      let lx = padding.left;
+      datasets.forEach(ds => {
+        ctx.fillStyle = ds.color;
+        ctx.fillRect(lx, 10, 14, 6);
+        ctx.fillStyle = '#ffffff';
+        ctx.font = 'bold 13px sans-serif';
+        ctx.textAlign = 'left';
+        ctx.fillText(ds.label, lx + 20, 16);
+        lx += 130;
+      });
+    }
+
+    async function loadChartData() {
+      try {
+        const endpoint = activeTab === 'power'
+          ? ('/api/history/power?range=' + encodeURIComponent(activeRange))
+          : ('/api/history/production?range=' + encodeURIComponent(activeRange));
+
+        const res = await fetch(endpoint, { cache: 'no-store' });
+        const result = await res.json();
+        if (!result.success) return;
+
+        const points = result.data || [];
+        const labels = points.map(p => formatTimeLabel(p.timestamp ?? p.recorded_at, activeRange));
+
+        const statLabel = document.getElementById('live-stat-label');
+        if (activeTab === 'power') {
+          const conv = points.map(p => p.conveyorPowerW ?? p.conveyor_watts ?? 0);
+          const light = points.map(p => p.lightingPowerW ?? p.lighting_watts ?? 0);
+          const total = points.map(p => p.totalPowerW ?? p.total_watts ?? 0);
+          const latest = total.length ? Number(total[total.length - 1]).toFixed(1) : '--';
+          if (statLabel) statLabel.innerHTML = 'Current Total: <strong>' + latest + '</strong> W';
+          drawChart(labels, [
+            { label: 'Conveyor', color: '#ff7700', data: conv },
+            { label: 'Lighting', color: '#ffbe0b', data: light },
+            { label: 'Total Power', color: '#e879f9', data: total }
+          ], 'Power (W)');
+        } else {
+          const counts = points.map(p => p.productionCount ?? p.product_count ?? 0);
+          const latest = counts.length ? Number(counts[counts.length - 1]).toFixed(0) : '--';
+          if (statLabel) statLabel.innerHTML = 'Current Count: <strong>' + latest + '</strong> pcs';
+          drawChart(labels, [
+            { label: 'Production Output', color: '#00f5a0', data: counts }
+          ], 'Units');
+        }
+      } catch (err) {
+        console.error('Analytics card error:', err);
+      }
+    }
+
+    switchChartTab(activeTab);
+    setInterval(loadChartData, 10000);
+    window.addEventListener('resize', loadChartData);
+  </script>
+</body>
+</html>`;
+}
+
+app.get(["/display/analytics", "/display/history", "/display/power-history"], (req, res) => {
+  res.send(analyticsDisplayPage());
+});
+
 /* ---------- 23. Display Cards Gallery Overview ---------- */
 app.get("/display", (req, res) => {
   const routes = [
     { path: "/display/production-mes", title: "MES Production & Batch Terminal", theme: "Amber Gold" },
+    { path: "/display/analytics", title: "Historical Analytics (Power & Output Graphs)", theme: "Neon Emerald" },
     { path: "/display/products", title: "Product Counts (Batch + Lifetime)", theme: "Mint Green" },
     { path: "/display/conveyor", title: "Conveyor System (Power + Motor Switch)", theme: "Electric Purple" },
     { path: "/display/lighting", title: "Lighting & Power (Light W + Total W + Switch)", theme: "Golden Yellow" },
