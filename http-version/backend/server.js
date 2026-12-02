@@ -5420,18 +5420,18 @@ function analyticsDisplayPage() {
     }
     .card-wrap {
       width: 100%;
-      max-width: 680px;
+      max-width: 720px;
     }
     .card {
       width: 100%;
       border-radius: 20px;
       padding: 14px 16px;
       color: #ffffff;
-      backdrop-filter: blur(22px) saturate(190%);
-      -webkit-backdrop-filter: blur(22px) saturate(190%);
-      background: linear-gradient(145deg, rgba(10, 20, 32, 0.72) 0%, rgba(8, 14, 24, 0.68) 100%);
+      backdrop-filter: blur(20px) saturate(180%);
+      -webkit-backdrop-filter: blur(20px) saturate(180%);
+      background: linear-gradient(145deg, rgba(10, 20, 32, 0.36) 0%, rgba(8, 14, 24, 0.30) 100%);
       border: 1.5px solid rgba(16, 185, 129, 0.75);
-      box-shadow: 0 14px 40px -5px rgba(0, 0, 0, 0.75), 0 0 24px rgba(16, 185, 129, 0.22);
+      box-shadow: 0 14px 40px -5px rgba(0, 0, 0, 0.65), 0 0 24px rgba(16, 185, 129, 0.22);
       display: flex;
       flex-direction: column;
       gap: 10px;
@@ -5445,7 +5445,7 @@ function analyticsDisplayPage() {
       padding-bottom: 8px;
     }
     .title {
-      font-size: 20px;
+      font-size: 22px;
       font-weight: 800;
       color: #6ee7b7;
       text-transform: uppercase;
@@ -5456,7 +5456,7 @@ function analyticsDisplayPage() {
     .main-tabs {
       display: flex;
       gap: 4px;
-      background: rgba(0, 0, 0, 0.45);
+      background: rgba(0, 0, 0, 0.35);
       padding: 3px;
       border-radius: 8px;
       border: 1px solid rgba(255, 255, 255, 0.12);
@@ -5464,10 +5464,10 @@ function analyticsDisplayPage() {
     .main-tab-btn {
       background: transparent;
       border: none;
-      color: #94a3b8;
-      font-size: 14px;
+      color: #cbd5e1;
+      font-size: 18px;
       font-weight: 800;
-      padding: 6px 12px;
+      padding: 7px 14px;
       border-radius: 6px;
       cursor: pointer;
       text-transform: uppercase;
@@ -5494,10 +5494,10 @@ function analyticsDisplayPage() {
     .range-btn {
       background: rgba(255, 255, 255, 0.08);
       border: 1px solid rgba(255, 255, 255, 0.16);
-      color: #cbd5e1;
-      font-size: 14px;
+      color: #e2e8f0;
+      font-size: 18px;
       font-weight: 800;
-      padding: 5px 11px;
+      padding: 6px 12px;
       border-radius: 7px;
       cursor: pointer;
       transition: all 0.2s ease;
@@ -5509,23 +5509,24 @@ function analyticsDisplayPage() {
       box-shadow: 0 0 10px rgba(16, 185, 129, 0.5);
     }
     .live-stat {
-      font-size: 18px;
+      font-size: 21px;
       font-weight: 800;
-      color: #cbd5e1;
+      color: #e2e8f0;
       white-space: nowrap;
+      text-shadow: 0 1px 4px rgba(0, 0, 0, 0.9);
     }
     .live-stat strong {
-      font-size: 24px;
+      font-size: 27px;
       color: #34d399;
       margin: 0 2px;
     }
     .chart-box {
       width: 100%;
-      height: 250px;
+      height: 280px;
       border-radius: 12px;
       overflow: hidden;
-      border: 1px solid rgba(255, 255, 255, 0.12);
-      background: rgba(4, 8, 16, 0.72);
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      background: rgba(4, 8, 16, 0.35);
     }
     canvas {
       width: 100%;
@@ -5607,7 +5608,7 @@ function analyticsDisplayPage() {
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
       ctx.clearRect(0, 0, width, height);
 
-      ctx.fillStyle = 'rgba(4, 8, 16, 0.72)';
+      ctx.fillStyle = 'rgba(4, 8, 16, 0.30)';
       ctx.fillRect(0, 0, width, height);
 
       const allValues = [];
@@ -5617,14 +5618,14 @@ function analyticsDisplayPage() {
       }));
 
       if (!labels.length || !allValues.length) {
-        ctx.fillStyle = '#94a3b8';
-        ctx.font = 'bold 16px sans-serif';
+        ctx.fillStyle = '#cbd5e1';
+        ctx.font = 'bold 20px sans-serif';
         ctx.textAlign = 'center';
         ctx.fillText('No historical data available yet', width / 2, height / 2);
         return;
       }
 
-      const padding = { left: 56, right: 20, top: 30, bottom: 34 };
+      const padding = { left: 66, right: 24, top: 38, bottom: 40 };
       const cw = width - padding.left - padding.right;
       const ch = height - padding.top - padding.bottom;
 
@@ -5636,9 +5637,9 @@ function analyticsDisplayPage() {
       min -= span * 0.08;
       max += span * 0.08;
 
-      ctx.font = 'bold 12px monospace';
+      ctx.font = 'bold 15px monospace';
       ctx.textAlign = 'right';
-      ctx.strokeStyle = 'rgba(255, 255, 255, 0.12)';
+      ctx.strokeStyle = 'rgba(255, 255, 255, 0.14)';
       ctx.lineWidth = 1;
 
       for (let i = 0; i <= 4; i++) {
@@ -5649,18 +5650,18 @@ function analyticsDisplayPage() {
         ctx.lineTo(width - padding.right, y);
         ctx.stroke();
         const val = min + r * (max - min);
-        ctx.fillStyle = '#cbd5e1';
-        ctx.fillText(val >= 100 ? val.toFixed(0) : val.toFixed(1), padding.left - 8, y + 4);
+        ctx.fillStyle = '#e2e8f0';
+        ctx.fillText(val >= 100 ? val.toFixed(0) : val.toFixed(1), padding.left - 8, y + 5);
       }
 
       ctx.fillStyle = '#ffffff';
-      ctx.font = 'bold 11px monospace';
+      ctx.font = 'bold 14px monospace';
       ctx.textAlign = 'center';
-      const labelCount = Math.min(6, labels.length);
+      const labelCount = Math.min(5, labels.length);
       for (let i = 0; i < labelCount; i++) {
         const idx = Math.floor(i * (labels.length - 1) / Math.max(1, labelCount - 1));
         const x = padding.left + (idx / Math.max(1, labels.length - 1)) * cw;
-        ctx.fillText(labels[idx], x, height - 10);
+        ctx.fillText(labels[idx], x, height - 12);
       }
 
       datasets.forEach(ds => {
@@ -5674,9 +5675,9 @@ function analyticsDisplayPage() {
           else ctx.lineTo(x, y);
         });
         ctx.strokeStyle = ds.color;
-        ctx.lineWidth = 3;
+        ctx.lineWidth = 3.5;
         ctx.shadowColor = ds.color;
-        ctx.shadowBlur = 8;
+        ctx.shadowBlur = 12;
         ctx.stroke();
         ctx.shadowBlur = 0;
       });
@@ -5684,12 +5685,12 @@ function analyticsDisplayPage() {
       let lx = padding.left;
       datasets.forEach(ds => {
         ctx.fillStyle = ds.color;
-        ctx.fillRect(lx, 10, 14, 6);
+        ctx.fillRect(lx, 12, 18, 7);
         ctx.fillStyle = '#ffffff';
-        ctx.font = 'bold 13px sans-serif';
+        ctx.font = 'bold 16px sans-serif';
         ctx.textAlign = 'left';
-        ctx.fillText(ds.label, lx + 20, 16);
-        lx += 130;
+        ctx.fillText(ds.label, lx + 24, 21);
+        lx += 160;
       });
     }
 
@@ -5714,9 +5715,9 @@ function analyticsDisplayPage() {
           const latest = total.length ? Number(total[total.length - 1]).toFixed(1) : '--';
           if (statLabel) statLabel.innerHTML = 'Current Total: <strong>' + latest + '</strong> W';
           drawChart(labels, [
-            { label: 'Conveyor', color: '#ff7700', data: conv },
-            { label: 'Lighting', color: '#ffbe0b', data: light },
-            { label: 'Total Power', color: '#e879f9', data: total }
+            { label: 'Conveyor', color: '#00f0ff', data: conv },
+            { label: 'Lighting', color: '#ffe600', data: light },
+            { label: 'Total Power', color: '#ff007f', data: total }
           ], 'Power (W)');
         } else {
           const counts = points.map(p => p.productionCount ?? p.product_count ?? 0);
