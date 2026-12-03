@@ -784,6 +784,7 @@ video {
         <button id="gridBtn" class="view-btn active" onclick="setView('grid')">▦ Grid</button>
         <button id="listBtn" class="view-btn" onclick="setView('list')">☰ List</button>
       </div>
+      <button id="deleteFilteredBtn" class="btn-del" style="display:none;" onclick="deleteFiltered()">🗑 Delete Filtered</button>
       <button class="refresh-btn" onclick="load()">↻ Refresh</button>
     </div>
   </section>
@@ -933,6 +934,13 @@ function render() {
 
   filtered.sort((a, b) => b.timestamp - a.timestamp);
   $("count").textContent = `${filtered.length} Clip${filtered.length === 1 ? "" : "s"}`;
+
+  const delFilteredBtn = $("deleteFilteredBtn");
+  if (delFilteredBtn) {
+    const isFiltered = z !== "all" || date !== "all";
+    delFilteredBtn.style.display = (isFiltered && filtered.length > 0) ? "inline-block" : "none";
+    delFilteredBtn.textContent = `🗑 Delete (${filtered.length})`;
+  }
 
   const recEl = $("records");
   if (!filtered.length) {
@@ -1085,6 +1093,29 @@ async function deleteAt(i) {
 
 function deleteCurrent() {
   if (idx >= 0) deleteAt(idx);
+}
+
+async function deleteFiltered() {
+  if (!filtered.length) return;
+  if (!confirm(`Delete ALL ${filtered.length} filtered recording(s)? This cannot be undone.`)) return;
+  try {
+    const filenames = filtered.map(x => x.filename);
+    const r = await fetch("/api/delete-bulk", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ filenames })
+    });
+    const res = await r.json();
+    if (res.success) {
+      toast("🗑 Bulk Delete Complete", `Deleted ${res.deleted_count} recording(s)`);
+      await load();
+    } else {
+      alert("Bulk delete failed: " + (res.error || "Unknown error"));
+    }
+  } catch (e) {
+    console.error(e);
+    alert("Failed to delete filtered recordings.");
+  }
 }
 
 function toast(t, m) {

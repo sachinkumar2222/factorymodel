@@ -153,9 +153,33 @@ class Handler(SimpleHTTPRequestHandler):
 
     def do_POST(self):
         clean_path = self.path.split("?", 1)[0]
+        if clean_path == "/api/delete-bulk":
+            return self.delete_bulk()
         if clean_path.startswith("/api/delete/"):
             return self.delete_recording("/api/delete/")
         self.send_error(404, "Not found")
+
+    def delete_bulk(self):
+        try:
+            length = int(self.headers.get("Content-Length", "0"))
+            raw = self.rfile.read(length) if length > 0 else b"{}"
+            payload = json.loads(raw.decode("utf-8"))
+            names = payload.get("filenames", [])
+            if not isinstance(names, list):
+                self.json({"success": False, "error": "filenames must be a list"}, status=400)
+                return
+            deleted = 0
+            for name in names:
+                if not isinstance(name, str) or not valid(name):
+                    continue
+                p = path_for(name)
+                if p.is_file():
+                    p.unlink()
+                    thumb_for(name).unlink(missing_ok=True)
+                    deleted += 1
+            self.json({"success": True, "deleted_count": deleted})
+        except Exception as e:
+            self.json({"success": False, "error": str(e)}, status=500)
 
     def delete_recording(self, prefix):
         name, p = self.file_target(prefix)
