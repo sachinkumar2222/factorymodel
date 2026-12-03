@@ -3,1122 +3,701 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Factory Model — Optical Intrusion Surveillance</title>
+<title>Switchyard Surveillance — Intrusion Evidence</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;600;700&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@500;600;700;800;900&family=JetBrains+Mono:wght@500;700&display=swap" rel="stylesheet">
 
 <style>
-html, body {
-  background: transparent !important;
-}
-
 :root {
-  --bg-main: transparent;
-  --bg-card: rgba(8, 14, 28, 0.58);
-  --bg-card-hover: rgba(14, 24, 45, 0.72);
-  --bg-header: rgba(8, 14, 28, 0.65);
-  --border-color: rgba(255, 255, 255, 0.18);
-  --border-highlight: rgba(0, 242, 254, 0.65);
-  --text-main: #ffffff;
-  --text-muted: #e2e8f0;
-  --text-dim: #cbd5e1;
-  --accent-red: #ff2a5f;
-  --accent-amber: #ffbe0b;
-  --accent-cyan: #00f2fe;
-  --accent-blue: #4361ee;
-  --accent-teal: #00f5a0;
-  --accent-violet: #e879f9;
-  --shadow-sm: 0 8px 32px 0 rgba(0, 0, 0, 0.45);
-  --shadow-md: 0 12px 35px -5px rgba(0, 0, 0, 0.6);
-  --shadow-glow: 0 0 20px rgba(0, 242, 254, 0.35);
+  --bg-page: #070d18;
+  --bg-card: rgba(13, 22, 38, 0.85);
+  --bg-card-hover: rgba(20, 33, 56, 0.95);
+  --border: rgba(255, 255, 255, 0.12);
+  --border-cyan: rgba(0, 242, 254, 0.45);
+  --text: #f8fafc;
+  --text-muted: #94a3b8;
+  --cyan: #00f2fe;
+  --emerald: #10b981;
+  --red: #ff2a5f;
+  --amber: #fbbf24;
+  --violet: #c084fc;
 }
 
-body.light {
-  --bg-main: transparent;
-  --bg-card: rgba(255, 255, 255, 0.65);
-  --bg-card-hover: rgba(255, 255, 255, 0.85);
-  --bg-header: rgba(255, 255, 255, 0.75);
-  --border-color: rgba(0, 0, 0, 0.15);
-  --border-highlight: #00f2fe;
-  --text-main: #0f172a;
-  --text-muted: #334155;
-  --text-dim: #64748b;
-  --shadow-sm: 0 8px 32px 0 rgba(0,0,0,0.12);
-  --shadow-md: 0 12px 35px -5px rgba(0,0,0,0.18);
-}
+* { box-sizing: border-box; margin: 0; padding: 0; }
 
-* {
-  box-sizing: border-box;
-  margin: 0;
-  padding: 0;
-}
-
-body {
+html, body {
+  background: radial-gradient(circle at top right, #0f1d33 0%, #070d18 65%) !important;
+  color: var(--text);
   font-family: 'Inter', -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
-  color: var(--text-main);
   min-height: 100vh;
-  display: flex;
-  flex-direction: column;
-  transition: background 0.3s ease, color 0.3s ease;
 }
 
-/* Custom Sleek Industrial Scrollbar */
-::-webkit-scrollbar {
-  width: 8px;
-  height: 8px;
-}
-::-webkit-scrollbar-track {
-  background: rgba(6, 9, 19, 0.25);
-}
-::-webkit-scrollbar-thumb {
-  background: linear-gradient(180deg, rgba(0, 242, 254, 0.45), rgba(67, 97, 238, 0.45));
-  border-radius: 4px;
-  border: 1px solid rgba(0, 242, 254, 0.2);
-}
-::-webkit-scrollbar-thumb:hover {
-  background: linear-gradient(180deg, rgba(0, 242, 254, 0.75), rgba(67, 97, 238, 0.75));
-  box-shadow: 0 0 10px rgba(0, 242, 254, 0.5);
-}
-* {
-  scrollbar-width: thin;
-  scrollbar-color: rgba(0, 242, 254, 0.45) rgba(6, 9, 19, 0.25);
-}
+::-webkit-scrollbar { width: 7px; height: 7px; }
+::-webkit-scrollbar-track { background: rgba(7, 13, 24, 0.6); }
+::-webkit-scrollbar-thumb { background: rgba(0, 242, 254, 0.35); border-radius: 4px; }
+::-webkit-scrollbar-thumb:hover { background: rgba(0, 242, 254, 0.65); }
 
-/* ============================================================
-   HEADER
-   ============================================================ */
+/* HEADER */
 .header {
-  background: var(--bg-header);
-  border-bottom: 1.5px solid rgba(0, 242, 254, 0.25);
-  padding: 16px 28px;
-  box-shadow: 0 4px 25px rgba(0, 0, 0, 0.45), 0 0 20px rgba(0, 242, 254, 0.12);
+  background: rgba(9, 16, 29, 0.9);
+  border-bottom: 1px solid rgba(0, 242, 254, 0.22);
+  padding: 14px 24px;
   position: sticky;
   top: 0;
   z-index: 50;
-  backdrop-filter: blur(18px) saturate(190%);
-  -webkit-backdrop-filter: blur(18px) saturate(190%);
+  backdrop-filter: blur(16px);
 }
-
 .head {
-  max-width: 1680px;
+  max-width: 1560px;
   margin: auto;
   display: flex;
   justify-content: space-between;
   align-items: center;
-  gap: 20px;
+  gap: 16px;
   flex-wrap: wrap;
 }
-
 .brand-wrapper {
   display: flex;
   align-items: center;
   gap: 14px;
 }
-
 .brand-icon {
-  width: 48px;
-  height: 48px;
+  width: 44px;
+  height: 44px;
   background: linear-gradient(135deg, #ff2a5f, #dc2626);
-  border-radius: 12px;
+  border-radius: 11px;
   display: flex;
   align-items: center;
   justify-content: center;
-  font-size: 24px;
-  box-shadow: 0 0 20px rgba(255, 42, 95, 0.5), inset 0 0 10px rgba(255, 255, 255, 0.3);
-  border: 1px solid rgba(255, 255, 255, 0.25);
+  font-size: 22px;
+  box-shadow: 0 0 18px rgba(255, 42, 95, 0.45);
 }
-
 .brand-text h1 {
-  font-size: 24px;
-  font-weight: 800;
-  letter-spacing: 0.5px;
-  background: linear-gradient(90deg, #ffffff 0%, #ff2a5f 100%);
-  -webkit-background-clip: text;
-  -webkit-text-fill-color: transparent;
-  filter: drop-shadow(0 2px 4px #000000);
+  font-size: 21px;
+  font-weight: 900;
+  letter-spacing: 0.04em;
+  color: #ffffff;
 }
-body.light .brand-text h1 {
-  background: none;
-  -webkit-text-fill-color: initial;
-  color: #0f172a;
-}
-
-.brand-text p {
-  font-size: 20px;
-  color: #f1f5f9;
-  font-weight: 700;
-  margin-top: 3px;
+.brand-sub {
   display: flex;
   align-items: center;
   gap: 8px;
-  text-shadow: 0 2px 4px #000000;
+  font-size: 13px;
+  font-weight: 700;
+  color: #34d399;
+  margin-top: 2px;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
 }
-
 .pulse-dot {
-  width: 10px;
-  height: 10px;
-  background: #ff2a5f;
+  width: 8px;
+  height: 8px;
   border-radius: 50%;
-  box-shadow: 0 0 12px #ff2a5f;
-  animation: pulseAnim 1.8s infinite ease-in-out;
+  background: #10b981;
+  box-shadow: 0 0 8px #10b981;
+  animation: pulse 1.8s infinite;
 }
-
-@keyframes pulseAnim {
+@keyframes pulse {
   0%, 100% { opacity: 1; transform: scale(1); }
-  50% { opacity: 0.4; transform: scale(0.85); }
+  50% { opacity: 0.5; transform: scale(1.25); }
 }
 
 .head-actions {
   display: flex;
+  gap: 10px;
   align-items: center;
-  gap: 12px;
 }
-
 .head-btn {
-  background: rgba(30, 41, 59, 0.6);
-  color: #ffffff;
-  border: 1px solid rgba(255, 255, 255, 0.2);
-  border-radius: 10px;
-  padding: 10px 18px;
-  font-size: 20px;
-  font-weight: 800;
-  cursor: pointer;
-  display: inline-flex;
-  align-items: center;
-  gap: 8px;
-  transition: all 0.2s;
-  text-shadow: 0 2px 4px #000000;
-}
-
-.head-btn:hover {
-  background: rgba(0, 242, 254, 0.2);
-  border-color: #00f2fe;
-  transform: translateY(-1px);
-}
-
-.link-dashboard {
-  background: linear-gradient(135deg, #00f2fe, #0284c7);
-  color: #032030 !important;
-  border: 1.5px solid #67e8f9;
-  box-shadow: 0 0 18px rgba(0, 242, 254, 0.45);
-  text-decoration: none;
-  text-shadow: none;
-}
-
-/* ============================================================
-   MAIN CONTAINER
-   ============================================================ */
-.wrap {
-  max-width: 1600px;
-  width: 100%;
-  margin: auto;
-  padding: 24px 28px;
-  flex: 1;
-}
-
-/* ============================================================
-   LATEST INTRUSION HERO CARD
-   ============================================================ */
-.latest {
-  background: rgba(8, 14, 28, 0.65);
-  backdrop-filter: blur(18px) saturate(190%);
-  -webkit-backdrop-filter: blur(18px) saturate(190%);
-  border: 1.5px solid rgba(255, 42, 95, 0.55);
-  border-left: 6px solid #ff2a5f;
-  border-radius: 16px;
-  padding: 22px 28px;
-  margin-bottom: 24px;
-  box-shadow: 0 8px 32px rgba(0, 0, 0, 0.5), 0 0 25px rgba(255, 42, 95, 0.25);
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  flex-wrap: wrap;
-  gap: 18px;
-}
-
-body.light .latest {
-  background: rgba(255, 255, 255, 0.75);
-  border-color: rgba(255, 42, 95, 0.4);
-  border-left-color: #ff2a5f;
-}
-
-.latest-left {
-  display: flex;
-  flex-direction: column;
-  gap: 10px;
-}
-
-.latest-top {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-}
-
-.latest-title {
-  font-size: 24px;
-  font-weight: 800;
-  color: #ff5277;
-  letter-spacing: 0.5px;
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  text-shadow: 0 2px 4px #000000, 0 0 12px rgba(255, 82, 119, 0.7);
-}
-
-.live-badge {
-  background: #ff2a5f;
-  color: #ffffff;
+  background: rgba(255, 255, 255, 0.07);
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  color: #f1f5f9;
   font-size: 14px;
-  font-weight: 800;
-  letter-spacing: 0.8px;
-  padding: 4px 10px;
-  border-radius: 12px;
+  font-weight: 700;
+  padding: 9px 15px;
+  border-radius: 9px;
+  cursor: pointer;
+  text-decoration: none;
   display: inline-flex;
   align-items: center;
   gap: 6px;
-  box-shadow: 0 0 12px rgba(255, 42, 95, 0.7);
-  text-shadow: 0 1px 3px #000000;
+  transition: all 0.2s ease;
+}
+.head-btn:hover {
+  background: rgba(255, 255, 255, 0.14);
+  border-color: var(--cyan);
+}
+.head-btn.primary {
+  background: rgba(0, 242, 254, 0.14);
+  border-color: rgba(0, 242, 254, 0.45);
+  color: #67e8f9;
 }
 
-.latest-info {
-  font-size: 20px;
-  font-weight: 700;
-  color: #f1f5f9;
+/* MAIN CONTAINER */
+.wrap {
+  max-width: 1560px;
+  width: 100%;
+  margin: 0 auto;
+  padding: 20px 24px 36px;
   display: flex;
+  flex-direction: column;
   gap: 18px;
-  flex-wrap: wrap;
-  align-items: center;
-  text-shadow: 0 2px 4px #000000;
 }
 
-.latest-info strong {
-  font-family: 'JetBrains Mono', monospace;
-  color: #00f2fe;
-  font-size: 22px;
-  text-shadow: 0 2px 4px #000000, 0 0 10px rgba(0, 242, 254, 0.7);
-}
-body.light .latest-info strong { color: #0284c7; }
-
-.play-latest-btn {
-  background: linear-gradient(135deg, #ff2a5f, #dc2626);
-  color: #ffffff;
-  border: 1px solid #fda4af;
-  border-radius: 10px;
-  padding: 12px 24px;
-  font-size: 20px;
-  font-weight: 800;
-  cursor: pointer;
-  display: inline-flex;
-  align-items: center;
-  gap: 10px;
-  box-shadow: 0 0 18px rgba(255, 42, 95, 0.5);
-  transition: all 0.2s;
-  text-shadow: 0 2px 4px #000000;
-}
-
-.play-latest-btn:hover {
-  transform: translateY(-2px);
-  filter: brightness(1.15);
-  box-shadow: 0 0 25px rgba(255, 42, 95, 0.7);
-}
-
-/* ============================================================
-   SUMMARY CARDS (ZONE METRICS)
-   ============================================================ */
-.summary {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
-  gap: 20px;
-  margin-bottom: 24px;
-}
-
-.stat {
-  background: var(--bg-card);
-  backdrop-filter: blur(18px) saturate(200%);
-  -webkit-backdrop-filter: blur(18px) saturate(200%);
-  border: 1.5px solid var(--border-color);
-  border-radius: 16px;
-  padding: 22px 24px;
-  box-shadow: var(--shadow-sm);
-  transition: all 0.25s ease;
-  position: relative;
-  overflow: hidden;
-}
-
-.stat:hover {
-  background: var(--bg-card-hover);
-  border-color: var(--border-highlight);
-  transform: translateY(-3px);
-  box-shadow: var(--shadow-md);
-}
-
-.stat::before {
-  content: "";
-  position: absolute;
-  top: 0;
-  left: 0;
-  right: 0;
-  height: 3px;
-}
-
-.stat.stat-total::before { background: linear-gradient(90deg, #00f2fe, #4361ee); box-shadow: 0 0 12px #00f2fe; }
-.stat.stat-z1::before { background: linear-gradient(90deg, #ff2a5f, #b91c1c); box-shadow: 0 0 12px #ff2a5f; }
-.stat.stat-z2::before { background: linear-gradient(90deg, #ffbe0b, #d97706); box-shadow: 0 0 12px #ffbe0b; }
-.stat.stat-z3::before { background: linear-gradient(90deg, #00f5d4, #0891b2); box-shadow: 0 0 12px #00f5d4; }
-.stat.stat-z4::before { background: linear-gradient(90deg, #e879f9, #7209b7); box-shadow: 0 0 12px #e879f9; }
-
-.stat .label {
-  font-size: 20px;
-  font-weight: 800;
-  text-transform: uppercase;
-  letter-spacing: 0.6px;
-  color: #ffffff;
-  text-shadow: 0 2px 4px #000000, 0 0 8px rgba(0, 0, 0, 0.9);
-}
-body.light .stat .label { color: #0f172a; text-shadow: none; }
-
-.stat .value {
-  font-family: 'JetBrains Mono', monospace;
-  font-size: 38px;
-  font-weight: 800;
-  line-height: 1.1;
-  letter-spacing: -0.5px;
-  display: inline-block;
-  padding: 5px 14px;
-  border-radius: 10px;
-  background: rgba(0, 0, 0, 0.45);
-  border: 1px solid rgba(255, 255, 255, 0.12);
-  margin-top: 10px;
-  text-shadow: 0 3px 6px #000000;
-}
-body.light .stat .value { background: rgba(255, 255, 255, 0.8); text-shadow: none; }
-
-.stat.stat-total .value { color: #00f2fe; border-color: rgba(0, 242, 254, 0.45); text-shadow: 0 3px 6px #000, 0 0 16px rgba(0, 242, 254, 0.75); }
-.stat.stat-z1 .value { color: #ff2a5f; border-color: rgba(255, 42, 95, 0.45); text-shadow: 0 3px 6px #000, 0 0 16px rgba(255, 42, 95, 0.75); }
-.stat.stat-z2 .value { color: #ffbe0b; border-color: rgba(255, 190, 11, 0.45); text-shadow: 0 3px 6px #000, 0 0 16px rgba(255, 190, 11, 0.75); }
-.stat.stat-z3 .value { color: #00f5d4; border-color: rgba(0, 245, 212, 0.45); text-shadow: 0 3px 6px #000, 0 0 16px rgba(0, 245, 212, 0.75); }
-.stat.stat-z4 .value { color: #e879f9; border-color: rgba(232, 121, 249, 0.45); text-shadow: 0 3px 6px #000, 0 0 16px rgba(232, 121, 249, 0.75); }
-
-/* ============================================================
-   TOOLBAR & FILTERS
-   ============================================================ */
-.toolbar {
-  background: rgba(8, 14, 28, 0.65);
-  backdrop-filter: blur(18px) saturate(190%);
-  -webkit-backdrop-filter: blur(18px) saturate(190%);
-  border: 1.5px solid rgba(0, 242, 254, 0.25);
-  border-radius: 16px;
-  padding: 18px 24px;
+/* LATEST EVENT HERO */
+.latest {
+  background: linear-gradient(135deg, rgba(255, 42, 95, 0.14) 0%, rgba(15, 23, 42, 0.85) 65%);
+  border: 1px solid rgba(255, 42, 95, 0.45);
+  border-radius: 14px;
+  padding: 16px 20px;
   display: flex;
+  justify-content: space-between;
   align-items: center;
   gap: 16px;
   flex-wrap: wrap;
-  margin-bottom: 24px;
-  box-shadow: 0 8px 32px rgba(0, 0, 0, 0.5);
+  box-shadow: 0 8px 28px rgba(0, 0, 0, 0.4);
 }
-
-.filter-group {
+.latest-top {
   display: flex;
   align-items: center;
   gap: 10px;
+  margin-bottom: 5px;
 }
-
-.filter-label {
-  font-size: 20px;
+.latest-title {
+  font-size: 15px;
   font-weight: 800;
-  color: #ffffff;
-  text-shadow: 0 2px 4px #000000;
+  color: #fda4af;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
 }
-body.light .filter-label { color: #0f172a; text-shadow: none; }
-
-select, input {
-  background: rgba(0, 0, 0, 0.45);
+.live-badge {
+  background: rgba(255, 42, 95, 0.22);
+  border: 1px solid rgba(255, 42, 95, 0.6);
   color: #ffffff;
-  border: 1px solid rgba(255, 255, 255, 0.2);
-  border-radius: 10px;
-  padding: 10px 16px;
-  font-size: 20px;
+  font-size: 11px;
+  font-weight: 800;
+  padding: 2px 8px;
+  border-radius: 99px;
+  letter-spacing: 0.05em;
+}
+.latest-info {
+  font-size: 17px;
   font-weight: 700;
-  outline: none;
-  transition: all 0.2s;
-  text-shadow: 0 2px 4px #000000;
+  color: #e2e8f0;
 }
-
-body.light select, body.light input {
-  background: #ffffff;
-  color: #0f172a;
-  text-shadow: none;
-}
-
-select:focus, input:focus {
-  border-color: #00f2fe;
-  box-shadow: 0 0 14px rgba(0, 242, 254, 0.45);
-}
-
-input {
-  min-width: 260px;
-}
-
-.refresh, .view button {
-  background: rgba(0, 0, 0, 0.45);
-  color: #ffffff;
-  border: 1px solid rgba(255, 255, 255, 0.2);
-  border-radius: 10px;
-  padding: 10px 18px;
-  font-size: 20px;
-  font-weight: 800;
-  cursor: pointer;
-  display: inline-flex;
-  align-items: center;
-  gap: 8px;
-  transition: all 0.2s;
-  text-shadow: 0 2px 4px #000000;
-}
-
-body.light .refresh, body.light .view button {
-  background: #f1f5f9;
-  color: #0f172a;
-  text-shadow: none;
-}
-
-.refresh:hover, .view button:hover {
-  background: rgba(0, 242, 254, 0.2);
-  border-color: #00f2fe;
-}
-
-.view {
-  display: flex;
-  border: 1px solid rgba(255, 255, 255, 0.2);
-  border-radius: 10px;
-  overflow: hidden;
-}
-
-.view button {
-  border: none;
-  border-radius: 0;
-  padding: 10px 16px;
-}
-
-.view button + button {
-  border-left: 1px solid rgba(255, 255, 255, 0.2);
-}
-
-.view .active {
-  background: #00f2fe;
-  color: #032030;
-  border-color: #00f2fe;
-  box-shadow: 0 0 14px rgba(0, 242, 254, 0.5);
-  text-shadow: none;
-}
-
-.count {
-  margin-left: auto;
-  font-family: 'JetBrains Mono', monospace;
-  font-size: 20px;
+.latest-info strong {
   color: #00f2fe;
-  font-weight: 800;
-  text-shadow: 0 2px 4px #000000, 0 0 10px rgba(0, 242, 254, 0.6);
 }
-body.light .count { color: #0284c7; text-shadow: none; }
+.play-latest-btn {
+  background: linear-gradient(135deg, #ff2a5f, #e11d48);
+  border: none;
+  color: #ffffff;
+  font-size: 15px;
+  font-weight: 800;
+  padding: 11px 20px;
+  border-radius: 10px;
+  cursor: pointer;
+  box-shadow: 0 4px 16px rgba(255, 42, 95, 0.45);
+  transition: transform 0.15s ease, box-shadow 0.2s ease;
+  white-space: nowrap;
+}
+.play-latest-btn:hover {
+  transform: translateY(-1px);
+  box-shadow: 0 6px 22px rgba(255, 42, 95, 0.65);
+}
 
-.storage-bar-wrapper {
-  width: 100%;
-  padding-top: 14px;
-  margin-top: 8px;
-  border-top: 1px solid rgba(255, 255, 255, 0.12);
+/* ZONE SUMMARY CARDS (CLICKABLE FILTERS) */
+.summary {
+  display: grid;
+  grid-template-columns: repeat(5, 1fr);
+  gap: 14px;
+}
+.stat {
+  background: var(--bg-card);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  padding: 14px 16px;
+  cursor: pointer;
+  transition: all 0.2s ease;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+.stat:hover {
+  background: var(--bg-card-hover);
+  transform: translateY(-2px);
+}
+.stat.active {
+  border-color: var(--cyan);
+  box-shadow: 0 0 18px rgba(0, 242, 254, 0.22);
+  background: rgba(0, 242, 254, 0.08);
+}
+.stat .label {
+  font-size: 12px;
+  font-weight: 800;
+  color: var(--text-muted);
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+}
+.stat .value {
+  font-size: 30px;
+  font-weight: 900;
+  font-family: 'JetBrains Mono', monospace;
+}
+.stat-total .value { color: #00f2fe; }
+.stat-z1 .value { color: #ff2a5f; }
+.stat-z2 .value { color: #fbbf24; }
+.stat-z3 .value { color: #38bdf8; }
+.stat-z4 .value { color: #c084fc; }
+
+/* CLEAN FILTER TOOLBAR */
+.toolbar {
+  background: var(--bg-card);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  padding: 12px 16px;
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 16px;
+  gap: 12px;
   flex-wrap: wrap;
 }
-
-.storage-text {
-  font-size: 20px;
+.toolbar-left {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+.filter-group {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+}
+.filter-label {
+  font-size: 13px;
   font-weight: 700;
-  color: #f1f5f9;
-  text-shadow: 0 2px 4px #000000;
+  color: var(--text-muted);
+  text-transform: uppercase;
 }
-body.light .storage-text { color: #334155; text-shadow: none; }
-
-.storage-text strong {
-  font-family: 'JetBrains Mono', monospace;
-  color: #00f2fe;
-  font-size: 22px;
+select, .date-input {
+  background: #0f1b2e;
+  border: 1px solid rgba(255, 255, 255, 0.18);
+  color: #ffffff;
+  font-size: 14px;
+  font-weight: 700;
+  padding: 7px 10px;
+  border-radius: 8px;
+  outline: none;
+  color-scheme: dark;
+}
+select:focus, .date-input:focus {
+  border-color: var(--cyan);
+}
+.toolbar-right {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.count-pill {
+  background: rgba(0, 242, 254, 0.12);
+  border: 1px solid rgba(0, 242, 254, 0.35);
+  color: #67e8f9;
+  font-size: 13px;
+  font-weight: 800;
+  padding: 6px 12px;
+  border-radius: 99px;
+}
+.refresh-btn {
+  background: rgba(255, 255, 255, 0.08);
+  border: 1px solid rgba(255, 255, 255, 0.18);
+  color: #ffffff;
+  font-size: 13px;
+  font-weight: 800;
+  padding: 7px 13px;
+  border-radius: 8px;
+  cursor: pointer;
+  transition: all 0.2s ease;
+}
+.refresh-btn:hover {
+  border-color: var(--cyan);
+  background: rgba(0, 242, 254, 0.14);
 }
 
-/* ============================================================
-   GRID VIEW
-   ============================================================ */
+/* RECORDINGS GRID */
 .grid {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(340px, 1fr));
-  gap: 22px;
+  grid-template-columns: repeat(auto-fill, minmax(290px, 1fr));
+  gap: 16px;
 }
-
 .card {
   background: var(--bg-card);
-  backdrop-filter: blur(18px) saturate(200%);
-  -webkit-backdrop-filter: blur(18px) saturate(200%);
-  border: 1.5px solid var(--border-color);
-  border-radius: 16px;
+  border: 1px solid var(--border);
+  border-radius: 14px;
   overflow: hidden;
-  box-shadow: var(--shadow-sm);
-  transition: transform 0.25s ease, border-color 0.25s ease, box-shadow 0.25s ease;
   display: flex;
   flex-direction: column;
-  position: relative;
+  transition: transform 0.2s ease, border-color 0.2s ease, box-shadow 0.2s ease;
 }
-
 .card:hover {
   transform: translateY(-3px);
-  border-color: var(--border-highlight);
-  box-shadow: var(--shadow-md);
+  border-color: rgba(0, 242, 254, 0.45);
+  box-shadow: 0 12px 28px rgba(0, 0, 0, 0.5);
 }
-
 .card.new {
-  border-color: rgba(255, 190, 11, 0.8);
-  box-shadow: 0 0 20px rgba(255, 190, 11, 0.4);
+  border-color: rgba(255, 42, 95, 0.6);
 }
-
 .thumb-wrapper {
   position: relative;
-  width: 100%;
-  height: 200px;
-  background: #000;
-  overflow: hidden;
+  aspect-ratio: 16 / 9;
+  background: #040811;
   cursor: pointer;
+  overflow: hidden;
 }
-
 .thumb {
   width: 100%;
   height: 100%;
   object-fit: cover;
-  transition: transform 0.3s ease;
+  display: block;
 }
-
-.thumb-wrapper:hover .thumb {
-  transform: scale(1.05);
-}
-
 .thumb-overlay {
   position: absolute;
   inset: 0;
-  background: rgba(0, 0, 0, 0.4);
+  background: rgba(0, 0, 0, 0.28);
   display: flex;
   align-items: center;
   justify-content: center;
   opacity: 0;
-  transition: opacity 0.2s;
+  transition: opacity 0.2s ease;
 }
-
 .thumb-wrapper:hover .thumb-overlay {
   opacity: 1;
 }
-
 .play-circle {
-  width: 52px;
-  height: 52px;
+  width: 50px;
+  height: 50px;
   border-radius: 50%;
-  background: rgba(255, 42, 95, 0.95);
-  color: #fff;
+  background: rgba(0, 242, 254, 0.9);
+  color: #040811;
+  font-size: 20px;
   display: flex;
   align-items: center;
   justify-content: center;
-  font-size: 24px;
-  box-shadow: 0 0 20px rgba(255, 42, 95, 0.7);
+  padding-left: 3px;
+  box-shadow: 0 0 20px rgba(0, 242, 254, 0.6);
 }
-
 .duration-pill {
   position: absolute;
-  bottom: 12px;
-  right: 12px;
-  background: rgba(0, 0, 0, 0.85);
-  color: #fff;
+  bottom: 8px;
+  right: 8px;
+  background: rgba(0, 0, 0, 0.78);
+  color: #ffffff;
   font-family: 'JetBrains Mono', monospace;
-  font-size: 14px;
-  font-weight: 800;
-  padding: 4px 10px;
-  border-radius: 8px;
-  border: 1px solid rgba(255, 255, 255, 0.2);
-  backdrop-filter: blur(6px);
+  font-size: 12px;
+  font-weight: 700;
+  padding: 3px 7px;
+  border-radius: 5px;
+}
+.new-pill {
+  position: absolute;
+  top: 8px;
+  left: 8px;
+  background: #ff2a5f;
+  color: #ffffff;
+  font-size: 11px;
+  font-weight: 900;
+  padding: 3px 8px;
+  border-radius: 5px;
+  letter-spacing: 0.05em;
 }
 
 .body {
-  padding: 20px;
+  padding: 13px 14px;
   display: flex;
   flex-direction: column;
-  flex: 1;
+  gap: 8px;
 }
-
-.top {
+.card-top {
   display: flex;
   justify-content: space-between;
   align-items: center;
-  gap: 8px;
-  margin-bottom: 8px;
 }
-
 .zone-tag {
-  font-size: 20px;
+  font-size: 13px;
   font-weight: 800;
-  letter-spacing: 0.5px;
-  display: inline-flex;
-  align-items: center;
-  gap: 8px;
-  text-shadow: 0 2px 4px #000000;
+  padding: 3px 10px;
+  border-radius: 6px;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
 }
+.z1 { background: rgba(255, 42, 95, 0.18); color: #fda4af; border: 1px solid rgba(255, 42, 95, 0.45); }
+.z2 { background: rgba(251, 191, 36, 0.18); color: #fde68a; border: 1px solid rgba(251, 191, 36, 0.45); }
+.z3 { background: rgba(56, 189, 248, 0.18); color: #bae6fd; border: 1px solid rgba(56, 189, 248, 0.45); }
+.z4 { background: rgba(192, 132, 252, 0.18); color: #e9d5ff; border: 1px solid rgba(192, 132, 252, 0.45); }
 
-.zone-tag.z1 { color: #ff5277; text-shadow: 0 2px 4px #000, 0 0 10px rgba(255, 82, 119, 0.7); }
-.zone-tag.z2 { color: #ffbe0b; text-shadow: 0 2px 4px #000, 0 0 10px rgba(255, 190, 11, 0.7); }
-.zone-tag.z3 { color: #00f5d4; text-shadow: 0 2px 4px #000, 0 0 10px rgba(0, 245, 212, 0.7); }
-.zone-tag.z4 { color: #e879f9; text-shadow: 0 2px 4px #000, 0 0 10px rgba(232, 121, 249, 0.7); }
-
-.badge {
-  font-size: 16px;
-  font-weight: 800;
-  padding: 4px 10px;
-  border-radius: 8px;
-  background: rgba(0, 0, 0, 0.45);
-  color: #ffffff;
-  border: 1px solid rgba(255, 255, 255, 0.15);
-  text-shadow: 0 1px 3px #000000;
+.size-tag {
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--text-muted);
 }
-
 .date {
   font-family: 'JetBrains Mono', monospace;
-  font-size: 20px;
+  font-size: 15px;
   font-weight: 700;
-  color: #ffffff;
-  margin-top: 6px;
-  text-shadow: 0 2px 4px #000000;
+  color: #f8fafc;
 }
-
-.file {
-  font-family: 'JetBrains Mono', monospace;
-  font-size: 16px;
-  color: #cbd5e1;
-  word-break: break-all;
-  margin-top: 6px;
-  text-shadow: 0 1px 3px #000000;
-}
-
-.meta {
-  color: #e2e8f0;
-  font-size: 18px;
-  font-weight: 600;
-  display: flex;
-  gap: 16px;
-  margin: 14px 0 16px;
-  text-shadow: 0 1px 3px #000000;
-}
-
-.meta span {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-}
-
 .actions {
   display: flex;
-  gap: 12px;
-  margin-top: auto;
-}
-
-.actions button {
-  flex: 1;
-  border-radius: 10px;
-  padding: 12px 18px;
-  cursor: pointer;
-  font-size: 20px;
-  font-weight: 800;
-  border: none;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
   gap: 8px;
-  transition: all 0.2s;
-  text-shadow: 0 2px 4px #000000;
+  margin-top: 2px;
 }
-
-.play {
-  background: linear-gradient(135deg, #00f2fe, #0284c7);
-  color: #032030 !important;
-  border: 1.5px solid #67e8f9;
-  box-shadow: 0 0 16px rgba(0, 242, 254, 0.45);
-  text-shadow: none !important;
+.btn-play {
+  flex: 1;
+  background: rgba(0, 242, 254, 0.14);
+  border: 1px solid rgba(0, 242, 254, 0.45);
+  color: #67e8f9;
+  font-size: 14px;
+  font-weight: 800;
+  padding: 8px 12px;
+  border-radius: 8px;
+  cursor: pointer;
+  transition: all 0.15s ease;
 }
-.play:hover {
-  filter: brightness(1.15);
-  box-shadow: 0 0 22px rgba(0, 242, 254, 0.65);
+.btn-play:hover {
+  background: #00f2fe;
+  color: #070d18;
 }
-
-.dl {
-  flex: 0 0 54px !important;
-  background: rgba(0, 0, 0, 0.45);
+.btn-dl {
+  background: rgba(255, 255, 255, 0.07);
+  border: 1px solid rgba(255, 255, 255, 0.18);
+  color: #e2e8f0;
+  font-size: 14px;
+  font-weight: 800;
+  padding: 8px 12px;
+  border-radius: 8px;
+  cursor: pointer;
+}
+.btn-dl:hover {
+  border-color: var(--cyan);
   color: #ffffff;
-  border: 1px solid rgba(255, 255, 255, 0.2);
-}
-.dl:hover {
-  background: rgba(255, 255, 255, 0.15);
-  border-color: #00f2fe;
 }
 
-/* ============================================================
-   LIST VIEW
-   ============================================================ */
-.list {
-  display: flex;
-  flex-direction: column;
-  gap: 12px;
-}
-
-.list .card {
-  flex-direction: row;
-  align-items: center;
-  padding: 16px 22px;
-  border-radius: 12px;
-}
-
-.list .thumb-wrapper {
-  display: none;
-}
-
-.list .body {
-  padding: 0;
-  display: grid;
-  grid-template-columns: 160px 220px 1fr 160px 180px;
-  align-items: center;
-  gap: 18px;
-  width: 100%;
-}
-
-.list .top { margin: 0; }
-.list .date { margin: 0; }
-.list .file { margin: 0; }
-.list .meta { margin: 0; }
-.list .actions { margin: 0; justify-content: flex-end; }
-
-/* Empty state */
 .empty {
-  padding: 60px 20px;
-  text-align: center;
-  color: var(--text-dim);
-  border-radius: 16px;
-  border: 1.5px dashed var(--border-color);
-  font-size: 20px;
-  font-weight: 700;
   grid-column: 1 / -1;
-  text-shadow: 0 2px 4px #000000;
+  text-align: center;
+  padding: 48px 20px;
+  background: var(--bg-card);
+  border: 1px dashed var(--border);
+  border-radius: 14px;
+  color: var(--text-muted);
+  font-size: 16px;
+  font-weight: 600;
 }
 
-/* ============================================================
-   MODAL VIDEO PLAYER
-   ============================================================ */
+/* VIDEO MODAL */
 .modal {
   display: none;
   position: fixed;
   inset: 0;
-  background: rgba(0, 0, 0, 0.85);
-  backdrop-filter: blur(14px);
+  background: rgba(4, 8, 16, 0.88);
+  backdrop-filter: blur(8px);
   z-index: 1000;
   align-items: center;
   justify-content: center;
   padding: 20px;
-  animation: modalFade 0.2s ease-out;
 }
-
-@keyframes modalFade {
-  from { opacity: 0; }
-  to { opacity: 1; }
-}
-
 .modalbox {
-  width: 95%;
-  max-width: 1100px;
-  background: rgba(10, 16, 30, 0.88);
-  backdrop-filter: blur(22px) saturate(200%);
-  -webkit-backdrop-filter: blur(22px) saturate(200%);
-  border: 1.5px solid rgba(0, 242, 254, 0.35);
-  box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.8), 0 0 35px rgba(0, 242, 254, 0.3);
+  width: 100%;
+  max-width: 960px;
+  background: #0d1626;
+  border: 1px solid rgba(0, 242, 254, 0.45);
   border-radius: 16px;
   overflow: hidden;
-  display: flex;
-  flex-direction: column;
+  box-shadow: 0 20px 60px rgba(0, 0, 0, 0.75);
 }
-
 .mhead {
-  padding: 18px 24px;
+  padding: 14px 18px;
   display: flex;
   justify-content: space-between;
   align-items: center;
-  border-bottom: 1px solid rgba(255, 255, 255, 0.14);
-  background: rgba(5, 10, 20, 0.6);
-}
-
-#mtitle {
-  font-size: 22px;
+  border-bottom: 1px solid var(--border);
+  font-size: 16px;
   font-weight: 800;
-  color: #00f2fe;
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  text-shadow: 0 2px 4px #000000, 0 0 12px rgba(0, 242, 254, 0.7);
 }
-
 .close {
-  width: 36px;
-  height: 36px;
-  border-radius: 10px;
-  background: rgba(255, 255, 255, 0.08);
-  color: #ffffff;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  font-size: 24px;
+  font-size: 26px;
   cursor: pointer;
-  transition: all 0.2s;
+  color: var(--text-muted);
+  line-height: 1;
 }
-
-.close:hover {
-  background: #ff2a5f;
-  color: #fff;
-}
-
-.modal video {
+.close:hover { color: #ff2a5f; }
+video {
   width: 100%;
   max-height: 70vh;
-  background: #000;
-  outline: none;
+  background: #000000;
+  display: block;
 }
-
 .mfoot {
-  padding: 16px 24px;
+  padding: 12px 18px;
   display: flex;
   justify-content: space-between;
   align-items: center;
-  background: rgba(5, 10, 20, 0.6);
-  border-top: 1px solid rgba(255, 255, 255, 0.14);
-  gap: 14px;
+  gap: 12px;
+  border-top: 1px solid var(--border);
   flex-wrap: wrap;
 }
-
-.mfoot-nav {
-  display: flex;
-  gap: 10px;
-}
-
 .mfoot button {
-  background: rgba(30, 41, 59, 0.6);
+  background: rgba(255, 255, 255, 0.08);
+  border: 1px solid rgba(255, 255, 255, 0.18);
   color: #ffffff;
-  border: 1px solid rgba(255, 255, 255, 0.2);
-  border-radius: 10px;
-  padding: 10px 20px;
-  font-size: 20px;
-  font-weight: 800;
+  font-size: 14px;
+  font-weight: 700;
+  padding: 8px 14px;
+  border-radius: 8px;
   cursor: pointer;
-  transition: all 0.2s;
-  text-shadow: 0 2px 4px #000000;
 }
-
-.mfoot button:hover {
-  background: rgba(0, 242, 254, 0.2);
-  border-color: #00f2fe;
-}
-
+.mfoot button:hover { border-color: var(--cyan); }
 .mfoot .dl-btn {
-  background: linear-gradient(135deg, #00f2fe, #0284c7);
-  color: #032030 !important;
-  border: 1.5px solid #67e8f9;
-  box-shadow: 0 0 16px rgba(0, 242, 254, 0.45);
-  text-shadow: none !important;
+  background: rgba(16, 185, 129, 0.2);
+  border-color: rgba(16, 185, 129, 0.55);
+  color: #6ee7b7;
 }
 
-/* ============================================================
-   TOAST
-   ============================================================ */
 .toast {
-  display: none;
   position: fixed;
-  right: 24px;
-  bottom: 24px;
-  background: #1e293b;
-  color: #f1f5f9;
-  padding: 16px 22px;
-  border-radius: 12px;
+  bottom: 22px;
+  right: 22px;
+  display: none;
+  background: rgba(15, 23, 42, 0.95);
+  border: 1px solid #ff2a5f;
+  color: #ffffff;
+  padding: 12px 16px;
+  border-radius: 10px;
   z-index: 2000;
-  border: 1px solid #ef4444;
-  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.6), 0 0 20px rgba(239, 68, 68, 0.3);
-  animation: slideUp 0.3s ease-out;
+  font-size: 14px;
+  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.6);
 }
 
-@keyframes slideUp {
-  from { opacity: 0; transform: translateY(20px); }
-  to { opacity: 1; transform: translateY(0); }
+@media (max-width: 900px) {
+  .summary { grid-template-columns: repeat(2, 1fr); }
+  .stat-total { grid-column: 1 / -1; }
 }
-
-@media(max-width: 900px) {
-  .list .body { grid-template-columns: 1fr; gap: 8px; }
-  .list .actions { justify-content: stretch; }
-  .list .card { flex-direction: column; }
-}
-@media(max-width: 650px) {
-  .wrap { padding: 16px; }
-  .count { margin-left: 0; width: 100%; }
-  input { min-width: 100%; }
+@media (max-width: 600px) {
+  .wrap { padding: 14px; }
 }
 </style>
 </head>
-
 <body>
 
-<!-- ============================================================
-     HEADER
-     ============================================================ -->
 <header class="header">
   <div class="head">
     <div class="brand-wrapper">
       <div class="brand-icon">📹</div>
       <div class="brand-text">
         <h1>SWITCHYARD SURVEILLANCE</h1>
-        <p><span class="pulse-dot"></span> Optical Event Recording &amp; Digital Twin Evidence</p>
+        <div class="brand-sub"><span class="pulse-dot"></span> Armed &amp; Monitoring</div>
       </div>
     </div>
 
     <div class="head-actions">
-      <a id="mainDashboardLink" href="javascript:void(0)" onclick="window.open('http://' + (location.hostname || '10.10.12.66') + ':4000', '_blank')" class="head-btn link-dashboard">
-        📊 Open Main Dashboard
+      <a href="javascript:void(0)" onclick="window.open('http://' + (location.hostname || '10.10.12.66') + ':4000', '_blank')" class="head-btn primary">
+        📊 Main Dashboard
       </a>
-      <button class="head-btn" onclick="theme()" id="theme">☾ Dark</button>
-      <button class="head-btn" onclick="pageFS()" id="fsBtn" title="Toggle Fullscreen">
-        <svg id="fsIcon" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-1px; margin-right:4px;">
-          <path d="M8 3H5a2 2 0 0 0-2 2v3m18 0V5a2 2 0 0 0-2-2h-3m0 18h3a2 2 0 0 0 2-2v-3M3 16v3a2 2 0 0 0 2 2h3"/>
-        </svg><span id="fsText">Fullscreen</span>
+      <button class="head-btn" onclick="pageFS()" id="fsBtn">
+        <span id="fsText">⛶ Fullscreen</span>
       </button>
     </div>
   </div>
 </header>
 
 <main class="wrap">
-
-  <!-- =========================================================
-       HERO: LATEST INTRUSION EVENT
-       ========================================================= -->
   <section class="latest">
-    <div class="latest-left">
-      <div class="latest-top">
-        <span class="latest-title">🚨 Recent Intrusion Event Detected</span>
-        <span class="live-badge">REAL-TIME CCTV</span>
-      </div>
-      <div class="latest-info" id="latest">
-        Connecting to switchyard camera system...
-      </div>
-    </div>
     <div>
-      <button class="play-latest-btn" onclick="latestView()">
-        ▶ Play Recent Incident Clip
-      </button>
+      <div class="latest-top">
+        <span class="latest-title">🚨 Latest Intrusion Event</span>
+        <span class="live-badge">AUTO-RECORDING</span>
+      </div>
+      <div class="latest-info" id="latest">Connecting to surveillance feed...</div>
     </div>
+    <button class="play-latest-btn" onclick="latestView()">▶ Play Latest Clip</button>
   </section>
 
-  <!-- =========================================================
-       SUMMARY STATS (ZONE BREAKDOWN)
-       ========================================================= -->
   <section class="summary">
-    <div class="stat stat-total">
-      <div class="label">Total Incident Clips</div>
+    <div class="stat stat-total active" id="card-zall" onclick="pickZone('all')">
+      <div class="label">All Zones</div>
       <div class="value" id="total">0</div>
     </div>
-    <div class="stat stat-z1">
-      <div class="label">Zone 1 (Cam 6)</div>
+    <div class="stat stat-z1" id="card-z1" onclick="pickZone('1')">
+      <div class="label">Zone 1</div>
       <div class="value" id="z1">0</div>
     </div>
-    <div class="stat stat-z2">
-      <div class="label">Zone 2 (Cam 1)</div>
+    <div class="stat stat-z2" id="card-z2" onclick="pickZone('2')">
+      <div class="label">Zone 2</div>
       <div class="value" id="z2">0</div>
     </div>
-    <div class="stat stat-z3">
-      <div class="label">Zone 3 (Cam 4)</div>
+    <div class="stat stat-z3" id="card-z3" onclick="pickZone('3')">
+      <div class="label">Zone 3</div>
       <div class="value" id="z3">0</div>
     </div>
-    <div class="stat stat-z4">
-      <div class="label">Zone 4 (Cam 5)</div>
+    <div class="stat stat-z4" id="card-z4" onclick="pickZone('4')">
+      <div class="label">Zone 4</div>
       <div class="value" id="z4">0</div>
     </div>
   </section>
 
-  <!-- =========================================================
-       TOOLBAR & FILTERS
-       ========================================================= -->
   <section class="toolbar">
-    <div class="filter-group">
-      <span class="filter-label">Filter Zone:</span>
-      <select id="zone">
-        <option value="all">All Zones (1-4)</option>
-        <option value="1">Zone 1 (Cam 6)</option>
-        <option value="2">Zone 2 (Cam 1)</option>
-        <option value="3">Zone 3 (Cam 4)</option>
-        <option value="4">Zone 4 (Cam 5)</option>
-      </select>
+    <div class="toolbar-left">
+      <div class="filter-group">
+        <span class="filter-label">Zone:</span>
+        <select id="zone">
+          <option value="all">All Zones</option>
+          <option value="1">Zone 1</option>
+          <option value="2">Zone 2</option>
+          <option value="3">Zone 3</option>
+          <option value="4">Zone 4</option>
+        </select>
+      </div>
+
+      <div class="filter-group">
+        <span class="filter-label">Timeframe:</span>
+        <select id="date">
+          <option value="all">All Time</option>
+          <option value="today">Today</option>
+          <option value="yesterday">Yesterday</option>
+          <option value="7">Last 7 Days</option>
+          <option value="custom">Custom Range</option>
+        </select>
+      </div>
+
+      <div class="filter-group" id="custom-dates" style="display:none;">
+        <input type="date" id="fromDate" class="date-input">
+        <span class="filter-label">to</span>
+        <input type="date" id="toDate" class="date-input">
+      </div>
     </div>
 
-    <div class="filter-group">
-      <span class="filter-label">Timeframe:</span>
-      <select id="date">
-        <option value="all">All Time</option>
-        <option value="today">Today</option>
-        <option value="yesterday">Yesterday</option>
-        <option value="7">Last 7 Days</option>
-      </select>
-    </div>
-
-    <input id="search" placeholder="🔍 Search by filename or zone...">
-
-    <select id="sort">
-      <option value="new">Newest First</option>
-      <option value="old">Oldest First</option>
-    </select>
-
-    <button class="refresh" onclick="load()">↻ Refresh Feed</button>
-
-    <div class="view">
-      <button id="gridBtn" class="active" onclick="setView('grid')">▦ Grid</button>
-      <button id="listBtn" onclick="setView('list')">☷ List</button>
-    </div>
-
-    <span class="count" id="count">Scanning storage...</span>
-
-    <div class="storage-bar-wrapper">
-      <div class="storage-text" id="storage">Storage Status: Initializing...</div>
+    <div class="toolbar-right">
+      <span class="count-pill" id="count">0 Clips</span>
+      <button class="refresh-btn" onclick="load()">↻ Refresh</button>
     </div>
   </section>
 
-  <!-- =========================================================
-       RECORDS LIST / GRID
-       ========================================================= -->
   <div id="records" class="grid"></div>
-
 </main>
 
-<!-- ============================================================
-     MODAL VIDEO PLAYER
-     ============================================================ -->
 <div class="modal" id="modal">
   <div class="modalbox">
     <div class="mhead">
       <span id="mtitle">Incident Video Player</span>
       <span class="close" onclick="closeVideo()">&times;</span>
     </div>
-
     <video id="player" controls playsinline></video>
-
     <div class="mfoot">
-      <div class="mfoot-nav">
-        <button onclick="prev()">← Previous Clip</button>
-        <button onclick="next()">Next Clip →</button>
+      <div style="display:flex; gap:8px;">
+        <button onclick="prev()">← Previous</button>
+        <button onclick="next()">Next →</button>
       </div>
-      <button class="dl-btn" onclick="downloadCurrent()">⬇ Download Evidence MP4</button>
+      <button class="dl-btn" onclick="downloadCurrent()">⬇ Download MP4</button>
     </div>
   </div>
 </div>
@@ -1135,19 +714,29 @@ function esc(v) {
   return d.innerHTML;
 }
 
-function setView(v) {
-  $("records").className = v === "grid" ? "grid" : "list";
-  $("gridBtn").classList.toggle("active", v === "grid");
-  $("listBtn").classList.toggle("active", v === "list");
-  localStorage.factoryView = v;
+function todayLocalISO() {
+  const now = new Date();
+  return new Date(now.getTime() - now.getTimezoneOffset() * 60000).toISOString().slice(0, 10);
+}
+
+(function initDates() {
+  const maxDate = todayLocalISO();
+  $("fromDate").max = maxDate;
+  $("toDate").max = maxDate;
+})();
+
+function pickZone(z) {
+  $("zone").value = z;
+  syncZoneCards();
   render();
 }
 
-function theme() {
-  document.body.classList.toggle("light");
-  const isLight = document.body.classList.contains("light");
-  localStorage.factoryTheme = isLight ? "light" : "dark";
-  $("theme").textContent = isLight ? "☾ Dark" : "☀ Light";
+function syncZoneCards() {
+  const z = $("zone").value;
+  ["all", "1", "2", "3", "4"].forEach(k => {
+    const el = $("card-z" + k);
+    if (el) el.classList.toggle("active", z === k);
+  });
 }
 
 function pageFS() {
@@ -1159,41 +748,20 @@ function pageFS() {
 }
 
 document.addEventListener("fullscreenchange", () => {
-  const isFS = Boolean(document.fullscreenElement);
-  const icon = document.getElementById("fsIcon");
-  const text = document.getElementById("fsText");
-  if (text) text.textContent = isFS ? "Exit" : "Fullscreen";
-  if (icon) {
-    icon.innerHTML = isFS
-      ? `<path d="M8 3v3a2 2 0 0 1-2 2H3m18 0h-3a2 2 0 0 1-2-2V3m0 18v-3a2 2 0 0 1 2-2h3M3 16h3a2 2 0 0 1 2 2v3"/>`
-      : `<path d="M8 3H5a2 2 0 0 0-2 2v3m18 0V5a2 2 0 0 0-2-2h-3m0 18h3a2 2 0 0 0 2-2v-3M3 16v3a2 2 0 0 0 2 2h3"/>`;
-  }
+  $("fsText").textContent = document.fullscreenElement ? "✕ Exit" : "⛶ Fullscreen";
 });
-
-function loadTheme() {
-  const isLight = localStorage.factoryTheme === "light";
-  document.body.classList.toggle("light", isLight);
-  $("theme").textContent = isLight ? "☾ Dark" : "☀ Light";
-}
-
-function bytes(n) {
-  if (!n) return "0 B";
-  let u = ["B", "KB", "MB", "GB", "TB"];
-  let i = Math.floor(Math.log(n) / Math.log(1024));
-  return (n / 1024**i).toFixed(i ? 1 : 0) + " " + u[i];
-}
 
 async function load() {
   try {
-    let r = await fetch("/api/recordings", { cache: "no-store" });
-    let d = await r.json();
-    let incoming = d.recordings || [];
-    let files = new Set(incoming.map(x => x.filename));
+    const r = await fetch("/api/recordings", { cache: "no-store" });
+    const d = await r.json();
+    const incoming = d.recordings || [];
+    const files = new Set(incoming.map(x => x.filename));
 
     if (known) {
-      let n = incoming.filter(x => !known.has(x.filename));
+      const n = incoming.filter(x => !known.has(x.filename));
       if (n.length) {
-        toast("🚨 New Intrusion Recording", `Zone ${n[0].zone} • ${n[0].display_time}`);
+        toast("🚨 New Intrusion Recorded", `Zone ${n[0].zone} • ${n[0].display_time}`);
       }
     }
 
@@ -1208,75 +776,69 @@ async function load() {
     $("z4").textContent = d.zones?.["4"] || 0;
 
     $("latest").innerHTML = all.length
-      ? `<strong>Zone ${all[0].zone} (${esc(all[0].camera)})</strong> • <span>${esc(all[0].display_time)}</span> • <span>Duration: ${all[0].duration_seconds}s</span> • <span>Size: ${all[0].size_mb} MB</span>`
-      : "No intrusion recordings stored yet. System armed &amp; monitoring switchyard.";
+      ? `<strong>Zone ${all[0].zone}</strong> • ${esc(all[0].display_time)} • ${all[0].duration_seconds}s (${all[0].size_mb} MB)`
+      : "No intrusion events recorded yet. System armed &amp; monitoring.";
 
     render();
-    loadStorage();
   } catch (e) {
     console.error(e);
-    $("records").innerHTML = '<div class="empty">Unable to connect to camera recording server.</div>';
-  }
-}
-
-async function loadStorage() {
-  try {
-    let r = await fetch("/api/storage", { cache: "no-store" });
-    let d = await r.json();
-    $("storage").innerHTML = `Disk Allocation: <strong>${bytes(d.used_bytes)}</strong> used / <strong>${bytes(d.free_bytes)}</strong> available (${d.used_percent}% allocated)`;
-  } catch {
-    $("storage").textContent = "Storage Status: Storage diagnostics unavailable";
+    $("records").innerHTML = '<div class="empty">Unable to connect to surveillance server.</div>';
   }
 }
 
 function render() {
-  let z = $("zone").value;
-  let date = $("date").value;
-  let q = $("search").value.toLowerCase().trim();
-  let sort = $("sort").value;
+  syncZoneCards();
+  const z = $("zone").value;
+  const date = $("date").value;
+  $("custom-dates").style.display = date === "custom" ? "flex" : "none";
 
-  filtered = all.filter(x => (z === "all" || String(x.zone) === z) && (!q || x.filename.toLowerCase().includes(q) || `zone ${x.zone}`.includes(q) || `zone${x.zone}`.includes(q)));
+  filtered = all.filter(x => z === "all" || String(x.zone) === z);
 
-  let now = new Date();
-  let today = new Date(now.getFullYear(), now.getMonth(), now.getDate()).getTime() / 1000;
+  const now = new Date();
+  const today = new Date(now.getFullYear(), now.getMonth(), now.getDate()).getTime() / 1000;
 
   if (date === "today") filtered = filtered.filter(x => x.timestamp >= today);
-  if (date === "yesterday") filtered = filtered.filter(x => x.timestamp >= today - 86400 && x.timestamp < today);
-  if (date === "7") filtered = filtered.filter(x => x.timestamp >= today - 6 * 86400);
+  else if (date === "yesterday") filtered = filtered.filter(x => x.timestamp >= today - 86400 && x.timestamp < today);
+  else if (date === "7") filtered = filtered.filter(x => x.timestamp >= today - 6 * 86400);
+  else if (date === "custom") {
+    const f = $("fromDate").value;
+    const t = $("toDate").value;
+    if (f) {
+      const fTs = new Date(f + "T00:00:00").getTime() / 1000;
+      filtered = filtered.filter(x => x.timestamp >= fTs);
+    }
+    if (t) {
+      const tTs = new Date(t + "T23:59:59").getTime() / 1000;
+      filtered = filtered.filter(x => x.timestamp <= tTs);
+    }
+  }
 
-  filtered.sort((a, b) => sort === "new" ? b.timestamp - a.timestamp : a.timestamp - b.timestamp);
-
-  $("count").textContent = `${filtered.length} Incident File(s)`;
+  filtered.sort((a, b) => b.timestamp - a.timestamp);
+  $("count").textContent = `${filtered.length} Clip${filtered.length === 1 ? "" : "s"}`;
 
   if (!filtered.length) {
-    $("records").innerHTML = '<div class="empty">No matching MP4 intrusion recordings found for the selected filter.</div>';
+    $("records").innerHTML = '<div class="empty">No intrusion recordings found for the selected filter.</div>';
     return;
   }
 
   $("records").innerHTML = filtered.map((x, i) => `
     <article class="card ${x.filename === latestFile ? "new" : ""}">
       <div class="thumb-wrapper" onclick="openAt(${i})">
-        <img class="thumb" src="${x.thumbnail}" loading="lazy" onerror="this.style.visibility='hidden'" alt="CCTV Thumbnail">
-        <div class="thumb-overlay">
-          <div class="play-circle">▶</div>
-        </div>
+        <img class="thumb" src="${x.thumbnail}" loading="lazy" onerror="this.style.visibility='hidden'" alt="Zone ${x.zone} Clip">
+        ${x.filename === latestFile ? '<div class="new-pill">LATEST</div>' : ''}
+        <div class="thumb-overlay"><div class="play-circle">▶</div></div>
         <div class="duration-pill">${x.duration_seconds}s</div>
       </div>
 
       <div class="body">
-        <div class="top">
+        <div class="card-top">
           <span class="zone-tag z${x.zone}">● Zone ${x.zone}</span>
-          <span class="badge">Camera: ${esc(x.camera)}</span>
+          <span class="size-tag">${x.size_mb} MB</span>
         </div>
         <div class="date">${esc(x.display_time)}</div>
-        <div class="file">${esc(x.filename)}</div>
-        <div class="meta">
-          <span>⏱️ ${x.duration_seconds}s</span>
-          <span>💾 ${x.size_mb} MB</span>
-        </div>
         <div class="actions">
-          <button class="play" onclick="openAt(${i})">▶ Watch Evidence</button>
-          <button class="dl" title="Download MP4" onclick="downloadAt(${i})">⬇</button>
+          <button class="btn-play" onclick="openAt(${i})">▶ Watch Clip</button>
+          <button class="btn-dl" title="Download MP4" onclick="downloadAt(${i})">⬇</button>
         </div>
       </div>
     </article>
@@ -1300,7 +862,7 @@ function latestView() {
 }
 
 function open(x) {
-  $("mtitle").innerHTML = `🚨 Zone ${x.zone} Intrusion • <span style="font-family:'JetBrains Mono',monospace; opacity:0.8;">${x.display_time}</span> • Camera ${x.camera}`;
+  $("mtitle").innerHTML = `🚨 Zone ${x.zone} Intrusion • <span style="font-family:'JetBrains Mono',monospace; color:#94a3b8;">${esc(x.display_time)}</span>`;
   $("player").src = x.video;
   $("modal").style.display = "flex";
   $("player").play().catch(() => {});
@@ -1328,7 +890,7 @@ function next() {
 }
 
 function downloadAt(i) {
-  let a = document.createElement("a");
+  const a = document.createElement("a");
   a.href = filtered[i].download;
   a.download = filtered[i].filename;
   document.body.appendChild(a);
@@ -1344,11 +906,10 @@ function toast(t, m) {
   $("toast").innerHTML = `<strong>${esc(t)}</strong><br>${esc(m)}`;
   $("toast").style.display = "block";
   clearTimeout(window.tt);
-  window.tt = setTimeout(() => $("toast").style.display = "none", 7000);
+  window.tt = setTimeout(() => $("toast").style.display = "none", 6000);
 }
 
-["zone", "date", "sort"].forEach(id => $(id).addEventListener("change", render));
-$("search").addEventListener("input", render);
+["zone", "date", "fromDate", "toDate"].forEach(id => $(id).addEventListener("change", render));
 
 $("modal").addEventListener("click", e => {
   if (e.target === $("modal")) closeVideo();
@@ -1362,10 +923,8 @@ document.addEventListener("keydown", e => {
   }
 });
 
-loadTheme();
-setView(localStorage.factoryView === "list" ? "list" : "grid");
 load();
-setInterval(load, 30000);
+setInterval(load, 5000);
 </script>
 
 </body>
