@@ -57,6 +57,7 @@ services:
     volumes:
       - ${RECORDINGS_PATH:-./recordings}:/opt/factory-camera/recordings
       - ./camera-system/backend/camera-system/web:/opt/factory-camera/web
+      - ./camera-system/backend/camera-system/web/server.py:/opt/factory-camera/server.py
 
 volumes:
   factory-db-data:

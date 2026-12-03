@@ -110,8 +110,8 @@ html, body {
   align-items: center;
 }
 .head-btn {
-  background: rgba(255, 255, 255, 0.07);
-  border: 1px solid rgba(255, 255, 255, 0.16);
+  background: rgba(255, 255, 255, 0.08);
+  border: 1px solid rgba(255, 255, 255, 0.18);
   color: #f1f5f9;
   font-size: 14px;
   font-weight: 700;
@@ -125,12 +125,12 @@ html, body {
   transition: all 0.2s ease;
 }
 .head-btn:hover {
-  background: rgba(255, 255, 255, 0.14);
+  background: rgba(255, 255, 255, 0.16);
   border-color: var(--cyan);
 }
 .head-btn.primary {
-  background: rgba(0, 242, 254, 0.14);
-  border-color: rgba(0, 242, 254, 0.45);
+  background: rgba(0, 242, 254, 0.16);
+  border-color: rgba(0, 242, 254, 0.48);
   color: #67e8f9;
 }
 
@@ -174,8 +174,8 @@ html, body {
   letter-spacing: 0.04em;
 }
 .live-badge {
-  background: rgba(255, 42, 95, 0.22);
-  border: 1px solid rgba(255, 42, 95, 0.6);
+  background: rgba(255, 42, 95, 0.25);
+  border: 1px solid rgba(255, 42, 95, 0.65);
   color: #ffffff;
   font-size: 11px;
   font-weight: 800;
@@ -186,7 +186,7 @@ html, body {
 .latest-info {
   font-size: 17px;
   font-weight: 700;
-  color: #e2e8f0;
+  color: #f1f5f9;
 }
 .latest-info strong {
   color: #00f2fe;
@@ -288,8 +288,8 @@ html, body {
   text-transform: uppercase;
 }
 select, .date-input {
-  background: #0f1b2e;
-  border: 1px solid rgba(255, 255, 255, 0.18);
+  background: rgba(15, 27, 46, 0.85);
+  border: 1px solid rgba(255, 255, 255, 0.20);
   color: #ffffff;
   font-size: 14px;
   font-weight: 700;
@@ -305,19 +305,43 @@ select:focus, .date-input:focus {
   display: flex;
   align-items: center;
   gap: 10px;
+  flex-wrap: wrap;
 }
 .count-pill {
-  background: rgba(0, 242, 254, 0.12);
-  border: 1px solid rgba(0, 242, 254, 0.35);
+  background: rgba(0, 242, 254, 0.14);
+  border: 1px solid rgba(0, 242, 254, 0.38);
   color: #67e8f9;
   font-size: 13px;
   font-weight: 800;
   padding: 6px 12px;
   border-radius: 99px;
 }
+.view-toggle {
+  display: inline-flex;
+  background: rgba(0, 0, 0, 0.35);
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  border-radius: 8px;
+  padding: 2px;
+  gap: 2px;
+}
+.view-btn {
+  background: transparent;
+  border: none;
+  color: #cbd5e1;
+  font-size: 13px;
+  font-weight: 800;
+  padding: 5px 11px;
+  border-radius: 6px;
+  cursor: pointer;
+  transition: all 0.15s ease;
+}
+.view-btn.active {
+  background: #00f2fe;
+  color: #070d18;
+}
 .refresh-btn {
   background: rgba(255, 255, 255, 0.08);
-  border: 1px solid rgba(255, 255, 255, 0.18);
+  border: 1px solid rgba(255, 255, 255, 0.20);
   color: #ffffff;
   font-size: 13px;
   font-weight: 800;
@@ -350,11 +374,11 @@ select:focus, .date-input:focus {
 }
 .card:hover {
   transform: translateY(-3px);
-  border-color: rgba(0, 242, 254, 0.45);
+  border-color: rgba(0, 242, 254, 0.48);
   box-shadow: 0 12px 28px rgba(0, 0, 0, 0.5);
 }
 .card.new {
-  border-color: rgba(255, 42, 95, 0.6);
+  border-color: rgba(255, 42, 95, 0.65);
 }
 .thumb-wrapper {
   position: relative;
@@ -386,7 +410,7 @@ select:focus, .date-input:focus {
   width: 50px;
   height: 50px;
   border-radius: 50%;
-  background: rgba(0, 242, 254, 0.9);
+  background: rgba(0, 242, 254, 0.92);
   color: #040811;
   font-size: 20px;
   display: flex;
@@ -394,18 +418,6 @@ select:focus, .date-input:focus {
   justify-content: center;
   padding-left: 3px;
   box-shadow: 0 0 20px rgba(0, 242, 254, 0.6);
-}
-.duration-pill {
-  position: absolute;
-  bottom: 8px;
-  right: 8px;
-  background: rgba(0, 0, 0, 0.78);
-  color: #ffffff;
-  font-family: 'JetBrains Mono', monospace;
-  font-size: 12px;
-  font-weight: 700;
-  padding: 3px 7px;
-  border-radius: 5px;
 }
 .new-pill {
   position: absolute;
@@ -424,31 +436,37 @@ select:focus, .date-input:focus {
   padding: 13px 14px;
   display: flex;
   flex-direction: column;
-  gap: 8px;
+  gap: 10px;
 }
 .card-top {
   display: flex;
   justify-content: space-between;
   align-items: center;
+  gap: 8px;
 }
 .zone-tag {
+  display: inline-block;
   font-size: 13px;
   font-weight: 800;
   padding: 3px 10px;
   border-radius: 6px;
   text-transform: uppercase;
   letter-spacing: 0.04em;
+  white-space: nowrap;
 }
-.z1 { background: rgba(255, 42, 95, 0.18); color: #fda4af; border: 1px solid rgba(255, 42, 95, 0.45); }
-.z2 { background: rgba(251, 191, 36, 0.18); color: #fde68a; border: 1px solid rgba(251, 191, 36, 0.45); }
-.z3 { background: rgba(56, 189, 248, 0.18); color: #bae6fd; border: 1px solid rgba(56, 189, 248, 0.45); }
-.z4 { background: rgba(192, 132, 252, 0.18); color: #e9d5ff; border: 1px solid rgba(192, 132, 252, 0.45); }
+.z1 { background: rgba(255, 42, 95, 0.20); color: #fda4af; border: 1px solid rgba(255, 42, 95, 0.50); }
+.z2 { background: rgba(251, 191, 36, 0.20); color: #fde68a; border: 1px solid rgba(251, 191, 36, 0.50); }
+.z3 { background: rgba(56, 189, 248, 0.20); color: #bae6fd; border: 1px solid rgba(56, 189, 248, 0.50); }
+.z4 { background: rgba(192, 132, 252, 0.20); color: #e9d5ff; border: 1px solid rgba(192, 132, 252, 0.50); }
 
-.size-tag {
+.cam-tag {
   font-family: 'JetBrains Mono', monospace;
   font-size: 12px;
   font-weight: 700;
-  color: var(--text-muted);
+  color: #94a3b8;
+  background: rgba(255, 255, 255, 0.07);
+  padding: 3px 8px;
+  border-radius: 6px;
 }
 .date {
   font-family: 'JetBrains Mono', monospace;
@@ -459,12 +477,11 @@ select:focus, .date-input:focus {
 .actions {
   display: flex;
   gap: 8px;
-  margin-top: 2px;
 }
 .btn-play {
   flex: 1;
-  background: rgba(0, 242, 254, 0.14);
-  border: 1px solid rgba(0, 242, 254, 0.45);
+  background: rgba(0, 242, 254, 0.16);
+  border: 1px solid rgba(0, 242, 254, 0.48);
   color: #67e8f9;
   font-size: 14px;
   font-weight: 800;
@@ -472,24 +489,93 @@ select:focus, .date-input:focus {
   border-radius: 8px;
   cursor: pointer;
   transition: all 0.15s ease;
+  white-space: nowrap;
 }
 .btn-play:hover {
   background: #00f2fe;
   color: #070d18;
 }
 .btn-dl {
-  background: rgba(255, 255, 255, 0.07);
-  border: 1px solid rgba(255, 255, 255, 0.18);
+  background: rgba(255, 255, 255, 0.08);
+  border: 1px solid rgba(255, 255, 255, 0.20);
   color: #e2e8f0;
   font-size: 14px;
   font-weight: 800;
-  padding: 8px 12px;
+  padding: 8px 11px;
   border-radius: 8px;
   cursor: pointer;
+  transition: all 0.15s ease;
 }
 .btn-dl:hover {
   border-color: var(--cyan);
   color: #ffffff;
+}
+.btn-del {
+  background: rgba(255, 42, 95, 0.14);
+  border: 1px solid rgba(255, 42, 95, 0.45);
+  color: #fda4af;
+  font-size: 14px;
+  font-weight: 800;
+  padding: 8px 11px;
+  border-radius: 8px;
+  cursor: pointer;
+  transition: all 0.15s ease;
+}
+.btn-del:hover {
+  background: #ff2a5f;
+  color: #ffffff;
+}
+
+/* LIST TABLE VIEW */
+.table-wrap {
+  background: var(--bg-card);
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  overflow-x: auto;
+  backdrop-filter: blur(18px) saturate(180%);
+  -webkit-backdrop-filter: blur(18px) saturate(180%);
+}
+.rec-table {
+  width: 100%;
+  border-collapse: collapse;
+  text-align: left;
+}
+.rec-table thead th {
+  padding: 13px 16px;
+  font-size: 13px;
+  font-weight: 800;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: #67e8f9;
+  background: rgba(0, 0, 0, 0.35);
+  border-bottom: 1px solid rgba(0, 242, 254, 0.25);
+  white-space: nowrap;
+}
+.rec-table tbody tr {
+  border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+  transition: background 0.15s ease;
+}
+.rec-table tbody tr:hover {
+  background: rgba(255, 255, 255, 0.06);
+}
+.rec-table tbody tr:last-child {
+  border-bottom: none;
+}
+.rec-table td {
+  padding: 12px 16px;
+  vertical-align: middle;
+  font-size: 15px;
+  font-weight: 700;
+  white-space: nowrap;
+}
+.table-actions {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+}
+.table-actions .btn-play {
+  flex: 0 0 auto;
+  padding: 7px 14px;
 }
 
 .empty {
@@ -502,6 +588,7 @@ select:focus, .date-input:focus {
   color: var(--text-muted);
   font-size: 16px;
   font-weight: 600;
+  backdrop-filter: blur(18px);
 }
 
 /* VIDEO MODAL */
@@ -571,6 +658,11 @@ video {
   background: rgba(16, 185, 129, 0.2);
   border-color: rgba(16, 185, 129, 0.55);
   color: #6ee7b7;
+}
+.mfoot .del-btn {
+  background: rgba(255, 42, 95, 0.2);
+  border-color: rgba(255, 42, 95, 0.55);
+  color: #fda4af;
 }
 
 .toast {
@@ -688,6 +780,10 @@ video {
 
     <div class="toolbar-right">
       <span class="count-pill" id="count">0 Clips</span>
+      <div class="view-toggle">
+        <button id="gridBtn" class="view-btn active" onclick="setView('grid')">▦ Grid</button>
+        <button id="listBtn" class="view-btn" onclick="setView('list')">☰ List</button>
+      </div>
       <button class="refresh-btn" onclick="load()">↻ Refresh</button>
     </div>
   </section>
@@ -707,7 +803,10 @@ video {
         <button onclick="prev()">← Previous</button>
         <button onclick="next()">Next →</button>
       </div>
-      <button class="dl-btn" onclick="downloadCurrent()">⬇ Download MP4</button>
+      <div style="display:flex; gap:8px;">
+        <button class="dl-btn" onclick="downloadCurrent()">⬇ Download</button>
+        <button class="del-btn" onclick="deleteCurrent()">🗑 Delete</button>
+      </div>
     </div>
   </div>
 </div>
@@ -716,6 +815,7 @@ video {
 
 <script>
 let all = [], filtered = [], idx = -1, known = null, latestFile = null;
+let viewMode = localStorage.factoryView === "list" ? "list" : "grid";
 const $ = id => document.getElementById(id);
 
 function esc(v) {
@@ -734,6 +834,14 @@ function todayLocalISO() {
   $("fromDate").max = maxDate;
   $("toDate").max = maxDate;
 })();
+
+function setView(v) {
+  viewMode = v === "list" ? "list" : "grid";
+  localStorage.factoryView = viewMode;
+  $("gridBtn").classList.toggle("active", viewMode === "grid");
+  $("listBtn").classList.toggle("active", viewMode === "list");
+  render();
+}
 
 function pickZone(z) {
   $("zone").value = z;
@@ -786,7 +894,7 @@ async function load() {
     $("z4").textContent = d.zones?.["4"] || 0;
 
     $("latest").innerHTML = all.length
-      ? `<strong>Zone ${all[0].zone}</strong> • ${esc(all[0].display_time)} • ${all[0].duration_seconds}s (${all[0].size_mb} MB)`
+      ? `<strong>Zone ${all[0].zone} (${esc(all[0].camera)})</strong> • ${esc(all[0].display_time)}`
       : "No intrusion events recorded yet. System armed &amp; monitoring.";
 
     render();
@@ -826,29 +934,67 @@ function render() {
   filtered.sort((a, b) => b.timestamp - a.timestamp);
   $("count").textContent = `${filtered.length} Clip${filtered.length === 1 ? "" : "s"}`;
 
+  const recEl = $("records");
   if (!filtered.length) {
-    $("records").innerHTML = '<div class="empty">No intrusion recordings found for the selected filter.</div>';
+    recEl.className = "grid";
+    recEl.innerHTML = '<div class="empty">No intrusion recordings found for the selected filter.</div>';
     return;
   }
 
-  $("records").innerHTML = filtered.map((x, i) => `
+  if (viewMode === "list") {
+    recEl.className = "";
+    recEl.innerHTML = `
+      <div class="table-wrap">
+        <table class="rec-table">
+          <thead>
+            <tr>
+              <th>Zone</th>
+              <th>Camera</th>
+              <th>Time</th>
+              <th>Actions</th>
+            </tr>
+          </thead>
+          <tbody>
+            ${filtered.map((x, i) => `
+              <tr>
+                <td><span class="zone-tag z${x.zone}">● Zone ${x.zone}</span></td>
+                <td><span class="cam-tag">${esc(x.camera)}</span></td>
+                <td class="date">${esc(x.display_time)}</td>
+                <td>
+                  <div class="table-actions">
+                    <button class="btn-play" onclick="openAt(${i})">▶ Watch</button>
+                    <button class="btn-dl" title="Download MP4" onclick="downloadAt(${i})">⬇</button>
+                    <button class="btn-del" title="Delete Clip" onclick="deleteAt(${i})">🗑</button>
+                  </div>
+                </td>
+              </tr>
+            `).join("")}
+          </tbody>
+        </table>
+      </div>
+    `;
+    return;
+  }
+
+  recEl.className = "grid";
+  recEl.innerHTML = filtered.map((x, i) => `
     <article class="card ${x.filename === latestFile ? "new" : ""}">
       <div class="thumb-wrapper" onclick="openAt(${i})">
         <img class="thumb" src="${x.thumbnail}" loading="lazy" onerror="this.style.visibility='hidden'" alt="Zone ${x.zone} Clip">
         ${x.filename === latestFile ? '<div class="new-pill">LATEST</div>' : ''}
         <div class="thumb-overlay"><div class="play-circle">▶</div></div>
-        <div class="duration-pill">${x.duration_seconds}s</div>
       </div>
 
       <div class="body">
         <div class="card-top">
           <span class="zone-tag z${x.zone}">● Zone ${x.zone}</span>
-          <span class="size-tag">${x.size_mb} MB</span>
+          <span class="cam-tag">${esc(x.camera)}</span>
         </div>
         <div class="date">${esc(x.display_time)}</div>
         <div class="actions">
-          <button class="btn-play" onclick="openAt(${i})">▶ Watch Clip</button>
+          <button class="btn-play" onclick="openAt(${i})">▶ Watch</button>
           <button class="btn-dl" title="Download MP4" onclick="downloadAt(${i})">⬇</button>
+          <button class="btn-del" title="Delete Clip" onclick="deleteAt(${i})">🗑</button>
         </div>
       </div>
     </article>
@@ -872,7 +1018,7 @@ function latestView() {
 }
 
 function open(x) {
-  $("mtitle").innerHTML = `🚨 Zone ${x.zone} Intrusion • <span style="font-family:'JetBrains Mono',monospace; color:#94a3b8;">${esc(x.display_time)}</span>`;
+  $("mtitle").innerHTML = `🚨 Zone ${x.zone} (${esc(x.camera)}) • <span style="font-family:'JetBrains Mono',monospace; color:#94a3b8;">${esc(x.display_time)}</span>`;
   $("player").src = x.video;
   $("modal").style.display = "flex";
   $("player").play().catch(() => {});
@@ -912,6 +1058,32 @@ function downloadCurrent() {
   if (idx >= 0) downloadAt(idx);
 }
 
+async function deleteAt(i) {
+  const item = filtered[i];
+  if (!item) return;
+  if (!confirm(`Delete Zone ${item.zone} recording (${item.display_time})?`)) return;
+  try {
+    const r = await fetch("/api/recordings/" + encodeURIComponent(item.filename), { method: "DELETE" });
+    const res = await r.json();
+    if (res.success) {
+      toast("🗑 Recording Deleted", `Zone ${item.zone} • ${item.display_time}`);
+      if ($("modal").style.display === "flex" && idx === i) {
+        closeVideo();
+      }
+      await load();
+    } else {
+      alert("Delete failed: " + (res.error || "Unknown error"));
+    }
+  } catch (e) {
+    console.error(e);
+    alert("Failed to delete recording.");
+  }
+}
+
+function deleteCurrent() {
+  if (idx >= 0) deleteAt(idx);
+}
+
 function toast(t, m) {
   $("toast").innerHTML = `<strong>${esc(t)}</strong><br>${esc(m)}`;
   $("toast").style.display = "block";
@@ -933,6 +1105,7 @@ document.addEventListener("keydown", e => {
   }
 });
 
+setView(viewMode);
 load();
 setInterval(load, 5000);
 </script>

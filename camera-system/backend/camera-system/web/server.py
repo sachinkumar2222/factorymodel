@@ -145,6 +145,29 @@ class Handler(SimpleHTTPRequestHandler):
                 if not b: break
                 self.wfile.write(b)
 
+    def do_DELETE(self):
+        clean_path = self.path.split("?", 1)[0]
+        if clean_path.startswith("/api/recordings/"):
+            return self.delete_recording("/api/recordings/")
+        self.send_error(404, "Not found")
+
+    def do_POST(self):
+        clean_path = self.path.split("?", 1)[0]
+        if clean_path.startswith("/api/delete/"):
+            return self.delete_recording("/api/delete/")
+        self.send_error(404, "Not found")
+
+    def delete_recording(self, prefix):
+        name, p = self.file_target(prefix)
+        if not p: return
+        try:
+            p.unlink()
+            thumb = thumb_for(name)
+            thumb.unlink(missing_ok=True)
+            self.json({"success": True, "deleted": name})
+        except Exception as e:
+            self.json({"success": False, "error": str(e)}, status=500)
+
     def log_message(self,fmt,*args):
         print("[FactoryCameraWeb] "+fmt%args,flush=True)
 
