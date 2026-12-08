@@ -3422,6 +3422,11 @@ function lightingUnifiedDisplayPage() {
     let cachedRows = [];
     let chartMeta = null;
     let hoverIdx = -1;
+    let viewStart = 0;
+    let viewEnd = -1;
+    let isDragging = false;
+    let dragStartX = 0;
+    let dragStartView = 0;
 
     function switchTab(tab) {
       activeTab = tab;
@@ -3463,8 +3468,38 @@ function lightingUnifiedDisplayPage() {
       document.querySelectorAll('.range-btn').forEach(b => b.classList.remove('active'));
       if (el) el.classList.add('active');
       hoverIdx = -1;
+      viewStart = 0;
+      viewEnd = -1;
       tooltip.style.display = 'none';
       loadPowerGraph();
+    }
+
+    function resetZoom() {
+      viewStart = 0;
+      viewEnd = Math.max(0, cachedRows.length - 1);
+      hoverIdx = -1;
+      tooltip.style.display = 'none';
+      drawChart();
+    }
+
+    function zoomGraph(factor, anchorRatio = 0.75) {
+      if (cachedRows.length < 4) return;
+      const total = cachedRows.length;
+      if (viewEnd < 0 || viewEnd >= total) {
+        viewStart = 0;
+        viewEnd = total - 1;
+      }
+      const curSpan = Math.max(4, viewEnd - viewStart + 1);
+      const newSpan = Math.max(6, Math.min(total, Math.round(curSpan * factor)));
+      const anchor = viewStart + Math.round(curSpan * anchorRatio);
+      let ns = Math.round(anchor - newSpan * anchorRatio);
+      let ne = ns + newSpan - 1;
+      if (ns < 0) { ne -= ns; ns = 0; }
+      if (ne >= total) { ns = Math.max(0, ns - (ne - total + 1)); ne = total - 1; }
+      viewStart = ns;
+      viewEnd = ne;
+      hoverIdx = -1;
+      drawChart();
     }
 
     function formatWatts(v) {
@@ -3473,11 +3508,16 @@ function lightingUnifiedDisplayPage() {
       return (Math.abs(n) < 0.005 ? 0 : n).toFixed(2);
     }
 
-    function formatLabel(ts, range) {
+    function formatLabel(ts, range, withSeconds) {
       if (!ts) return '';
       const d = new Date(Number(ts) * 1000);
       if (range === '1h' || range === '1d') {
-        return d.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', hour12: false });
+        return d.toLocaleTimeString([], {
+          hour: '2-digit',
+          minute: '2-digit',
+          ...(withSeconds ? { second: '2-digit' } : {}),
+          hour12: false
+        });
       }
       return d.toLocaleDateString([], { month: 'short', day: '2-digit' });
     }
@@ -3505,7 +3545,13 @@ function lightingUnifiedDisplayPage() {
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
       ctx.clearRect(0, 0, width, height);
 
-      const slice = cachedRows.slice(-80);
+      const total = cachedRows.length;
+      if (total > 0 && (viewEnd < 0 || viewEnd >= total)) {
+        viewStart = 0;
+        viewEnd = total - 1;
+      }
+      const slice = total ? cachedRows.slice(Math.max(0, viewStart), Math.min(total, viewEnd + 1)) : [];
+      const showSeconds = currentRange === '1h' && slice.length <= 45;
       if (!slice.length) {
         chartMeta = null;
         ctx.fillStyle = '#cbd5e1';
@@ -3561,7 +3607,7 @@ function lightingUnifiedDisplayPage() {
       for (let i = 0; i < labelCount; i++) {
         const idx = Math.floor(i * (slice.length - 1) / Math.max(1, labelCount - 1));
         const x = pad.left + (idx / Math.max(1, slice.length - 1)) * cw;
-        ctx.fillText(formatLabel(slice[idx].timestamp, currentRange), x, height - 8);
+        ctx.fillText(formatLabel(slice[idx].timestamp, currentRange, showSeconds), x, height - 8);
       }
 
       // Draw area gradients & smooth glowing lines
@@ -3648,7 +3694,45 @@ function lightingUnifiedDisplayPage() {
       }
     }
 
+    canvas.addEventListener('dblclick', resetZoom);
+
+    canvas.addEventListener('wheel', (e) => {
+      if (activeTab !== 'history' || cachedRows.length < 4) return;
+      e.preventDefault();
+      const rect = canvas.getBoundingClientRect();
+      const ratio = chartMeta
+        ? Math.max(0, Math.min(1, (e.clientX - rect.left - chartMeta.pad.left) / Math.max(1, chartMeta.cw)))
+        : 0.5;
+      zoomGraph(e.deltaY < 0 ? 0.72 : 1.38, ratio);
+    }, { passive: false });
+
+    canvas.addEventListener('mousedown', (e) => {
+      if (!chartMeta || cachedRows.length < 4) return;
+      isDragging = true;
+      dragStartX = e.clientX;
+      dragStartView = viewStart;
+      canvas.style.cursor = 'grabbing';
+    });
+
+    window.addEventListener('mouseup', () => {
+      if (isDragging) {
+        isDragging = false;
+        canvas.style.cursor = 'crosshair';
+      }
+    });
+
     canvas.addEventListener('mousemove', (e) => {
+      if (isDragging && chartMeta) {
+        const span = Math.max(1, viewEnd - viewStart);
+        const dx = e.clientX - dragStartX;
+        const shift = Math.round((-dx / Math.max(1, chartMeta.cw)) * span);
+        const maxStart = Math.max(0, cachedRows.length - 1 - span);
+        viewStart = Math.max(0, Math.min(maxStart, dragStartView + shift));
+        viewEnd = viewStart + span;
+        tooltip.style.display = 'none';
+        drawChart();
+        return;
+      }
       if (!chartMeta || !chartMeta.slice.length) return;
       const rect = canvas.getBoundingClientRect();
       const mx = e.clientX - rect.left;
@@ -3659,10 +3743,10 @@ function lightingUnifiedDisplayPage() {
       if (!row) return;
 
       tooltip.innerHTML =
-        '<div style="color:#fde047;margin-bottom:2px;">' + formatLabel(row.timestamp, currentRange) + '</div>' +
-        '<div>💡 Light: <span style="color:#facc15">' + Number(row.lightingPowerW || 0).toFixed(2) + ' W</span></div>' +
-        '<div>📦 Conveyor: <span style="color:#22d3ee">' + Number(row.conveyorPowerW || 0).toFixed(2) + ' W</span></div>' +
-        '<div>⚡ Total: <span style="color:#fb7185">' + Number(row.totalPowerW || 0).toFixed(2) + ' W</span></div>';
+        '<div style="color:#fde047;margin-bottom:2px;">' + formatLabel(row.timestamp, currentRange, currentRange === '1h') + '</div>' +
+        '<div>💡 Light: <span style="color:#facc15">' + formatWatts(row.lightingPowerW || 0) + ' W</span></div>' +
+        '<div>📦 Conveyor: <span style="color:#22d3ee">' + formatWatts(row.conveyorPowerW || 0) + ' W</span></div>' +
+        '<div>⚡ Total: <span style="color:#fb7185">' + formatWatts(row.totalPowerW || 0) + ' W</span></div>';
 
       tooltip.style.display = 'block';
       const tipX = Math.min(rect.width - 230, Math.max(8, mx + 12));
@@ -3681,10 +3765,23 @@ function lightingUnifiedDisplayPage() {
       try {
         const res = await fetch('/api/history/power?range=' + currentRange, { cache: 'no-store' });
         const json = await res.json();
-        cachedRows = (json.success && Array.isArray(json.data)) ? json.data : [];
+        const rows = (json.success && Array.isArray(json.data)) ? json.data : [];
+        const wasAtEnd = viewEnd < 0 || viewEnd >= cachedRows.length - 2;
+        const prevSpan = viewEnd >= viewStart ? (viewEnd - viewStart) : -1;
+        cachedRows = rows;
         if (cachedRows.length) {
+          if (prevSpan < 0 || prevSpan >= cachedRows.length - 1) {
+            viewStart = 0;
+            viewEnd = cachedRows.length - 1;
+          } else if (wasAtEnd) {
+            viewEnd = cachedRows.length - 1;
+            viewStart = Math.max(0, viewEnd - prevSpan);
+          } else {
+            viewEnd = Math.min(cachedRows.length - 1, viewEnd);
+            viewStart = Math.max(0, Math.min(viewStart, viewEnd));
+          }
           const peak = Math.max(...cachedRows.map(r => Number(r.totalPowerW || 0)));
-          if (kpiPeakEl) kpiPeakEl.textContent = peak.toFixed(2) + ' W';
+          if (kpiPeakEl) kpiPeakEl.textContent = formatWatts(peak) + ' W';
         }
         drawChart();
       } catch (err) {
@@ -3703,6 +3800,7 @@ function lightingUnifiedDisplayPage() {
 
         const lightPwr = Number(sensors.lightingPowerW);
         const convPwr = Number(sensors.conveyorPowerW);
+        const totalPwr = Number(sensors.powerW ?? ((Number.isNaN(lightPwr) ? 0 : lightPwr) + (Number.isNaN(convPwr) ? 0 : convPwr)));
 
         if (lightPwrEl) {
           lightPwrEl.textContent = formatWatts(lightPwr);
@@ -3712,6 +3810,33 @@ function lightingUnifiedDisplayPage() {
         }
         if (kpiConvEl) {
           kpiConvEl.textContent = formatWatts(convPwr) + ' W';
+        }
+
+        // Stream live readings directly onto the 1H graph every 2s
+        if (currentRange === '1h' && !Number.isNaN(lightPwr)) {
+          const nowTs = Math.floor(Date.now() / 1000);
+          const last = cachedRows[cachedRows.length - 1];
+          const wasAtEnd = viewEnd < 0 || viewEnd >= cachedRows.length - 2;
+          const prevSpan = viewEnd >= viewStart ? (viewEnd - viewStart) : -1;
+          if (!last || nowTs - Number(last.timestamp || 0) >= 2) {
+            cachedRows.push({
+              timestamp: nowTs,
+              lightingPowerW: Math.abs(lightPwr) < 0.005 ? 0 : lightPwr,
+              conveyorPowerW: Math.abs(convPwr) < 0.005 ? 0 : convPwr,
+              totalPowerW: Math.abs(totalPwr) < 0.005 ? 0 : totalPwr
+            });
+            if (cachedRows.length > 360) cachedRows.shift();
+            if (prevSpan < 0 || prevSpan >= cachedRows.length - 2) {
+              viewStart = 0;
+              viewEnd = cachedRows.length - 1;
+            } else if (wasAtEnd) {
+              viewEnd = cachedRows.length - 1;
+              viewStart = Math.max(0, viewEnd - prevSpan);
+            }
+            const peak = Math.max(...cachedRows.map(r => Number(r.totalPowerW || 0)));
+            if (kpiPeakEl) kpiPeakEl.textContent = formatWatts(peak) + ' W';
+            if (activeTab === 'history') drawChart();
+          }
         }
 
         const isOn = actuators.lighting === true || actuators.lighting === 'ON' || actuators.lighting === 'true';
