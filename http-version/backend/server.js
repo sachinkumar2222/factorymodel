@@ -3043,6 +3043,10 @@ function lightingUnifiedDisplayPage() {
 
     .card-wrap {
       width: 100%;
+      max-width: 360px;
+      transition: max-width 0.25s ease;
+    }
+    .card-wrap.is-history {
       max-width: 720px;
     }
 
@@ -3421,6 +3425,7 @@ function lightingUnifiedDisplayPage() {
 
     function switchTab(tab) {
       activeTab = tab;
+      document.querySelector('.card-wrap').classList.toggle('is-history', tab === 'history');
       document.getElementById('tabBtnControl').classList.toggle('active', tab === 'control');
       document.getElementById('tabBtnHistory').classList.toggle('active', tab === 'history');
       document.getElementById('pane-control').classList.toggle('active', tab === 'control');
@@ -3428,6 +3433,7 @@ function lightingUnifiedDisplayPage() {
       if (tab === 'history') {
         loadPowerGraph();
         requestAnimationFrame(drawChart);
+        setTimeout(drawChart, 270);
       }
     }
 
@@ -5936,6 +5942,10 @@ function analyticsDisplayPage() {
     }
     .card-wrap {
       width: 100%;
+      max-width: 360px;
+      transition: max-width 0.25s ease;
+    }
+    .card-wrap.is-history {
       max-width: 720px;
     }
     .card {
