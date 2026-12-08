@@ -3420,10 +3420,12 @@ function lightingUnifiedDisplayPage() {
     let activeTab = 'control';
     let currentRange = '1h';
     let cachedRows = [];
+    let liveBuffer = [];
     let chartMeta = null;
     let hoverIdx = -1;
     let viewStart = 0;
     let viewEnd = -1;
+    let autoFollow = true;
     let isDragging = false;
     let dragStartX = 0;
     let dragStartView = 0;
@@ -3470,6 +3472,7 @@ function lightingUnifiedDisplayPage() {
       hoverIdx = -1;
       viewStart = 0;
       viewEnd = -1;
+      autoFollow = true;
       tooltip.style.display = 'none';
       loadPowerGraph();
     }
@@ -3477,6 +3480,7 @@ function lightingUnifiedDisplayPage() {
     function resetZoom() {
       viewStart = 0;
       viewEnd = Math.max(0, cachedRows.length - 1);
+      autoFollow = true;
       hoverIdx = -1;
       tooltip.style.display = 'none';
       drawChart();
@@ -3491,13 +3495,19 @@ function lightingUnifiedDisplayPage() {
       }
       const curSpan = Math.max(4, viewEnd - viewStart + 1);
       const newSpan = Math.max(6, Math.min(total, Math.round(curSpan * factor)));
-      const anchor = viewStart + Math.round(curSpan * anchorRatio);
-      let ns = Math.round(anchor - newSpan * anchorRatio);
-      let ne = ns + newSpan - 1;
-      if (ns < 0) { ne -= ns; ns = 0; }
-      if (ne >= total) { ns = Math.max(0, ns - (ne - total + 1)); ne = total - 1; }
-      viewStart = ns;
-      viewEnd = ne;
+      if (autoFollow) {
+        viewEnd = total - 1;
+        viewStart = Math.max(0, viewEnd - newSpan + 1);
+      } else {
+        const anchor = viewStart + Math.round(curSpan * anchorRatio);
+        let ns = Math.round(anchor - newSpan * anchorRatio);
+        let ne = ns + newSpan - 1;
+        if (ns < 0) { ne -= ns; ns = 0; }
+        if (ne >= total) { ns = Math.max(0, ns - (ne - total + 1)); ne = total - 1; }
+        viewStart = ns;
+        viewEnd = ne;
+        autoFollow = viewEnd >= total - 1;
+      }
       hoverIdx = -1;
       drawChart();
     }
@@ -3571,7 +3581,7 @@ function lightingUnifiedDisplayPage() {
       let min = 0;
       let max = Math.max(1, ...allVals) * 1.15;
 
-      const pad = { left: 72, right: 34, top: 18, bottom: 34 };
+      const pad = { left: 72, right: showSeconds ? 52 : 34, top: 18, bottom: 34 };
       const cw = width - pad.left - pad.right;
       const ch = height - pad.top - pad.bottom;
 
@@ -3598,16 +3608,19 @@ function lightingUnifiedDisplayPage() {
         ctx.fillText((val >= 10 ? val.toFixed(0) : val.toFixed(1)) + 'W', pad.left - 8, y + 7);
       }
 
-      // X axis time labels (20px) - 2 labels on narrow cards, 4 on wide cards so none clip
+      // X axis time labels (20px) - keep endpoints inside canvas so HH:MM:SS never clips
       ctx.fillStyle = '#e2e8f0';
       ctx.font = 'bold 20px monospace';
-      ctx.textAlign = 'center';
-      const maxLabels = width < 400 ? 2 : 4;
+      const maxLabels = showSeconds ? (width < 460 ? 2 : 3) : (width < 400 ? 2 : 4);
       const labelCount = Math.min(maxLabels, slice.length);
       for (let i = 0; i < labelCount; i++) {
         const idx = Math.floor(i * (slice.length - 1) / Math.max(1, labelCount - 1));
         const x = pad.left + (idx / Math.max(1, slice.length - 1)) * cw;
-        ctx.fillText(formatLabel(slice[idx].timestamp, currentRange, showSeconds), x, height - 8);
+        if (i === 0) ctx.textAlign = 'left';
+        else if (i === labelCount - 1) ctx.textAlign = 'right';
+        else ctx.textAlign = 'center';
+        const drawX = i === labelCount - 1 ? width - 8 : (i === 0 ? pad.left : x);
+        ctx.fillText(formatLabel(slice[idx].timestamp, currentRange, showSeconds), drawX, height - 8);
       }
 
       // Draw area gradients & smooth glowing lines
@@ -3729,6 +3742,7 @@ function lightingUnifiedDisplayPage() {
         const maxStart = Math.max(0, cachedRows.length - 1 - span);
         viewStart = Math.max(0, Math.min(maxStart, dragStartView + shift));
         viewEnd = viewStart + span;
+        autoFollow = viewEnd >= cachedRows.length - 1;
         tooltip.style.display = 'none';
         drawChart();
         return;
@@ -3765,15 +3779,23 @@ function lightingUnifiedDisplayPage() {
       try {
         const res = await fetch('/api/history/power?range=' + currentRange, { cache: 'no-store' });
         const json = await res.json();
-        const rows = (json.success && Array.isArray(json.data)) ? json.data : [];
-        const wasAtEnd = viewEnd < 0 || viewEnd >= cachedRows.length - 2;
-        const prevSpan = viewEnd >= viewStart ? (viewEnd - viewStart) : -1;
-        cachedRows = rows;
+        const dbRows = (json.success && Array.isArray(json.data)) ? json.data : [];
+        const prevSpan = (viewEnd >= viewStart && cachedRows.length) ? (viewEnd - viewStart) : -1;
+
+        if (currentRange === '1h') {
+          const lastDbTs = dbRows.length ? Number(dbRows[dbRows.length - 1].timestamp || 0) : 0;
+          liveBuffer = liveBuffer.filter(p => Number(p.timestamp) > lastDbTs);
+          cachedRows = dbRows.concat(liveBuffer).slice(-360);
+        } else {
+          cachedRows = dbRows;
+        }
+
         if (cachedRows.length) {
           if (prevSpan < 0 || prevSpan >= cachedRows.length - 1) {
             viewStart = 0;
             viewEnd = cachedRows.length - 1;
-          } else if (wasAtEnd) {
+            autoFollow = true;
+          } else if (autoFollow) {
             viewEnd = cachedRows.length - 1;
             viewStart = Math.max(0, viewEnd - prevSpan);
           } else {
@@ -3814,29 +3836,32 @@ function lightingUnifiedDisplayPage() {
 
         // Stream live readings directly onto the 1H graph every 2s
         if (currentRange === '1h' && !Number.isNaN(lightPwr)) {
-          const nowTs = Math.floor(Date.now() / 1000);
           const last = cachedRows[cachedRows.length - 1];
-          const wasAtEnd = viewEnd < 0 || viewEnd >= cachedRows.length - 2;
-          const prevSpan = viewEnd >= viewStart ? (viewEnd - viewStart) : -1;
-          if (!last || nowTs - Number(last.timestamp || 0) >= 2) {
-            cachedRows.push({
-              timestamp: nowTs,
-              lightingPowerW: Math.abs(lightPwr) < 0.005 ? 0 : lightPwr,
-              conveyorPowerW: Math.abs(convPwr) < 0.005 ? 0 : convPwr,
-              totalPowerW: Math.abs(totalPwr) < 0.005 ? 0 : totalPwr
-            });
-            if (cachedRows.length > 360) cachedRows.shift();
-            if (prevSpan < 0 || prevSpan >= cachedRows.length - 2) {
-              viewStart = 0;
-              viewEnd = cachedRows.length - 1;
-            } else if (wasAtEnd) {
-              viewEnd = cachedRows.length - 1;
-              viewStart = Math.max(0, viewEnd - prevSpan);
-            }
-            const peak = Math.max(...cachedRows.map(r => Number(r.totalPowerW || 0)));
-            if (kpiPeakEl) kpiPeakEl.textContent = formatWatts(peak) + ' W';
-            if (activeTab === 'history') drawChart();
+          const lastTs = last ? Number(last.timestamp || 0) : 0;
+          const nowTs = Math.max(Math.floor(Date.now() / 1000), lastTs + 2);
+          const prevSpan = (viewEnd >= viewStart && cachedRows.length) ? (viewEnd - viewStart) : -1;
+          const pt = {
+            timestamp: nowTs,
+            lightingPowerW: Math.abs(lightPwr) < 0.005 ? 0 : lightPwr,
+            conveyorPowerW: Math.abs(convPwr) < 0.005 ? 0 : convPwr,
+            totalPowerW: Math.abs(totalPwr) < 0.005 ? 0 : totalPwr
+          };
+          liveBuffer.push(pt);
+          if (liveBuffer.length > 180) liveBuffer.shift();
+          cachedRows.push(pt);
+          if (cachedRows.length > 360) cachedRows.shift();
+
+          if (prevSpan < 0 || prevSpan >= cachedRows.length - 2) {
+            viewStart = 0;
+            viewEnd = cachedRows.length - 1;
+            autoFollow = true;
+          } else if (autoFollow) {
+            viewEnd = cachedRows.length - 1;
+            viewStart = Math.max(0, viewEnd - prevSpan);
           }
+          const peak = Math.max(...cachedRows.map(r => Number(r.totalPowerW || 0)));
+          if (kpiPeakEl) kpiPeakEl.textContent = formatWatts(peak) + ' W';
+          if (activeTab === 'history') drawChart();
         }
 
         const isOn = actuators.lighting === true || actuators.lighting === 'ON' || actuators.lighting === 'true';
