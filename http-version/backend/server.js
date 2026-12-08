@@ -3043,11 +3043,11 @@ function lightingUnifiedDisplayPage() {
 
     .card-wrap {
       width: 100%;
-      max-width: 360px;
-      transition: max-width 0.25s ease;
+      max-width: 380px;
+      transition: max-width 0.3s ease;
     }
-    .card-wrap.is-history {
-      max-width: 720px;
+    .card-wrap.history-open {
+      max-width: 1080px;
     }
 
     .card {
@@ -3061,62 +3061,92 @@ function lightingUnifiedDisplayPage() {
       border: 1.5px solid rgba(253, 224, 71, 0.65);
       box-shadow: 0 12px 34px -5px rgba(0, 0, 0, 0.6), 0 0 22px rgba(234, 179, 8, 0.22);
       display: flex;
-      flex-direction: column;
-      gap: 14px;
+      flex-direction: row;
+      align-items: stretch;
+      gap: 16px;
       user-select: none;
     }
 
-    /* Top Tab Bar */
+    .history-panel {
+      display: none;
+      flex: 1;
+      min-width: 0;
+      flex-direction: column;
+      gap: 12px;
+      border-left: 1px solid rgba(253, 224, 71, 0.25);
+      padding-left: 16px;
+    }
+    .card-wrap.history-open .history-panel {
+      display: flex;
+    }
+
+    .controller-panel {
+      width: 100%;
+      max-width: 350px;
+      flex-shrink: 0;
+      display: flex;
+      flex-direction: column;
+      justify-content: flex-start;
+      align-self: flex-start;
+      gap: 12px;
+    }
+
+    @media (max-width: 720px) {
+      .card {
+        flex-direction: column;
+      }
+      .history-panel {
+        border-left: none;
+        padding-left: 0;
+        border-top: 1px solid rgba(253, 224, 71, 0.25);
+        padding-top: 12px;
+      }
+      .controller-panel {
+        max-width: 100%;
+      }
+    }
+
+    /* Controller Header */
     .tab-header {
       display: flex;
       align-items: center;
       justify-content: space-between;
-      gap: 12px;
+      gap: 8px;
       border-bottom: 1px solid rgba(253, 224, 71, 0.28);
       padding-bottom: 10px;
-      flex-wrap: wrap;
+      flex-wrap: nowrap;
     }
     .card-title {
-      font-size: 22px;
+      font-size: 20px;
       font-weight: 800;
       color: #fde047;
       text-transform: uppercase;
-      letter-spacing: 0.03em;
+      letter-spacing: 0.01em;
+      white-space: nowrap;
       text-shadow: 0 1px 6px rgba(0, 0, 0, 0.9);
     }
-    .tab-bar {
-      display: flex;
-      gap: 6px;
-      background: rgba(0, 0, 0, 0.38);
-      padding: 4px;
-      border-radius: 10px;
-      border: 1px solid rgba(255, 255, 255, 0.14);
-    }
-    .tab-btn {
-      background: transparent;
-      border: none;
-      color: #cbd5e1;
+    .history-toggle-btn {
+      background: rgba(0, 0, 0, 0.42);
+      border: 1px solid rgba(253, 224, 71, 0.45);
+      color: #fef08a;
       font-size: 20px;
       font-weight: 800;
-      padding: 8px 18px;
-      border-radius: 8px;
+      padding: 5px 12px;
+      border-radius: 9px;
       cursor: pointer;
       text-transform: uppercase;
+      white-space: nowrap;
+      flex-shrink: 0;
       transition: all 0.2s ease;
     }
-    .tab-btn.active {
+    .history-toggle-btn:hover {
+      background: rgba(234, 179, 8, 0.25);
+    }
+    .history-toggle-btn.active {
       background: #eab308;
       color: #0b1120;
+      border-color: #fef08a;
       box-shadow: 0 0 12px rgba(234, 179, 8, 0.6);
-    }
-
-    .tab-pane {
-      display: none;
-      flex-direction: column;
-      gap: 12px;
-    }
-    .tab-pane.active {
-      display: flex;
     }
 
     /* Control Tab */
@@ -3342,18 +3372,15 @@ function lightingUnifiedDisplayPage() {
   </style>
 </head>
 <body>
-  <div class="card-wrap">
+  <div class="card-wrap" id="cardWrap">
     <div class="card" id="card">
-      <div class="tab-header">
-        <span class="card-title">💡 Factory Lighting</span>
-        <div class="tab-bar">
-          <button class="tab-btn active" id="tabBtnControl" onclick="switchTab('control')">Control</button>
-          <button class="tab-btn" id="tabBtnHistory" onclick="switchTab('history')">History</button>
+      <!-- LEFT FIXED PANEL: LIGHTING CONTROLLER -->
+      <div class="controller-panel" id="pane-control">
+        <div class="tab-header">
+          <span class="card-title">💡 Factory Lighting</span>
+          <button class="history-toggle-btn" id="tabBtnHistory" onclick="toggleHistory()">History</button>
         </div>
-      </div>
 
-      <!-- TAB 1: CONTROL -->
-      <div class="tab-pane active" id="pane-control">
         <div class="control-metric-box">
           <div class="light-metric">
             <span class="sensor-label"><span class="status-dot" id="light-dot"></span>Light Power</span>
@@ -3370,17 +3397,14 @@ function lightingUnifiedDisplayPage() {
         </div>
       </div>
 
-      <!-- TAB 2: HISTORY / POWER ANALYSIS -->
-      <div class="tab-pane" id="pane-history">
-        <div class="analysis-header">
-          <span class="analysis-title">⚡ Power Analysis</span>
-          <div class="range-group">
-            <button class="range-btn active" onclick="setRange('1h', this)">1H</button>
-            <button class="range-btn" onclick="setRange('1d', this)">1D</button>
-            <button class="range-btn" onclick="setRange('1w', this)">1W</button>
-            <button class="range-btn" onclick="setRange('1m', this)">1M</button>
-            <button class="range-btn" onclick="setRange('1y', this)">1Y</button>
-          </div>
+      <!-- RIGHT EXPANDABLE PANEL: POWER ANALYSIS / HISTORY -->
+      <div class="history-panel" id="pane-history">
+        <div class="range-group">
+          <button class="range-btn active" onclick="setRange('1h', this)">1H</button>
+          <button class="range-btn" onclick="setRange('1d', this)">1D</button>
+          <button class="range-btn" onclick="setRange('1w', this)">1W</button>
+          <button class="range-btn" onclick="setRange('1m', this)">1M</button>
+          <button class="range-btn" onclick="setRange('1y', this)">1Y</button>
         </div>
 
         <div class="kpi-strip">
@@ -3417,7 +3441,7 @@ function lightingUnifiedDisplayPage() {
     const canvas = document.getElementById('powerCanvas');
     const tooltip = document.getElementById('chartTooltip');
 
-    let activeTab = 'control';
+    let historyOpen = false;
     let currentRange = '1h';
     let cachedRows = [];
     let liveBuffer = [];
@@ -3430,17 +3454,14 @@ function lightingUnifiedDisplayPage() {
     let dragStartX = 0;
     let dragStartView = 0;
 
-    function switchTab(tab) {
-      activeTab = tab;
-      document.querySelector('.card-wrap').classList.toggle('is-history', tab === 'history');
-      document.getElementById('tabBtnControl').classList.toggle('active', tab === 'control');
-      document.getElementById('tabBtnHistory').classList.toggle('active', tab === 'history');
-      document.getElementById('pane-control').classList.toggle('active', tab === 'control');
-      document.getElementById('pane-history').classList.toggle('active', tab === 'history');
-      if (tab === 'history') {
+    function toggleHistory() {
+      historyOpen = !historyOpen;
+      document.getElementById('cardWrap').classList.toggle('history-open', historyOpen);
+      document.getElementById('tabBtnHistory').classList.toggle('active', historyOpen);
+      if (historyOpen) {
         loadPowerGraph();
         requestAnimationFrame(drawChart);
-        setTimeout(drawChart, 270);
+        setTimeout(drawChart, 320);
       }
     }
 
@@ -3541,7 +3562,7 @@ function lightingUnifiedDisplayPage() {
     }
 
     function drawChart() {
-      if (activeTab !== 'history') return;
+      if (!historyOpen) return;
       const ctx = canvas.getContext('2d');
       const dpr = window.devicePixelRatio || 1;
       const rect = canvas.getBoundingClientRect();
@@ -3710,7 +3731,7 @@ function lightingUnifiedDisplayPage() {
     canvas.addEventListener('dblclick', resetZoom);
 
     canvas.addEventListener('wheel', (e) => {
-      if (activeTab !== 'history' || cachedRows.length < 4) return;
+      if (!historyOpen || cachedRows.length < 4) return;
       e.preventDefault();
       const rect = canvas.getBoundingClientRect();
       const ratio = chartMeta
@@ -3861,7 +3882,7 @@ function lightingUnifiedDisplayPage() {
           }
           const peak = Math.max(...cachedRows.map(r => Number(r.totalPowerW || 0)));
           if (kpiPeakEl) kpiPeakEl.textContent = formatWatts(peak) + ' W';
-          if (activeTab === 'history') drawChart();
+          if (historyOpen) drawChart();
         }
 
         const isOn = actuators.lighting === true || actuators.lighting === 'ON' || actuators.lighting === 'true';
