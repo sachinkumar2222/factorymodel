@@ -3036,60 +3036,115 @@ function lightingUnifiedDisplayPage() {
       align-items: flex-start;
       justify-content: flex-start;
       padding: 6px;
+      font-size: 20px;
     }
     ::-webkit-scrollbar { display: none; }
 
     .card-wrap {
       width: 100%;
-      max-width: 600px;
+      max-width: 720px;
     }
 
     .card {
       width: 100%;
-      border-radius: 18px;
-      padding: 14px 16px;
+      border-radius: 20px;
+      padding: 16px 18px;
       color: #ffffff;
       backdrop-filter: blur(20px) saturate(190%);
       -webkit-backdrop-filter: blur(20px) saturate(190%);
-      background: linear-gradient(145deg, rgba(12, 18, 34, 0.52) 0%, rgba(8, 13, 24, 0.44) 100%);
-      border: 1.5px solid rgba(253, 224, 71, 0.6);
+      background: linear-gradient(145deg, rgba(12, 18, 34, 0.56) 0%, rgba(8, 13, 24, 0.48) 100%);
+      border: 1.5px solid rgba(253, 224, 71, 0.65);
       box-shadow: 0 12px 34px -5px rgba(0, 0, 0, 0.6), 0 0 22px rgba(234, 179, 8, 0.22);
       display: flex;
       flex-direction: column;
-      gap: 10px;
+      gap: 14px;
       user-select: none;
     }
 
-    /* Top Row: Light Power + ON/OFF */
-    .top-bar {
+    /* Top Tab Bar */
+    .tab-header {
       display: flex;
       align-items: center;
       justify-content: space-between;
       gap: 12px;
-      background: rgba(0, 0, 0, 0.36);
-      border: 1px solid rgba(255, 255, 255, 0.1);
-      border-radius: 12px;
-      padding: 10px 12px;
+      border-bottom: 1px solid rgba(253, 224, 71, 0.28);
+      padding-bottom: 10px;
+      flex-wrap: wrap;
+    }
+    .card-title {
+      font-size: 22px;
+      font-weight: 800;
+      color: #fde047;
+      text-transform: uppercase;
+      letter-spacing: 0.03em;
+      text-shadow: 0 1px 6px rgba(0, 0, 0, 0.9);
+    }
+    .tab-bar {
+      display: flex;
+      gap: 6px;
+      background: rgba(0, 0, 0, 0.38);
+      padding: 4px;
+      border-radius: 10px;
+      border: 1px solid rgba(255, 255, 255, 0.14);
+    }
+    .tab-btn {
+      background: transparent;
+      border: none;
+      color: #cbd5e1;
+      font-size: 20px;
+      font-weight: 800;
+      padding: 8px 18px;
+      border-radius: 8px;
+      cursor: pointer;
+      text-transform: uppercase;
+      transition: all 0.2s ease;
+    }
+    .tab-btn.active {
+      background: #eab308;
+      color: #0b1120;
+      box-shadow: 0 0 12px rgba(234, 179, 8, 0.6);
+    }
+
+    .tab-pane {
+      display: none;
+      flex-direction: column;
+      gap: 12px;
+    }
+    .tab-pane.active {
+      display: flex;
+    }
+
+    /* Control Tab */
+    .control-metric-box {
+      background: rgba(0, 0, 0, 0.38);
+      border: 1px solid rgba(255, 255, 255, 0.12);
+      border-radius: 14px;
+      padding: 14px 16px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 14px;
+      flex-wrap: wrap;
     }
     .light-metric {
       display: flex;
       flex-direction: column;
-      gap: 2px;
+      gap: 4px;
     }
     .sensor-label {
-      font-size: 16px;
+      font-size: 20px;
       font-weight: 800;
       color: #fef08a;
-      letter-spacing: 0.05em;
+      letter-spacing: 0.04em;
       text-transform: uppercase;
       display: flex;
       align-items: center;
-      gap: 7px;
+      gap: 8px;
       text-shadow: 0 2px 4px rgba(0, 0, 0, 0.9);
     }
     .status-dot {
-      width: 9px;
-      height: 9px;
+      width: 12px;
+      height: 12px;
       border-radius: 50%;
       background: #64748b;
       box-shadow: 0 0 6px rgba(100, 116, 139, 0.5);
@@ -3097,15 +3152,15 @@ function lightingUnifiedDisplayPage() {
     }
     .status-dot.on {
       background: #10b981;
-      box-shadow: 0 0 10px #10b981;
+      box-shadow: 0 0 12px #10b981;
     }
     .sensor-value-row {
       display: flex;
       align-items: baseline;
-      gap: 5px;
+      gap: 6px;
     }
     .sensor-value {
-      font-size: 32px;
+      font-size: 36px;
       font-weight: 800;
       color: #ffffff;
       letter-spacing: -0.02em;
@@ -3113,24 +3168,25 @@ function lightingUnifiedDisplayPage() {
       text-shadow: 0 2px 8px rgba(0, 0, 0, 0.8), 0 0 10px rgba(234, 179, 8, 0.35);
     }
     .sensor-unit {
-      font-size: 18px;
+      font-size: 22px;
       font-weight: 800;
       color: #fde047;
     }
 
     .btn-group {
       display: flex;
-      gap: 8px;
+      gap: 10px;
       align-items: center;
+      width: 100%;
     }
     .state-btn {
-      min-width: 78px;
-      font-size: 16px;
+      flex: 1;
+      font-size: 22px;
       font-weight: 800;
-      padding: 9px 16px;
-      border-radius: 9px;
+      padding: 12px 18px;
+      border-radius: 10px;
       border: 1px solid rgba(255, 255, 255, 0.25);
-      color: rgba(255, 255, 255, 0.85);
+      color: rgba(255, 255, 255, 0.88);
       background: rgba(0, 0, 0, 0.28);
       cursor: pointer;
       transition: all 0.2s ease;
@@ -3142,46 +3198,45 @@ function lightingUnifiedDisplayPage() {
       background: #10b981;
       color: #ffffff;
       border-color: #34d399;
-      box-shadow: 0 0 14px rgba(16, 185, 129, 0.6);
+      box-shadow: 0 0 16px rgba(16, 185, 129, 0.6);
     }
     .state-btn.active-off {
       background: #dc2626;
       color: #ffffff;
       border-color: #f87171;
-      box-shadow: 0 0 14px rgba(220, 38, 38, 0.6);
+      box-shadow: 0 0 16px rgba(220, 38, 38, 0.6);
     }
 
-    /* Power Analysis Section */
+    /* History Tab */
     .analysis-header {
       display: flex;
       align-items: center;
       justify-content: space-between;
-      gap: 8px;
+      gap: 10px;
       flex-wrap: wrap;
-      border-top: 1px solid rgba(255, 255, 255, 0.1);
-      padding-top: 8px;
     }
     .analysis-title {
-      font-size: 16px;
+      font-size: 20px;
       font-weight: 800;
       color: #fde047;
       text-transform: uppercase;
-      letter-spacing: 0.04em;
+      letter-spacing: 0.03em;
       text-shadow: 0 1px 4px rgba(0, 0, 0, 0.9);
     }
     .range-group {
       display: flex;
-      gap: 5px;
+      gap: 6px;
       align-items: center;
+      flex-wrap: wrap;
     }
     .range-btn {
       background: rgba(255, 255, 255, 0.08);
       border: 1px solid rgba(255, 255, 255, 0.18);
       color: #e2e8f0;
-      font-size: 13px;
+      font-size: 20px;
       font-weight: 800;
-      padding: 4px 10px;
-      border-radius: 6px;
+      padding: 6px 12px;
+      border-radius: 8px;
       cursor: pointer;
       transition: all 0.18s ease;
     }
@@ -3200,33 +3255,32 @@ function lightingUnifiedDisplayPage() {
       gap: 8px;
     }
     .kpi-pill {
-      background: rgba(0, 0, 0, 0.34);
-      border: 1px solid rgba(255, 255, 255, 0.09);
-      border-radius: 9px;
-      padding: 6px 10px;
+      background: rgba(0, 0, 0, 0.36);
+      border: 1px solid rgba(255, 255, 255, 0.1);
+      border-radius: 10px;
+      padding: 8px 12px;
       display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 6px;
+      flex-direction: column;
+      gap: 2px;
     }
     .kpi-name {
-      font-size: 12px;
-      font-weight: 700;
+      font-size: 20px;
+      font-weight: 800;
       text-transform: uppercase;
-      letter-spacing: 0.04em;
+      letter-spacing: 0.03em;
       display: flex;
       align-items: center;
-      gap: 5px;
+      gap: 6px;
       color: #cbd5e1;
     }
     .kpi-dot {
-      width: 8px;
-      height: 8px;
+      width: 10px;
+      height: 10px;
       border-radius: 50%;
       flex-shrink: 0;
     }
     .kpi-val {
-      font-size: 15px;
+      font-size: 22px;
       font-weight: 800;
       color: #ffffff;
       font-variant-numeric: tabular-nums;
@@ -3236,11 +3290,11 @@ function lightingUnifiedDisplayPage() {
     .chart-box {
       position: relative;
       width: 100%;
-      height: 205px;
-      background: linear-gradient(180deg, rgba(6, 11, 22, 0.62) 0%, rgba(10, 17, 32, 0.48) 100%);
-      border-radius: 12px;
-      border: 1px solid rgba(255, 255, 255, 0.1);
-      padding: 6px;
+      height: 245px;
+      background: linear-gradient(180deg, rgba(6, 11, 22, 0.64) 0%, rgba(10, 17, 32, 0.50) 100%);
+      border-radius: 14px;
+      border: 1px solid rgba(255, 255, 255, 0.12);
+      padding: 8px;
     }
     canvas {
       width: 100%;
@@ -3252,66 +3306,81 @@ function lightingUnifiedDisplayPage() {
       position: absolute;
       pointer-events: none;
       display: none;
-      background: rgba(8, 13, 24, 0.94);
-      border: 1px solid rgba(250, 204, 21, 0.65);
-      border-radius: 9px;
-      padding: 7px 10px;
-      font-size: 12px;
+      background: rgba(8, 13, 24, 0.95);
+      border: 1px solid rgba(250, 204, 21, 0.7);
+      border-radius: 10px;
+      padding: 10px 14px;
+      font-size: 20px;
       font-weight: 700;
       color: #f8fafc;
-      box-shadow: 0 8px 22px rgba(0, 0, 0, 0.7);
+      box-shadow: 0 8px 22px rgba(0, 0, 0, 0.75);
       z-index: 20;
       white-space: nowrap;
-      line-height: 1.45;
+      line-height: 1.4;
     }
   </style>
 </head>
 <body>
   <div class="card-wrap">
     <div class="card" id="card">
-      <div class="top-bar">
-        <div class="light-metric">
-          <span class="sensor-label"><span class="status-dot" id="light-dot"></span>Light Power</span>
-          <div class="sensor-value-row">
-            <span class="sensor-value" id="val-light-pwr">--</span>
-            <span class="sensor-unit">W</span>
+      <div class="tab-header">
+        <span class="card-title">💡 Factory Lighting</span>
+        <div class="tab-bar">
+          <button class="tab-btn active" id="tabBtnControl" onclick="switchTab('control')">Control</button>
+          <button class="tab-btn" id="tabBtnHistory" onclick="switchTab('history')">History</button>
+        </div>
+      </div>
+
+      <!-- TAB 1: CONTROL -->
+      <div class="tab-pane active" id="pane-control">
+        <div class="control-metric-box">
+          <div class="light-metric">
+            <span class="sensor-label"><span class="status-dot" id="light-dot"></span>Light Power</span>
+            <div class="sensor-value-row">
+              <span class="sensor-value" id="val-light-pwr">--</span>
+              <span class="sensor-unit">W</span>
+            </div>
           </div>
         </div>
+
         <div class="btn-group">
           <button class="state-btn" id="btn-on" onclick="setLighting(true)">ON</button>
           <button class="state-btn" id="btn-off" onclick="setLighting(false)">OFF</button>
         </div>
       </div>
 
-      <div class="analysis-header">
-        <span class="analysis-title">⚡ Power Analysis Board</span>
-        <div class="range-group">
-          <button class="range-btn active" onclick="setRange('1h', this)">1H</button>
-          <button class="range-btn" onclick="setRange('1d', this)">1D</button>
-          <button class="range-btn" onclick="setRange('1w', this)">1W</button>
-          <button class="range-btn" onclick="setRange('1m', this)">1M</button>
-          <button class="range-btn" onclick="setRange('1y', this)">1Y</button>
+      <!-- TAB 2: HISTORY / POWER ANALYSIS -->
+      <div class="tab-pane" id="pane-history">
+        <div class="analysis-header">
+          <span class="analysis-title">⚡ Power Analysis</span>
+          <div class="range-group">
+            <button class="range-btn active" onclick="setRange('1h', this)">1H</button>
+            <button class="range-btn" onclick="setRange('1d', this)">1D</button>
+            <button class="range-btn" onclick="setRange('1w', this)">1W</button>
+            <button class="range-btn" onclick="setRange('1m', this)">1M</button>
+            <button class="range-btn" onclick="setRange('1y', this)">1Y</button>
+          </div>
         </div>
-      </div>
 
-      <div class="kpi-strip">
-        <div class="kpi-pill">
-          <span class="kpi-name"><span class="kpi-dot" style="background:#facc15;box-shadow:0 0 6px #facc15;"></span>Light</span>
-          <span class="kpi-val" id="kpi-light">-- W</span>
+        <div class="kpi-strip">
+          <div class="kpi-pill">
+            <span class="kpi-name"><span class="kpi-dot" style="background:#facc15;box-shadow:0 0 6px #facc15;"></span>Light</span>
+            <span class="kpi-val" id="kpi-light">-- W</span>
+          </div>
+          <div class="kpi-pill">
+            <span class="kpi-name"><span class="kpi-dot" style="background:#22d3ee;box-shadow:0 0 6px #22d3ee;"></span>Conveyor</span>
+            <span class="kpi-val" id="kpi-conv">-- W</span>
+          </div>
+          <div class="kpi-pill">
+            <span class="kpi-name"><span class="kpi-dot" style="background:#fb7185;box-shadow:0 0 6px #fb7185;"></span>Peak</span>
+            <span class="kpi-val" id="kpi-peak">-- W</span>
+          </div>
         </div>
-        <div class="kpi-pill">
-          <span class="kpi-name"><span class="kpi-dot" style="background:#22d3ee;box-shadow:0 0 6px #22d3ee;"></span>Conveyor</span>
-          <span class="kpi-val" id="kpi-conv">-- W</span>
-        </div>
-        <div class="kpi-pill">
-          <span class="kpi-name"><span class="kpi-dot" style="background:#fb7185;box-shadow:0 0 6px #fb7185;"></span>Peak</span>
-          <span class="kpi-val" id="kpi-peak">-- W</span>
-        </div>
-      </div>
 
-      <div class="chart-box">
-        <canvas id="powerCanvas"></canvas>
-        <div class="chart-tooltip" id="chartTooltip"></div>
+        <div class="chart-box">
+          <canvas id="powerCanvas"></canvas>
+          <div class="chart-tooltip" id="chartTooltip"></div>
+        </div>
       </div>
     </div>
   </div>
@@ -3327,10 +3396,23 @@ function lightingUnifiedDisplayPage() {
     const canvas = document.getElementById('powerCanvas');
     const tooltip = document.getElementById('chartTooltip');
 
+    let activeTab = 'control';
     let currentRange = '1h';
     let cachedRows = [];
     let chartMeta = null;
     let hoverIdx = -1;
+
+    function switchTab(tab) {
+      activeTab = tab;
+      document.getElementById('tabBtnControl').classList.toggle('active', tab === 'control');
+      document.getElementById('tabBtnHistory').classList.toggle('active', tab === 'history');
+      document.getElementById('pane-control').classList.toggle('active', tab === 'control');
+      document.getElementById('pane-history').classList.toggle('active', tab === 'history');
+      if (tab === 'history') {
+        loadPowerGraph();
+        requestAnimationFrame(drawChart);
+      }
+    }
 
     function updateLightingButtons(isOn) {
       if (btnOn && btnOff) {
@@ -3380,11 +3462,12 @@ function lightingUnifiedDisplayPage() {
     }
 
     function drawChart() {
+      if (activeTab !== 'history') return;
       const ctx = canvas.getContext('2d');
       const dpr = window.devicePixelRatio || 1;
       const rect = canvas.getBoundingClientRect();
-      const width = Math.max(260, Math.floor(rect.width));
-      const height = Math.max(150, Math.floor(rect.height));
+      const width = Math.max(300, Math.floor(rect.width));
+      const height = Math.max(180, Math.floor(rect.height));
 
       if (canvas.width !== width * dpr || canvas.height !== height * dpr) {
         canvas.width = width * dpr;
@@ -3396,8 +3479,8 @@ function lightingUnifiedDisplayPage() {
       const slice = cachedRows.slice(-80);
       if (!slice.length) {
         chartMeta = null;
-        ctx.fillStyle = '#94a3b8';
-        ctx.font = 'bold 14px sans-serif';
+        ctx.fillStyle = '#cbd5e1';
+        ctx.font = 'bold 20px sans-serif';
         ctx.textAlign = 'center';
         ctx.fillText('Waiting for power telemetry...', width / 2, height / 2);
         return;
@@ -3413,21 +3496,21 @@ function lightingUnifiedDisplayPage() {
       let min = 0;
       let max = Math.max(1, ...allVals) * 1.15;
 
-      const pad = { left: 48, right: 14, top: 18, bottom: 26 };
+      const pad = { left: 78, right: 20, top: 20, bottom: 36 };
       const cw = width - pad.left - pad.right;
       const ch = height - pad.top - pad.bottom;
 
       chartMeta = { width, height, pad, cw, ch, min, max, slice, series };
 
-      // Horizontal dashed grid + Y axis labels with W unit
-      ctx.font = 'bold 11px monospace';
+      // Horizontal dashed grid + Y axis labels with W unit (20px)
+      ctx.font = 'bold 20px monospace';
       ctx.textAlign = 'right';
-      for (let i = 0; i <= 4; i++) {
-        const r = i / 4;
+      for (let i = 0; i <= 3; i++) {
+        const r = i / 3;
         const y = pad.top + ch - r * ch;
         ctx.save();
         ctx.setLineDash([3, 4]);
-        ctx.strokeStyle = 'rgba(255, 255, 255, 0.12)';
+        ctx.strokeStyle = 'rgba(255, 255, 255, 0.14)';
         ctx.lineWidth = 1;
         ctx.beginPath();
         ctx.moveTo(pad.left, y);
@@ -3436,19 +3519,19 @@ function lightingUnifiedDisplayPage() {
         ctx.restore();
 
         const val = min + r * (max - min);
-        ctx.fillStyle = '#cbd5e1';
-        ctx.fillText((val >= 10 ? val.toFixed(0) : val.toFixed(1)) + 'W', pad.left - 6, y + 4);
+        ctx.fillStyle = '#e2e8f0';
+        ctx.fillText((val >= 10 ? val.toFixed(0) : val.toFixed(1)) + 'W', pad.left - 8, y + 7);
       }
 
-      // X axis time labels
-      ctx.fillStyle = '#94a3b8';
-      ctx.font = 'bold 11px monospace';
+      // X axis time labels (20px)
+      ctx.fillStyle = '#e2e8f0';
+      ctx.font = 'bold 20px monospace';
       ctx.textAlign = 'center';
-      const labelCount = Math.min(5, slice.length);
+      const labelCount = Math.min(4, slice.length);
       for (let i = 0; i < labelCount; i++) {
         const idx = Math.floor(i * (slice.length - 1) / Math.max(1, labelCount - 1));
         const x = pad.left + (idx / Math.max(1, slice.length - 1)) * cw;
-        ctx.fillText(formatLabel(slice[idx].timestamp, currentRange), x, height - 7);
+        ctx.fillText(formatLabel(slice[idx].timestamp, currentRange), x, height - 8);
       }
 
       // Draw area gradients & smooth glowing lines
@@ -3461,8 +3544,8 @@ function lightingUnifiedDisplayPage() {
 
         if (s.fill) {
           const grad = ctx.createLinearGradient(0, pad.top, 0, pad.top + ch);
-          grad.addColorStop(0, hexToRgba(s.color, 0.34));
-          grad.addColorStop(1, hexToRgba(s.color, 0.01));
+          grad.addColorStop(0, hexToRgba(s.color, 0.36));
+          grad.addColorStop(1, hexToRgba(s.color, 0.02));
           ctx.beginPath();
           ctx.moveTo(pts[0].x, pad.top + ch);
           pts.forEach(p => ctx.lineTo(p.x, p.y));
@@ -3475,7 +3558,7 @@ function lightingUnifiedDisplayPage() {
         ctx.beginPath();
         pts.forEach((p, idx) => idx === 0 ? ctx.moveTo(p.x, p.y) : ctx.lineTo(p.x, p.y));
         ctx.strokeStyle = s.color;
-        ctx.lineWidth = s.label === 'Lighting' ? 3 : 2.2;
+        ctx.lineWidth = s.label === 'Lighting' ? 3.5 : 2.5;
         ctx.lineJoin = 'round';
         ctx.lineCap = 'round';
         ctx.shadowColor = s.color;
@@ -3486,7 +3569,7 @@ function lightingUnifiedDisplayPage() {
         // Live end-point dot
         const lastPt = pts[pts.length - 1];
         ctx.beginPath();
-        ctx.arc(lastPt.x, lastPt.y, 4, 0, Math.PI * 2);
+        ctx.arc(lastPt.x, lastPt.y, 4.5, 0, Math.PI * 2);
         ctx.fillStyle = s.color;
         ctx.fill();
         ctx.strokeStyle = '#0f172a';
@@ -3500,7 +3583,7 @@ function lightingUnifiedDisplayPage() {
         ctx.save();
         ctx.setLineDash([4, 3]);
         ctx.strokeStyle = 'rgba(255, 255, 255, 0.55)';
-        ctx.lineWidth = 1.2;
+        ctx.lineWidth = 1.5;
         ctx.beginPath();
         ctx.moveTo(hx, pad.top);
         ctx.lineTo(hx, pad.top + ch);
@@ -3511,7 +3594,7 @@ function lightingUnifiedDisplayPage() {
           const val = s.data[hoverIdx] || 0;
           const hy = pad.top + ch - ((val - min) / (max - min)) * ch;
           ctx.beginPath();
-          ctx.arc(hx, hy, 5, 0, Math.PI * 2);
+          ctx.arc(hx, hy, 5.5, 0, Math.PI * 2);
           ctx.fillStyle = s.color;
           ctx.fill();
           ctx.strokeStyle = '#ffffff';
@@ -3538,7 +3621,7 @@ function lightingUnifiedDisplayPage() {
         '<div>⚡ Total: <span style="color:#fb7185">' + Number(row.totalPowerW || 0).toFixed(2) + ' W</span></div>';
 
       tooltip.style.display = 'block';
-      const tipX = Math.min(rect.width - 145, Math.max(8, mx + 12));
+      const tipX = Math.min(rect.width - 230, Math.max(8, mx + 12));
       tooltip.style.left = tipX + 'px';
       tooltip.style.top = '10px';
       drawChart();
