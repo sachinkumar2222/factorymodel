@@ -3027,7 +3027,8 @@ function lightingUnifiedDisplayPage() {
     * { box-sizing: border-box; margin: 0; padding: 0; }
     html, body {
       background: transparent !important;
-      overflow: hidden;
+      overflow-x: hidden;
+      overflow-y: auto;
       font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
       user-select: none;
       width: 100%;
@@ -3224,10 +3225,10 @@ function lightingUnifiedDisplayPage() {
       text-shadow: 0 1px 4px rgba(0, 0, 0, 0.9);
     }
     .range-group {
-      display: flex;
+      display: grid;
+      grid-template-columns: repeat(5, 1fr);
       gap: 6px;
-      align-items: center;
-      flex-wrap: wrap;
+      width: 100%;
     }
     .range-btn {
       background: rgba(255, 255, 255, 0.08);
@@ -3235,9 +3236,10 @@ function lightingUnifiedDisplayPage() {
       color: #e2e8f0;
       font-size: 20px;
       font-weight: 800;
-      padding: 6px 12px;
+      padding: 6px 4px;
       border-radius: 8px;
       cursor: pointer;
+      text-align: center;
       transition: all 0.18s ease;
     }
     .range-btn:hover { background: rgba(250, 204, 21, 0.22); }
@@ -3248,30 +3250,44 @@ function lightingUnifiedDisplayPage() {
       box-shadow: 0 0 10px rgba(234, 179, 8, 0.55);
     }
 
-    /* KPI Strip */
+    /* KPI Strip - stacks cleanly on narrow frames, 3-col on wide frames */
     .kpi-strip {
       display: grid;
-      grid-template-columns: repeat(3, 1fr);
-      gap: 8px;
+      grid-template-columns: 1fr;
+      gap: 6px;
     }
     .kpi-pill {
       background: rgba(0, 0, 0, 0.36);
       border: 1px solid rgba(255, 255, 255, 0.1);
       border-radius: 10px;
-      padding: 8px 12px;
+      padding: 6px 12px;
       display: flex;
-      flex-direction: column;
-      gap: 2px;
+      flex-direction: row;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+    @media (min-width: 520px) {
+      .kpi-strip {
+        grid-template-columns: repeat(3, 1fr);
+        gap: 8px;
+      }
+      .kpi-pill {
+        flex-direction: column;
+        align-items: flex-start;
+        gap: 2px;
+      }
     }
     .kpi-name {
       font-size: 20px;
       font-weight: 800;
       text-transform: uppercase;
-      letter-spacing: 0.03em;
+      letter-spacing: 0.02em;
       display: flex;
       align-items: center;
-      gap: 6px;
+      gap: 7px;
       color: #cbd5e1;
+      white-space: nowrap;
     }
     .kpi-dot {
       width: 10px;
@@ -3280,21 +3296,22 @@ function lightingUnifiedDisplayPage() {
       flex-shrink: 0;
     }
     .kpi-val {
-      font-size: 22px;
+      font-size: 21px;
       font-weight: 800;
       color: #ffffff;
       font-variant-numeric: tabular-nums;
+      white-space: nowrap;
     }
 
     /* Chart Container */
     .chart-box {
       position: relative;
       width: 100%;
-      height: 245px;
+      height: 215px;
       background: linear-gradient(180deg, rgba(6, 11, 22, 0.64) 0%, rgba(10, 17, 32, 0.50) 100%);
       border-radius: 14px;
       border: 1px solid rgba(255, 255, 255, 0.12);
-      padding: 8px;
+      padding: 6px;
     }
     canvas {
       width: 100%;
@@ -3444,6 +3461,12 @@ function lightingUnifiedDisplayPage() {
       loadPowerGraph();
     }
 
+    function formatWatts(v) {
+      const n = Number(v);
+      if (Number.isNaN(n)) return '--';
+      return (Math.abs(n) < 0.005 ? 0 : n).toFixed(2);
+    }
+
     function formatLabel(ts, range) {
       if (!ts) return '';
       const d = new Date(Number(ts) * 1000);
@@ -3496,7 +3519,7 @@ function lightingUnifiedDisplayPage() {
       let min = 0;
       let max = Math.max(1, ...allVals) * 1.15;
 
-      const pad = { left: 78, right: 20, top: 20, bottom: 36 };
+      const pad = { left: 72, right: 34, top: 18, bottom: 34 };
       const cw = width - pad.left - pad.right;
       const ch = height - pad.top - pad.bottom;
 
@@ -3523,11 +3546,12 @@ function lightingUnifiedDisplayPage() {
         ctx.fillText((val >= 10 ? val.toFixed(0) : val.toFixed(1)) + 'W', pad.left - 8, y + 7);
       }
 
-      // X axis time labels (20px)
+      // X axis time labels (20px) - 2 labels on narrow cards, 4 on wide cards so none clip
       ctx.fillStyle = '#e2e8f0';
       ctx.font = 'bold 20px monospace';
       ctx.textAlign = 'center';
-      const labelCount = Math.min(4, slice.length);
+      const maxLabels = width < 400 ? 2 : 4;
+      const labelCount = Math.min(maxLabels, slice.length);
       for (let i = 0; i < labelCount; i++) {
         const idx = Math.floor(i * (slice.length - 1) / Math.max(1, labelCount - 1));
         const x = pad.left + (idx / Math.max(1, slice.length - 1)) * cw;
@@ -3548,7 +3572,14 @@ function lightingUnifiedDisplayPage() {
           grad.addColorStop(1, hexToRgba(s.color, 0.02));
           ctx.beginPath();
           ctx.moveTo(pts[0].x, pad.top + ch);
-          pts.forEach(p => ctx.lineTo(p.x, p.y));
+          pts.forEach((p, idx) => {
+            if (idx === 0) {
+              ctx.lineTo(p.x, p.y);
+            } else {
+              ctx.lineTo(p.x, pts[idx - 1].y);
+              ctx.lineTo(p.x, p.y);
+            }
+          });
           ctx.lineTo(pts[pts.length - 1].x, pad.top + ch);
           ctx.closePath();
           ctx.fillStyle = grad;
@@ -3556,11 +3587,18 @@ function lightingUnifiedDisplayPage() {
         }
 
         ctx.beginPath();
-        pts.forEach((p, idx) => idx === 0 ? ctx.moveTo(p.x, p.y) : ctx.lineTo(p.x, p.y));
+        pts.forEach((p, idx) => {
+          if (idx === 0) {
+            ctx.moveTo(p.x, p.y);
+          } else {
+            ctx.lineTo(p.x, pts[idx - 1].y);
+            ctx.lineTo(p.x, p.y);
+          }
+        });
         ctx.strokeStyle = s.color;
         ctx.lineWidth = s.label === 'Lighting' ? 3.5 : 2.5;
-        ctx.lineJoin = 'round';
-        ctx.lineCap = 'round';
+        ctx.lineJoin = 'miter';
+        ctx.lineCap = 'square';
         ctx.shadowColor = s.color;
         ctx.shadowBlur = 10;
         ctx.stroke();
@@ -3661,13 +3699,13 @@ function lightingUnifiedDisplayPage() {
         const convPwr = Number(sensors.conveyorPowerW);
 
         if (lightPwrEl) {
-          lightPwrEl.textContent = !Number.isNaN(lightPwr) ? lightPwr.toFixed(2) : '--';
+          lightPwrEl.textContent = formatWatts(lightPwr);
         }
         if (kpiLightEl) {
-          kpiLightEl.textContent = !Number.isNaN(lightPwr) ? lightPwr.toFixed(2) + ' W' : '-- W';
+          kpiLightEl.textContent = formatWatts(lightPwr) + ' W';
         }
         if (kpiConvEl) {
-          kpiConvEl.textContent = !Number.isNaN(convPwr) ? convPwr.toFixed(2) + ' W' : '-- W';
+          kpiConvEl.textContent = formatWatts(convPwr) + ' W';
         }
 
         const isOn = actuators.lighting === true || actuators.lighting === 'ON' || actuators.lighting === 'true';
@@ -6274,15 +6312,22 @@ function analyticsDisplayPage() {
       datasets.forEach(ds => {
         if (!ds.data.length) return;
         ctx.beginPath();
+        let prevY = 0;
         ds.data.forEach((v, idx) => {
           const n = Number(v) || 0;
           const x = padding.left + (idx / Math.max(1, ds.data.length - 1)) * cw;
           const y = padding.top + ch - ((n - min) / (max - min)) * ch;
-          if (idx === 0) ctx.moveTo(x, y);
-          else ctx.lineTo(x, y);
+          if (idx === 0) {
+            ctx.moveTo(x, y);
+          } else {
+            if (currentMetric === 'power') ctx.lineTo(x, prevY);
+            ctx.lineTo(x, y);
+          }
+          prevY = y;
         });
         ctx.strokeStyle = ds.color;
         ctx.lineWidth = 3.5;
+        ctx.lineJoin = currentMetric === 'power' ? 'miter' : 'round';
         ctx.shadowColor = ds.color;
         ctx.shadowBlur = 12;
         ctx.stroke();
