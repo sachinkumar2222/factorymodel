@@ -3363,9 +3363,9 @@ function lightingUnifiedDisplayPage() {
       text-shadow: 0 2px 6px rgba(0, 0, 0, 0.9);
     }
     .billing-icon-badge {
-      width: 64px;
-      height: 64px;
-      border-radius: 16px;
+      width: 48px;
+      height: 48px;
+      border-radius: 12px;
       background: rgba(15, 23, 42, 0.72);
       border: 1.5px solid rgba(34, 211, 238, 0.55);
       box-shadow: 0 0 18px rgba(16, 185, 129, 0.3);
@@ -3417,7 +3417,7 @@ function lightingUnifiedDisplayPage() {
       gap: 2px;
     }
     .billing-stat-label {
-      font-size: 20px;
+      font-size: 22px;
       font-weight: 800;
       text-transform: uppercase;
       letter-spacing: 0.02em;
@@ -3495,7 +3495,7 @@ function lightingUnifiedDisplayPage() {
         <div class="billing-box">
           <div class="billing-title">Energy Consumption</div>
           <div class="billing-icon-badge">
-            <svg width="44" height="44" viewBox="0 0 48 48" fill="none">
+            <svg width="32" height="32" viewBox="0 0 48 48" fill="none">
               <circle cx="24" cy="24" r="18" stroke="#10b981" stroke-width="4.5" stroke-dasharray="22 7" stroke-linecap="round"/>
               <path d="M26 11L17 26H24L22 37L31 22H24L26 11Z" fill="#facc15"/>
             </svg>
@@ -3569,6 +3569,7 @@ function lightingUnifiedDisplayPage() {
     let viewStart = 0;
     let viewEnd = -1;
     let autoFollow = true;
+    let isZoomed = false;
     let isDragging = false;
     let dragStartX = 0;
     let dragStartView = 0;
@@ -3613,6 +3614,7 @@ function lightingUnifiedDisplayPage() {
       viewStart = 0;
       viewEnd = -1;
       autoFollow = true;
+      isZoomed = false;
       tooltip.style.display = 'none';
       loadPowerGraph();
     }
@@ -3621,6 +3623,7 @@ function lightingUnifiedDisplayPage() {
       viewStart = 0;
       viewEnd = Math.max(0, cachedRows.length - 1);
       autoFollow = true;
+      isZoomed = false;
       hoverIdx = -1;
       tooltip.style.display = 'none';
       drawChart();
@@ -3648,6 +3651,7 @@ function lightingUnifiedDisplayPage() {
         viewEnd = ne;
         autoFollow = viewEnd >= total - 1;
       }
+      isZoomed = (viewEnd - viewStart + 1) < total;
       hoverIdx = -1;
       drawChart();
     }
@@ -3969,16 +3973,17 @@ function lightingUnifiedDisplayPage() {
         if (currentRange === '1h') {
           const lastDbTs = dbRows.length ? Number(dbRows[dbRows.length - 1].timestamp || 0) : 0;
           liveBuffer = liveBuffer.filter(p => Number(p.timestamp) > lastDbTs);
-          cachedRows = dbRows.concat(liveBuffer).slice(-360);
+          cachedRows = dbRows.concat(liveBuffer).slice(-4000);
         } else {
           cachedRows = dbRows;
         }
 
         if (cachedRows.length) {
-          if (prevSpan < 0 || prevSpan >= cachedRows.length - 1) {
+          if (!isZoomed || prevSpan < 4) {
             viewStart = 0;
             viewEnd = cachedRows.length - 1;
             autoFollow = true;
+            isZoomed = false;
           } else if (autoFollow) {
             viewEnd = cachedRows.length - 1;
             viewStart = Math.max(0, viewEnd - prevSpan);
@@ -4032,12 +4037,13 @@ function lightingUnifiedDisplayPage() {
           liveBuffer.push(pt);
           if (liveBuffer.length > 180) liveBuffer.shift();
           cachedRows.push(pt);
-          if (cachedRows.length > 360) cachedRows.shift();
+          if (cachedRows.length > 4000) cachedRows.shift();
 
-          if (prevSpan < 0 || prevSpan >= cachedRows.length - 2) {
+          if (!isZoomed || prevSpan < 4) {
             viewStart = 0;
             viewEnd = cachedRows.length - 1;
             autoFollow = true;
+            isZoomed = false;
           } else if (autoFollow) {
             viewEnd = cachedRows.length - 1;
             viewStart = Math.max(0, viewEnd - prevSpan);
@@ -4057,6 +4063,9 @@ function lightingUnifiedDisplayPage() {
     loadPowerGraph();
     setInterval(updateDisplay, 2000);
     setInterval(loadPowerGraph, 5000);
+    if (window.ResizeObserver) {
+      new ResizeObserver(() => { if (historyOpen) drawChart(); }).observe(canvas.parentElement);
+    }
     window.addEventListener('resize', drawChart);
   </script>
 </body>
