@@ -2419,7 +2419,7 @@ function iframeDisplayPage(arg1, arg2, arg3, arg4) {
       gap: 3px;
     }
     .sensor-label {
-      font-size: 20px;
+      font-size: 22px;
       font-weight: 800;
       letter-spacing: 0.04em;
       display: flex;
@@ -2778,7 +2778,7 @@ function coolingTowerDisplayPage(towerNum, customTheme) {
       gap: 3px;
     }
     .sensor-label {
-      font-size: 20px;
+      font-size: 22px;
       font-weight: 800;
       color: ${labelColor};
       letter-spacing: 0.04em;
@@ -3037,17 +3037,17 @@ function lightingUnifiedDisplayPage() {
       align-items: flex-start;
       justify-content: flex-start;
       padding: 6px;
-      font-size: 20px;
+      font-size: 22px;
     }
     ::-webkit-scrollbar { display: none; }
 
     .card-wrap {
       width: 100%;
-      max-width: 380px;
+      max-width: 405px;
       transition: max-width 0.3s ease;
     }
     .card-wrap.history-open {
-      max-width: 1080px;
+      max-width: 1120px;
     }
 
     .card {
@@ -3082,7 +3082,7 @@ function lightingUnifiedDisplayPage() {
 
     .controller-panel {
       width: 100%;
-      max-width: 350px;
+      max-width: 375px;
       flex-shrink: 0;
       display: flex;
       flex-direction: column;
@@ -3117,7 +3117,7 @@ function lightingUnifiedDisplayPage() {
       flex-wrap: nowrap;
     }
     .card-title {
-      font-size: 20px;
+      font-size: 22px;
       font-weight: 800;
       color: #fde047;
       text-transform: uppercase;
@@ -3129,7 +3129,7 @@ function lightingUnifiedDisplayPage() {
       background: rgba(0, 0, 0, 0.42);
       border: 1px solid rgba(253, 224, 71, 0.45);
       color: #fef08a;
-      font-size: 20px;
+      font-size: 22px;
       font-weight: 800;
       padding: 5px 12px;
       border-radius: 9px;
@@ -3167,7 +3167,7 @@ function lightingUnifiedDisplayPage() {
       gap: 4px;
     }
     .sensor-label {
-      font-size: 20px;
+      font-size: 22px;
       font-weight: 800;
       color: #fef08a;
       letter-spacing: 0.04em;
@@ -3195,7 +3195,7 @@ function lightingUnifiedDisplayPage() {
       gap: 6px;
     }
     .sensor-value {
-      font-size: 36px;
+      font-size: 38px;
       font-weight: 800;
       color: #ffffff;
       letter-spacing: -0.02em;
@@ -3203,7 +3203,7 @@ function lightingUnifiedDisplayPage() {
       text-shadow: 0 2px 8px rgba(0, 0, 0, 0.8), 0 0 10px rgba(234, 179, 8, 0.35);
     }
     .sensor-unit {
-      font-size: 22px;
+      font-size: 24px;
       font-weight: 800;
       color: #fde047;
     }
@@ -3216,7 +3216,7 @@ function lightingUnifiedDisplayPage() {
     }
     .state-btn {
       flex: 1;
-      font-size: 22px;
+      font-size: 24px;
       font-weight: 800;
       padding: 12px 18px;
       border-radius: 10px;
@@ -3260,7 +3260,7 @@ function lightingUnifiedDisplayPage() {
     }
     .range-group {
       display: grid;
-      grid-template-columns: repeat(5, 1fr);
+      grid-template-columns: repeat(4, 1fr);
       gap: 6px;
       width: 100%;
     }
@@ -3268,7 +3268,7 @@ function lightingUnifiedDisplayPage() {
       background: rgba(255, 255, 255, 0.08);
       border: 1px solid rgba(255, 255, 255, 0.18);
       color: #e2e8f0;
-      font-size: 20px;
+      font-size: 22px;
       font-weight: 800;
       padding: 6px 4px;
       border-radius: 8px;
@@ -3303,7 +3303,7 @@ function lightingUnifiedDisplayPage() {
     }
     @media (min-width: 520px) {
       .kpi-strip {
-        grid-template-columns: repeat(3, 1fr);
+        grid-template-columns: repeat(2, 1fr);
         gap: 8px;
       }
       .kpi-pill {
@@ -3313,7 +3313,7 @@ function lightingUnifiedDisplayPage() {
       }
     }
     .kpi-name {
-      font-size: 20px;
+      font-size: 22px;
       font-weight: 800;
       text-transform: uppercase;
       letter-spacing: 0.02em;
@@ -3330,7 +3330,7 @@ function lightingUnifiedDisplayPage() {
       flex-shrink: 0;
     }
     .kpi-val {
-      font-size: 21px;
+      font-size: 24px;
       font-weight: 800;
       color: #ffffff;
       font-variant-numeric: tabular-nums;
@@ -3361,7 +3361,7 @@ function lightingUnifiedDisplayPage() {
       border: 1px solid rgba(250, 204, 21, 0.7);
       border-radius: 10px;
       padding: 10px 14px;
-      font-size: 20px;
+      font-size: 22px;
       font-weight: 700;
       color: #f8fafc;
       box-shadow: 0 8px 22px rgba(0, 0, 0, 0.75);
@@ -3404,21 +3404,16 @@ function lightingUnifiedDisplayPage() {
           <button class="range-btn" onclick="setRange('1d', this)">1D</button>
           <button class="range-btn" onclick="setRange('1w', this)">1W</button>
           <button class="range-btn" onclick="setRange('1m', this)">1M</button>
-          <button class="range-btn" onclick="setRange('1y', this)">1Y</button>
         </div>
 
         <div class="kpi-strip">
           <div class="kpi-pill">
-            <span class="kpi-name"><span class="kpi-dot" style="background:#facc15;box-shadow:0 0 6px #facc15;"></span>Light</span>
-            <span class="kpi-val" id="kpi-light">-- W</span>
-          </div>
-          <div class="kpi-pill">
-            <span class="kpi-name"><span class="kpi-dot" style="background:#22d3ee;box-shadow:0 0 6px #22d3ee;"></span>Conveyor</span>
+            <span class="kpi-name"><span class="kpi-dot" style="background:#22d3ee;box-shadow:0 0 6px #22d3ee;"></span>Conveyor Power</span>
             <span class="kpi-val" id="kpi-conv">-- W</span>
           </div>
           <div class="kpi-pill">
-            <span class="kpi-name"><span class="kpi-dot" style="background:#fb7185;box-shadow:0 0 6px #fb7185;"></span>Peak</span>
-            <span class="kpi-val" id="kpi-peak">-- W</span>
+            <span class="kpi-name"><span class="kpi-dot" style="background:#fb7185;box-shadow:0 0 6px #fb7185;"></span>Total Power</span>
+            <span class="kpi-val" id="kpi-total">-- W</span>
           </div>
         </div>
 
@@ -3435,9 +3430,8 @@ function lightingUnifiedDisplayPage() {
     const lightDotEl = document.getElementById('light-dot');
     const btnOn = document.getElementById('btn-on');
     const btnOff = document.getElementById('btn-off');
-    const kpiLightEl = document.getElementById('kpi-light');
     const kpiConvEl = document.getElementById('kpi-conv');
-    const kpiPeakEl = document.getElementById('kpi-peak');
+    const kpiTotalEl = document.getElementById('kpi-total');
     const canvas = document.getElementById('powerCanvas');
     const tooltip = document.getElementById('chartTooltip');
 
@@ -3586,7 +3580,7 @@ function lightingUnifiedDisplayPage() {
       if (!slice.length) {
         chartMeta = null;
         ctx.fillStyle = '#cbd5e1';
-        ctx.font = 'bold 20px sans-serif';
+        ctx.font = 'bold 22px sans-serif';
         ctx.textAlign = 'center';
         ctx.fillText('Waiting for power telemetry...', width / 2, height / 2);
         return;
@@ -3602,14 +3596,14 @@ function lightingUnifiedDisplayPage() {
       let min = 0;
       let max = Math.max(1, ...allVals) * 1.15;
 
-      const pad = { left: 72, right: showSeconds ? 52 : 34, top: 18, bottom: 34 };
+      const pad = { left: 78, right: showSeconds ? 56 : 36, top: 20, bottom: 36 };
       const cw = width - pad.left - pad.right;
       const ch = height - pad.top - pad.bottom;
 
       chartMeta = { width, height, pad, cw, ch, min, max, slice, series };
 
-      // Horizontal dashed grid + Y axis labels with W unit (20px)
-      ctx.font = 'bold 20px monospace';
+      // Horizontal dashed grid + Y axis labels with W unit (22px)
+      ctx.font = 'bold 22px monospace';
       ctx.textAlign = 'right';
       for (let i = 0; i <= 3; i++) {
         const r = i / 3;
@@ -3629,14 +3623,15 @@ function lightingUnifiedDisplayPage() {
         ctx.fillText((val >= 10 ? val.toFixed(0) : val.toFixed(1)) + 'W', pad.left - 8, y + 7);
       }
 
-      // X axis time labels (20px) - keep endpoints inside canvas so HH:MM:SS never clips
+      // X axis time labels (22px) - keep endpoints inside canvas so HH:MM:SS never clips
       ctx.fillStyle = '#e2e8f0';
-      ctx.font = 'bold 20px monospace';
+      ctx.font = 'bold 22px monospace';
       const maxLabels = showSeconds ? (width < 460 ? 2 : 3) : (width < 400 ? 2 : 4);
       const labelCount = Math.min(maxLabels, slice.length);
       for (let i = 0; i < labelCount; i++) {
-        const idx = Math.floor(i * (slice.length - 1) / Math.max(1, labelCount - 1));
-        const x = pad.left + (idx / Math.max(1, slice.length - 1)) * cw;
+        const r = labelCount === 1 ? 0 : i / (labelCount - 1);
+        const idx = Math.round(r * (slice.length - 1));
+        const x = pad.left + r * cw;
         if (i === 0) ctx.textAlign = 'left';
         else if (i === labelCount - 1) ctx.textAlign = 'right';
         else ctx.textAlign = 'center';
@@ -3823,8 +3818,6 @@ function lightingUnifiedDisplayPage() {
             viewEnd = Math.min(cachedRows.length - 1, viewEnd);
             viewStart = Math.max(0, Math.min(viewStart, viewEnd));
           }
-          const peak = Math.max(...cachedRows.map(r => Number(r.totalPowerW || 0)));
-          if (kpiPeakEl) kpiPeakEl.textContent = formatWatts(peak) + ' W';
         }
         drawChart();
       } catch (err) {
@@ -3848,11 +3841,11 @@ function lightingUnifiedDisplayPage() {
         if (lightPwrEl) {
           lightPwrEl.textContent = formatWatts(lightPwr);
         }
-        if (kpiLightEl) {
-          kpiLightEl.textContent = formatWatts(lightPwr) + ' W';
-        }
         if (kpiConvEl) {
           kpiConvEl.textContent = formatWatts(convPwr) + ' W';
+        }
+        if (kpiTotalEl) {
+          kpiTotalEl.textContent = formatWatts(totalPwr) + ' W';
         }
 
         // Stream live readings directly onto the 1H graph every 2s
@@ -3880,8 +3873,6 @@ function lightingUnifiedDisplayPage() {
             viewEnd = cachedRows.length - 1;
             viewStart = Math.max(0, viewEnd - prevSpan);
           }
-          const peak = Math.max(...cachedRows.map(r => Number(r.totalPowerW || 0)));
-          if (kpiPeakEl) kpiPeakEl.textContent = formatWatts(peak) + ' W';
           if (historyOpen) drawChart();
         }
 
