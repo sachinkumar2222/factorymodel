@@ -2740,7 +2740,8 @@ function coolingTowerDisplayPage(towerNum, customTheme) {
     }
 
     .card {
-      width: 340px;
+      width: max-content;
+      min-width: 340px;
       border-radius: 18px;
       padding: 14px 16px;
       color: #ffffff;
@@ -2765,7 +2766,7 @@ function coolingTowerDisplayPage(towerNum, customTheme) {
 
     .sensor-grid {
       display: grid;
-      grid-template-columns: 1fr;
+      grid-template-columns: auto auto;
       gap: 8px;
     }
     .sensor-box {
@@ -4006,7 +4007,7 @@ function productionCountsDisplayPage() {
 
     .sensor-grid {
       display: grid;
-      grid-template-columns: 1fr;
+      grid-template-columns: auto auto;
       gap: 8px;
     }
     .sensor-box {
@@ -5428,7 +5429,7 @@ function conveyorUnifiedDisplayPage() {
 
     .sensor-grid {
       display: grid;
-      grid-template-columns: 1fr;
+      grid-template-columns: auto auto;
       gap: 8px;
     }
     .sensor-box {
