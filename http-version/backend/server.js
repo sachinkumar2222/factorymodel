@@ -1239,6 +1239,98 @@ function historyStartSeconds(range) {
   }
 }
 
+function computeEnergySummary(range) {
+  const now = Math.floor(Date.now() / 1000);
+  const USD_PER_KWH = 0.15;
+
+  const integrateTelemetry = (startSec) => {
+    const pts = db.prepare(`
+      SELECT timestamp, total_power_w AS w
+      FROM telemetry_history
+      WHERE timestamp >= ?
+      ORDER BY timestamp ASC
+    `).all(startSec);
+    let wh = 0;
+    let activeSec = 0;
+    for (let i = 1; i < pts.length; i++) {
+      const dt = Math.max(0, Math.min(60, Number(pts[i].timestamp) - Number(pts[i - 1].timestamp)));
+      const wPrev = Math.max(0, Number(pts[i - 1].w || 0));
+      const wCurr = Math.max(0, Number(pts[i].w || 0));
+      wh += ((wPrev + wCurr) / 2) * (dt / 3600);
+      if (wPrev > 0.5 || wCurr > 0.5) activeSec += dt;
+    }
+    return { wh, activeSec };
+  };
+
+  const sumHourly = (startSec) => {
+    refreshHourlyHistory();
+    const rows = db.prepare(`
+      SELECT hour_bucket, total_power_avg_w AS w
+      FROM hourly_history
+      WHERE hour_bucket >= ?
+      ORDER BY hour_bucket ASC
+    `).all(startSec);
+    let wh = 0;
+    let activeSec = 0;
+    for (const r of rows) {
+      const w = Math.max(0, Number(r.w || 0));
+      wh += w; // 1 hour bucket * W = Wh
+      if (w > 0.5) activeSec += 3600;
+    }
+    // Also include daily_history for days strictly before the oldest hourly_history row
+    const minHourRow = db.prepare(`SELECT MIN(hour_bucket) AS minH FROM hourly_history`).get();
+    const minHour = minHourRow?.minH ? Number(minHourRow.minH) : now;
+    if (startSec < minHour) {
+      refreshDailyHistory();
+      const dRows = db.prepare(`
+        SELECT day_date, total_power_avg_w AS w
+        FROM daily_history
+        WHERE CAST(strftime('%s', day_date || ' 00:00:00') AS INTEGER) >= ?
+          AND CAST(strftime('%s', day_date || ' 00:00:00') AS INTEGER) < ?
+      `).all(startSec, minHour);
+      for (const d of dRows) {
+        const w = Math.max(0, Number(d.w || 0));
+        wh += w * 24;
+        if (w > 0.5) activeSec += 24 * 3600;
+      }
+    }
+    return { wh, activeSec };
+  };
+
+  let res;
+  if (range === "1h") {
+    res = integrateTelemetry(now - 3600);
+  } else if (range === "1d") {
+    const h1 = integrateTelemetry(now - 3600);
+    const d1 = integrateTelemetry(now - 86400);
+    const hSum = sumHourly(now - 86400);
+    res = {
+      wh: Math.max(h1.wh, d1.wh, hSum.wh),
+      activeSec: Math.max(h1.activeSec, d1.activeSec)
+    };
+  } else if (range === "1w") {
+    const d1 = computeEnergySummary("1d");
+    const w1 = sumHourly(now - 7 * 86400);
+    res = {
+      wh: Math.max(d1.energyWh, w1.wh),
+      activeSec: Math.max(d1.runTimeSec, w1.activeSec)
+    };
+  } else {
+    const w1 = computeEnergySummary("1w");
+    const m1 = sumHourly(now - 30 * 86400);
+    res = {
+      wh: Math.max(w1.energyWh, m1.wh),
+      activeSec: Math.max(w1.runTimeSec, m1.activeSec)
+    };
+  }
+
+  return {
+    energyWh: res.wh,
+    runTimeSec: res.activeSec,
+    usdBill: (res.wh / 1000) * USD_PER_KWH
+  };
+}
+
 app.get("/api/history/power", (req, res) => {
   try {
     const range = normalizeHistoryRange(req.query.range);
@@ -1323,10 +1415,13 @@ app.get("/api/history/power", (req, res) => {
       `).all(range === "1m" ? "-30 days" : "-365 days");
     }
 
+    const summary = computeEnergySummary(range);
+
     res.json({
       success: true,
       type: "power-history",
       range,
+      summary,
       data: rows
     });
   } catch (error) {
@@ -3564,6 +3659,7 @@ function lightingUnifiedDisplayPage() {
     let currentRange = '1h';
     let cachedRows = [];
     let liveBuffer = [];
+    let serverSummary = null;
     let chartMeta = null;
     let hoverIdx = -1;
     let viewStart = 0;
@@ -3662,27 +3758,20 @@ function lightingUnifiedDisplayPage() {
         const rangeLabels = { '1h': 'Last 1 Hour', '1d': 'Last 24 Hours', '1w': 'Last 7 Days', '1m': 'Last 30 Days' };
         kpiBillLabelEl.textContent = rangeLabels[currentRange] || currentRange.toUpperCase();
       }
-      if (!cachedRows.length) {
-        kpiBillEl.textContent = '$0.0000';
-        if (kpiEnergyEl) kpiEnergyEl.textContent = '0.00 Wh';
-        if (kpiRuntimeEl) kpiRuntimeEl.textContent = '0.0m';
-        return;
-      }
-      const maxGapSec = currentRange === '1h' ? 300 : (currentRange === '1d' ? 600 : (currentRange === '1w' ? 3600 : 7200));
-      let totalWh = 0;
-      let activeSec = 0;
-      for (let i = 1; i < cachedRows.length; i++) {
-        const prev = cachedRows[i - 1];
-        const curr = cachedRows[i];
-        const dtSec = Math.max(0, Math.min(maxGapSec, Number(curr.timestamp || 0) - Number(prev.timestamp || 0)));
-        const wPrev = Math.max(0, Number(prev.totalPowerW || 0));
-        const wCurr = Math.max(0, Number(curr.totalPowerW || 0));
-        const avgW = (wPrev + wCurr) / 2;
-        totalWh += avgW * (dtSec / 3600);
-        if (wPrev > 0.5 || wCurr > 0.5) {
-          activeSec += dtSec;
+      let totalWh = serverSummary ? Number(serverSummary.energyWh || 0) : 0;
+      let activeSec = serverSummary ? Number(serverSummary.runTimeSec || 0) : 0;
+
+      // Add live buffer delta in 1H mode
+      if (currentRange === '1h' && liveBuffer.length > 1) {
+        for (let i = 1; i < liveBuffer.length; i++) {
+          const dtSec = Math.max(0, Math.min(60, Number(liveBuffer[i].timestamp || 0) - Number(liveBuffer[i - 1].timestamp || 0)));
+          const wPrev = Math.max(0, Number(liveBuffer[i - 1].totalPowerW || 0));
+          const wCurr = Math.max(0, Number(liveBuffer[i].totalPowerW || 0));
+          totalWh += ((wPrev + wCurr) / 2) * (dtSec / 3600);
+          if (wPrev > 0.5 || wCurr > 0.5) activeSec += dtSec;
         }
       }
+
       const usd = (totalWh / 1000) * USD_PER_KWH;
       kpiBillEl.textContent = '$' + (usd >= 0.01 ? usd.toFixed(2) : usd.toFixed(4));
       if (kpiEnergyEl) {
@@ -3968,6 +4057,7 @@ function lightingUnifiedDisplayPage() {
         const res = await fetch('/api/history/power?range=' + currentRange, { cache: 'no-store' });
         const json = await res.json();
         const dbRows = (json.success && Array.isArray(json.data)) ? json.data : [];
+        if (json.success && json.summary) serverSummary = json.summary;
         const prevSpan = (viewEnd >= viewStart && cachedRows.length) ? (viewEnd - viewStart) : -1;
 
         if (currentRange === '1h') {
