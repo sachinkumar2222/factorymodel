@@ -3054,7 +3054,7 @@ function lightingUnifiedDisplayPage() {
     .card {
       width: 100%;
       border-radius: 20px;
-      padding: 16px 18px;
+      padding: 20px 18px;
       color: #ffffff;
       backdrop-filter: blur(20px) saturate(190%);
       -webkit-backdrop-filter: blur(20px) saturate(190%);
@@ -3089,7 +3089,7 @@ function lightingUnifiedDisplayPage() {
       flex-direction: column;
       justify-content: flex-start;
       align-self: flex-start;
-      gap: 12px;
+      gap: 16px;
     }
 
     @media (max-width: 720px) {
@@ -3155,7 +3155,7 @@ function lightingUnifiedDisplayPage() {
       background: rgba(0, 0, 0, 0.38);
       border: 1px solid rgba(255, 255, 255, 0.12);
       border-radius: 14px;
-      padding: 14px 16px;
+      padding: 20px 16px;
       display: flex;
       align-items: center;
       justify-content: space-between;
@@ -3187,8 +3187,8 @@ function lightingUnifiedDisplayPage() {
       transition: all 0.2s ease;
     }
     .status-dot.on {
-      background: #10b981;
-      box-shadow: 0 0 12px #10b981;
+      background: #facc15;
+      box-shadow: 0 0 12px #facc15;
     }
     .sensor-value-row {
       display: flex;
@@ -3219,7 +3219,7 @@ function lightingUnifiedDisplayPage() {
       flex: 1;
       font-size: 24px;
       font-weight: 800;
-      padding: 12px 18px;
+      padding: 11px 18px;
       border-radius: 10px;
       border: 1px solid rgba(255, 255, 255, 0.25);
       color: rgba(255, 255, 255, 0.88);
@@ -3338,19 +3338,114 @@ function lightingUnifiedDisplayPage() {
       white-space: nowrap;
     }
 
+    .billing-box {
+      background: linear-gradient(180deg, rgba(10, 18, 32, 0.52) 0%, rgba(8, 14, 26, 0.44) 100%);
+      border: 1px solid rgba(52, 211, 153, 0.45);
+      border-radius: 16px;
+      padding: 14px 16px;
+      display: none;
+      flex-direction: column;
+      align-items: center;
+      gap: 10px;
+      text-align: center;
+    }
+    .card-wrap.history-open .billing-box {
+      display: flex;
+    }
+    .billing-title {
+      font-size: 21px;
+      font-weight: 800;
+      color: #facc15;
+      text-transform: uppercase;
+      letter-spacing: 0.03em;
+      line-height: 1.15;
+      white-space: nowrap;
+      text-shadow: 0 2px 6px rgba(0, 0, 0, 0.9);
+    }
+    .billing-icon-badge {
+      width: 64px;
+      height: 64px;
+      border-radius: 16px;
+      background: rgba(15, 23, 42, 0.72);
+      border: 1.5px solid rgba(34, 211, 238, 0.55);
+      box-shadow: 0 0 18px rgba(16, 185, 129, 0.3);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+    .billing-value-row {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 10px;
+      flex-wrap: nowrap;
+    }
+    .billing-main-val {
+      font-size: 28px;
+      font-weight: 800;
+      color: #ffffff;
+      font-variant-numeric: tabular-nums;
+      line-height: 1.05;
+      white-space: nowrap;
+      text-shadow: 0 2px 8px rgba(0, 0, 0, 0.85);
+    }
+    .billing-range-pill {
+      background: rgba(34, 211, 238, 0.16);
+      border: 1px solid rgba(34, 211, 238, 0.55);
+      color: #38bdf8;
+      font-size: 18px;
+      font-weight: 800;
+      padding: 4px 12px;
+      border-radius: 999px;
+      text-transform: uppercase;
+      letter-spacing: 0.03em;
+      white-space: nowrap;
+    }
+    .billing-footer {
+      width: 100%;
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+      border-top: 1px solid rgba(255, 255, 255, 0.12);
+      padding-top: 10px;
+      margin-top: 2px;
+    }
+    .billing-stat {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 2px;
+    }
+    .billing-stat-label {
+      font-size: 20px;
+      font-weight: 800;
+      text-transform: uppercase;
+      letter-spacing: 0.02em;
+    }
+    .billing-stat-val {
+      font-size: 24px;
+      font-weight: 800;
+      color: #ffffff;
+      font-variant-numeric: tabular-nums;
+    }
+
     /* Chart Container */
     .chart-box {
       position: relative;
       width: 100%;
-      height: 215px;
+      flex: 1;
+      min-height: 220px;
       background: linear-gradient(180deg, rgba(6, 11, 22, 0.64) 0%, rgba(10, 17, 32, 0.50) 100%);
       border-radius: 14px;
       border: 1px solid rgba(255, 255, 255, 0.12);
       padding: 6px;
+      overflow: hidden;
     }
     canvas {
-      width: 100%;
-      height: 100%;
+      position: absolute;
+      inset: 6px;
+      width: calc(100% - 12px);
+      height: calc(100% - 12px);
       display: block;
       cursor: crosshair;
     }
@@ -3396,6 +3491,30 @@ function lightingUnifiedDisplayPage() {
           <button class="state-btn" id="btn-on" onclick="setLighting(true)">ON</button>
           <button class="state-btn" id="btn-off" onclick="setLighting(false)">OFF</button>
         </div>
+
+        <div class="billing-box">
+          <div class="billing-title">Energy Consumption</div>
+          <div class="billing-icon-badge">
+            <svg width="44" height="44" viewBox="0 0 48 48" fill="none">
+              <circle cx="24" cy="24" r="18" stroke="#10b981" stroke-width="4.5" stroke-dasharray="22 7" stroke-linecap="round"/>
+              <path d="M26 11L17 26H24L22 37L31 22H24L26 11Z" fill="#facc15"/>
+            </svg>
+          </div>
+          <div class="billing-value-row">
+            <div class="billing-main-val" id="kpi-energy">0.00 Wh</div>
+            <div class="billing-range-pill" id="kpi-bill-label">Last 1 Hour</div>
+          </div>
+          <div class="billing-footer">
+            <div class="billing-stat">
+              <span class="billing-stat-label" style="color:#6ee7b7;">Est. Bill</span>
+              <span class="billing-stat-val" id="kpi-bill" style="color:#6ee7b7;">$0.0000</span>
+            </div>
+            <div class="billing-stat">
+              <span class="billing-stat-label" style="color:#fb923c;">Run Time</span>
+              <span class="billing-stat-val" id="kpi-runtime">0.0m</span>
+            </div>
+          </div>
+        </div>
       </div>
 
       <!-- RIGHT EXPANDABLE PANEL: POWER ANALYSIS / HISTORY -->
@@ -3433,6 +3552,11 @@ function lightingUnifiedDisplayPage() {
     const btnOff = document.getElementById('btn-off');
     const kpiConvEl = document.getElementById('kpi-conv');
     const kpiTotalEl = document.getElementById('kpi-total');
+    const kpiBillEl = document.getElementById('kpi-bill');
+    const kpiBillLabelEl = document.getElementById('kpi-bill-label');
+    const kpiEnergyEl = document.getElementById('kpi-energy');
+    const kpiRuntimeEl = document.getElementById('kpi-runtime');
+    const USD_PER_KWH = 0.15;
     const canvas = document.getElementById('powerCanvas');
     const tooltip = document.getElementById('chartTooltip');
 
@@ -3526,6 +3650,49 @@ function lightingUnifiedDisplayPage() {
       }
       hoverIdx = -1;
       drawChart();
+    }
+
+    function updateBillingKPI() {
+      if (!kpiBillEl) return;
+      if (kpiBillLabelEl) {
+        const rangeLabels = { '1h': 'Last 1 Hour', '1d': 'Last 24 Hours', '1w': 'Last 7 Days', '1m': 'Last 30 Days' };
+        kpiBillLabelEl.textContent = rangeLabels[currentRange] || currentRange.toUpperCase();
+      }
+      if (!cachedRows.length) {
+        kpiBillEl.textContent = '$0.0000';
+        if (kpiEnergyEl) kpiEnergyEl.textContent = '0.00 Wh';
+        if (kpiRuntimeEl) kpiRuntimeEl.textContent = '0.0m';
+        return;
+      }
+      const maxGapSec = currentRange === '1h' ? 300 : (currentRange === '1d' ? 600 : (currentRange === '1w' ? 3600 : 7200));
+      let totalWh = 0;
+      let activeSec = 0;
+      for (let i = 1; i < cachedRows.length; i++) {
+        const prev = cachedRows[i - 1];
+        const curr = cachedRows[i];
+        const dtSec = Math.max(0, Math.min(maxGapSec, Number(curr.timestamp || 0) - Number(prev.timestamp || 0)));
+        const wPrev = Math.max(0, Number(prev.totalPowerW || 0));
+        const wCurr = Math.max(0, Number(curr.totalPowerW || 0));
+        const avgW = (wPrev + wCurr) / 2;
+        totalWh += avgW * (dtSec / 3600);
+        if (wPrev > 0.5 || wCurr > 0.5) {
+          activeSec += dtSec;
+        }
+      }
+      const usd = (totalWh / 1000) * USD_PER_KWH;
+      kpiBillEl.textContent = '$' + (usd >= 0.01 ? usd.toFixed(2) : usd.toFixed(4));
+      if (kpiEnergyEl) {
+        kpiEnergyEl.textContent = totalWh >= 1000 ? (totalWh / 1000).toFixed(3) + ' kWh' : totalWh.toFixed(2) + ' Wh';
+      }
+      if (kpiRuntimeEl) {
+        if (activeSec < 60) {
+          kpiRuntimeEl.textContent = Math.round(activeSec) + 's';
+        } else if (activeSec < 3600) {
+          kpiRuntimeEl.textContent = (activeSec / 60).toFixed(1) + 'm';
+        } else {
+          kpiRuntimeEl.textContent = (activeSec / 3600).toFixed(1) + 'h';
+        }
+      }
     }
 
     function formatWatts(v) {
@@ -3820,6 +3987,7 @@ function lightingUnifiedDisplayPage() {
             viewStart = Math.max(0, Math.min(viewStart, viewEnd));
           }
         }
+        updateBillingKPI();
         drawChart();
       } catch (err) {
         console.error('Power graph error:', err);
@@ -3874,6 +4042,7 @@ function lightingUnifiedDisplayPage() {
             viewEnd = cachedRows.length - 1;
             viewStart = Math.max(0, viewEnd - prevSpan);
           }
+          updateBillingKPI();
           if (historyOpen) drawChart();
         }
 
