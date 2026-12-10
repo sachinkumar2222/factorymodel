@@ -3185,17 +3185,13 @@ function lightingUnifiedDisplayPage() {
 
     .card-wrap {
       width: 100%;
-      max-width: 405px;
-      transition: max-width 0.3s ease;
-    }
-    .card-wrap.history-open {
-      max-width: 1120px;
+      max-width: 360px;
     }
 
     .card {
       width: 100%;
       border-radius: 20px;
-      padding: 20px 18px;
+      padding: 18px;
       color: #ffffff;
       backdrop-filter: blur(20px) saturate(190%);
       -webkit-backdrop-filter: blur(20px) saturate(190%);
@@ -3203,49 +3199,16 @@ function lightingUnifiedDisplayPage() {
       border: 1.5px solid rgba(253, 224, 71, 0.65);
       box-shadow: 0 12px 34px -5px rgba(0, 0, 0, 0.6), 0 0 22px rgba(234, 179, 8, 0.22);
       display: flex;
-      flex-direction: row;
-      align-items: stretch;
-      gap: 16px;
-      user-select: none;
-    }
-
-    .history-panel {
-      display: none;
-      flex: 1;
-      min-width: 0;
       flex-direction: column;
-      gap: 12px;
-      border-left: 1px solid rgba(253, 224, 71, 0.25);
-      padding-left: 16px;
-    }
-    .card-wrap.history-open .history-panel {
-      display: flex;
+      gap: 14px;
+      user-select: none;
     }
 
     .controller-panel {
       width: 100%;
-      max-width: 375px;
-      flex-shrink: 0;
       display: flex;
       flex-direction: column;
-      justify-content: flex-start;
-      align-self: flex-start;
-      gap: 16px;
-    }
-
-    @media (max-width: 720px) {
-      .card {
-        flex-direction: column;
-      }
-      .history-panel {
-        border-left: none;
-        padding-left: 0;
-        border-top: 1px solid rgba(253, 224, 71, 0.25);
-        padding-top: 12px;
-      }
-      .controller-panel {
-        max-width: 100%;
-      }
+      gap: 14px;
     }
 
     /* Controller Header */
@@ -3611,11 +3574,9 @@ function lightingUnifiedDisplayPage() {
 <body>
   <div class="card-wrap" id="cardWrap">
     <div class="card" id="card">
-      <!-- LEFT FIXED PANEL: LIGHTING CONTROLLER -->
       <div class="controller-panel" id="pane-control">
         <div class="tab-header">
           <span class="card-title">💡 Factory Lighting</span>
-          <button class="history-toggle-btn" id="tabBtnHistory" onclick="toggleHistory()">History</button>
         </div>
 
         <div class="control-metric-box">
@@ -3632,56 +3593,6 @@ function lightingUnifiedDisplayPage() {
           <button class="state-btn" id="btn-on" onclick="setLighting(true)">ON</button>
           <button class="state-btn" id="btn-off" onclick="setLighting(false)">OFF</button>
         </div>
-
-        <div class="billing-box">
-          <div class="billing-title">Energy Consumption</div>
-          <div class="billing-icon-badge">
-            <svg width="32" height="32" viewBox="0 0 48 48" fill="none">
-              <circle cx="24" cy="24" r="18" stroke="#10b981" stroke-width="4.5" stroke-dasharray="22 7" stroke-linecap="round"/>
-              <path d="M26 11L17 26H24L22 37L31 22H24L26 11Z" fill="#facc15"/>
-            </svg>
-          </div>
-          <div class="billing-value-row">
-            <div class="billing-main-val" id="kpi-energy">0.00 Wh</div>
-            <div class="billing-range-pill" id="kpi-bill-label">Last 1 Hour</div>
-          </div>
-          <div class="billing-footer">
-            <div class="billing-stat">
-              <span class="billing-stat-label" style="color:#6ee7b7;">Est. Bill</span>
-              <span class="billing-stat-val" id="kpi-bill" style="color:#6ee7b7;">$0.0000</span>
-            </div>
-            <div class="billing-stat">
-              <span class="billing-stat-label" style="color:#fb923c;">Run Time</span>
-              <span class="billing-stat-val" id="kpi-runtime">0.0m</span>
-            </div>
-          </div>
-        </div>
-      </div>
-
-      <!-- RIGHT EXPANDABLE PANEL: POWER ANALYSIS / HISTORY -->
-      <div class="history-panel" id="pane-history">
-        <div class="range-group">
-          <button class="range-btn active" onclick="setRange('1h', this)">1H</button>
-          <button class="range-btn" onclick="setRange('1d', this)">1D</button>
-          <button class="range-btn" onclick="setRange('1w', this)">1W</button>
-          <button class="range-btn" onclick="setRange('1m', this)">1M</button>
-        </div>
-
-        <div class="kpi-strip">
-          <div class="kpi-pill">
-            <span class="kpi-name"><span class="kpi-dot" style="background:#22d3ee;box-shadow:0 0 6px #22d3ee;"></span>Conveyor Power</span>
-            <span class="kpi-val" id="kpi-conv">-- W</span>
-          </div>
-          <div class="kpi-pill">
-            <span class="kpi-name"><span class="kpi-dot" style="background:#fb7185;box-shadow:0 0 6px #fb7185;"></span>Total Power</span>
-            <span class="kpi-val" id="kpi-total">-- W</span>
-          </div>
-        </div>
-
-        <div class="chart-box">
-          <canvas id="powerCanvas"></canvas>
-          <div class="chart-tooltip" id="chartTooltip"></div>
-        </div>
       </div>
     </div>
   </div>
@@ -3691,40 +3602,12 @@ function lightingUnifiedDisplayPage() {
     const lightDotEl = document.getElementById('light-dot');
     const btnOn = document.getElementById('btn-on');
     const btnOff = document.getElementById('btn-off');
-    const kpiConvEl = document.getElementById('kpi-conv');
-    const kpiTotalEl = document.getElementById('kpi-total');
-    const kpiBillEl = document.getElementById('kpi-bill');
-    const kpiBillLabelEl = document.getElementById('kpi-bill-label');
-    const kpiEnergyEl = document.getElementById('kpi-energy');
-    const kpiRuntimeEl = document.getElementById('kpi-runtime');
-    const USD_PER_KWH = 0.15;
-    const canvas = document.getElementById('powerCanvas');
-    const tooltip = document.getElementById('chartTooltip');
 
-    let historyOpen = false;
-    let currentRange = '1h';
-    let cachedRows = [];
-    let liveBuffer = [];
-    let serverSummary = null;
-    let chartMeta = null;
-    let hoverIdx = -1;
-    let viewStart = 0;
-    let viewEnd = -1;
-    let autoFollow = true;
-    let isZoomed = false;
-    let isDragging = false;
-    let dragStartX = 0;
-    let dragStartView = 0;
-
-    function toggleHistory() {
-      historyOpen = !historyOpen;
-      document.getElementById('cardWrap').classList.toggle('history-open', historyOpen);
-      document.getElementById('tabBtnHistory').classList.toggle('active', historyOpen);
-      if (historyOpen) {
-        loadPowerGraph();
-        requestAnimationFrame(drawChart);
-        setTimeout(drawChart, 320);
-      }
+    function formatWatts(v) {
+      if (v === null || v === undefined || v === '') return '--';
+      const n = Number(v);
+      if (Number.isNaN(n)) return '--';
+      return (Math.abs(n) < 0.005 ? 0 : n).toFixed(2);
     }
 
     function updateLightingButtons(isOn) {
@@ -3742,11 +3625,460 @@ function lightingUnifiedDisplayPage() {
       updateLightingButtons(enable);
       try {
         await fetch(endpoint, { method: 'POST' });
-        setTimeout(() => { updateDisplay(); loadPowerGraph(); }, 350);
+        setTimeout(updateDisplay, 350);
       } catch (err) {
         console.error('Failed to trigger lighting command:', err);
       }
     }
+
+    async function updateDisplay() {
+      try {
+        const response = await fetch('/api/state', { cache: 'no-store' });
+        const data = await response.json();
+        if (!data.success || !data.state) return;
+        const state = data.state;
+        const sensors = state.sensors || {};
+        const actuators = state.actuators || {};
+
+        if (lightPwrEl) {
+          lightPwrEl.textContent = formatWatts(sensors.lightingPowerW);
+        }
+        const isOn = actuators.lighting === true || actuators.lighting === 'ON' || actuators.lighting === 'true';
+        updateLightingButtons(isOn);
+      } catch (err) {
+        console.error('Update error:', err);
+      }
+    }
+
+    updateDisplay();
+    setInterval(updateDisplay, 2000);
+  </script>
+</body>
+</html>`;
+}
+
+function energyAnalysisDisplayPage() {
+  return `<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate" />
+  <meta http-equiv="Pragma" content="no-cache" />
+  <meta http-equiv="Expires" content="0" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Energy Consumption & Power Analysis</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    html, body {
+      background: transparent !important;
+      overflow-x: hidden;
+      overflow-y: auto;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      user-select: none;
+      width: 100%;
+      height: 100%;
+      display: flex;
+      align-items: flex-start;
+      justify-content: flex-start;
+      padding: 6px;
+      font-size: 22px;
+    }
+    ::-webkit-scrollbar { display: none; }
+
+    .card-wrap {
+      width: 100%;
+      max-width: 1080px;
+    }
+
+    .card {
+      width: 100%;
+      border-radius: 20px;
+      padding: 18px;
+      color: #ffffff;
+      backdrop-filter: blur(20px) saturate(190%);
+      -webkit-backdrop-filter: blur(20px) saturate(190%);
+      background: linear-gradient(145deg, rgba(12, 18, 34, 0.56) 0%, rgba(8, 13, 24, 0.48) 100%);
+      border: 1.5px solid rgba(52, 211, 153, 0.65);
+      box-shadow: 0 12px 34px -5px rgba(0, 0, 0, 0.6), 0 0 22px rgba(16, 185, 129, 0.22);
+      display: flex;
+      flex-direction: row;
+      align-items: stretch;
+      gap: 16px;
+      user-select: none;
+    }
+
+    .energy-left {
+      width: 100%;
+      max-width: 350px;
+      flex-shrink: 0;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+    }
+
+    .history-panel {
+      display: flex;
+      flex: 1;
+      min-width: 0;
+      flex-direction: column;
+      gap: 12px;
+      border-left: 1px solid rgba(52, 211, 153, 0.25);
+      padding-left: 16px;
+    }
+
+    @media (max-width: 720px) {
+      .card { flex-direction: column; }
+      .energy-left { max-width: 100%; }
+      .history-panel {
+        border-left: none;
+        padding-left: 0;
+        border-top: 1px solid rgba(52, 211, 153, 0.25);
+        padding-top: 12px;
+      }
+    }
+
+    .billing-box {
+      background: linear-gradient(180deg, rgba(10, 18, 32, 0.56) 0%, rgba(8, 14, 26, 0.48) 100%);
+      border: 1px solid rgba(52, 211, 153, 0.45);
+      border-radius: 16px;
+      padding: 18px 16px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      text-align: center;
+      height: 100%;
+    }
+    .billing-header {
+      width: 100%;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 8px;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+      padding-bottom: 12px;
+    }
+    .billing-title {
+      font-size: 22px;
+      font-weight: 800;
+      color: #facc15;
+      text-transform: uppercase;
+      letter-spacing: 0.03em;
+      white-space: nowrap;
+      text-shadow: 0 2px 6px rgba(0, 0, 0, 0.9);
+    }
+    .billing-hero {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 10px;
+    }
+    .billing-icon-badge {
+      width: 60px;
+      height: 60px;
+      border-radius: 16px;
+      background: rgba(15, 23, 42, 0.78);
+      border: 1.5px solid rgba(34, 211, 238, 0.6);
+      box-shadow: 0 0 22px rgba(16, 185, 129, 0.35);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+    .billing-main-val {
+      font-size: 36px;
+      font-weight: 800;
+      color: #ffffff;
+      font-variant-numeric: tabular-nums;
+      line-height: 1.05;
+      white-space: nowrap;
+      text-shadow: 0 2px 10px rgba(0, 0, 0, 0.85);
+    }
+    .billing-sub-kwh {
+      font-size: 20px;
+      font-weight: 700;
+      color: #94a3b8;
+      font-variant-numeric: tabular-nums;
+    }
+    .billing-meta-row {
+      width: 100%;
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+    }
+    .billing-meta-card {
+      background: rgba(0, 0, 0, 0.32);
+      border: 1px solid rgba(255, 255, 255, 0.09);
+      border-radius: 10px;
+      padding: 8px 10px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 2px;
+    }
+    .billing-meta-lbl {
+      font-size: 18px;
+      font-weight: 800;
+      color: #94a3b8;
+      text-transform: uppercase;
+    }
+    .billing-meta-val {
+      font-size: 22px;
+      font-weight: 800;
+      color: #e2e8f0;
+      font-variant-numeric: tabular-nums;
+    }
+    .billing-range-pill {
+      background: rgba(34, 211, 238, 0.16);
+      border: 1px solid rgba(34, 211, 238, 0.55);
+      color: #38bdf8;
+      font-size: 20px;
+      font-weight: 800;
+      padding: 4px 12px;
+      border-radius: 999px;
+      text-transform: uppercase;
+      letter-spacing: 0.03em;
+      white-space: nowrap;
+    }
+    .billing-footer {
+      width: 100%;
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+      border-top: 1px solid rgba(255, 255, 255, 0.12);
+      padding-top: 12px;
+    }
+    .billing-stat {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 2px;
+    }
+    .billing-stat-label {
+      font-size: 24px;
+      font-weight: 800;
+      text-transform: uppercase;
+      letter-spacing: 0.02em;
+    }
+    .billing-stat-val {
+      font-size: 26px;
+      font-weight: 800;
+      color: #ffffff;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .range-group {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 6px;
+      width: 100%;
+    }
+    .range-btn {
+      background: rgba(255, 255, 255, 0.08);
+      border: 1px solid rgba(255, 255, 255, 0.18);
+      color: #e2e8f0;
+      font-size: 22px;
+      font-weight: 800;
+      padding: 6px 4px;
+      border-radius: 8px;
+      cursor: pointer;
+      text-align: center;
+      transition: all 0.18s ease;
+    }
+    .range-btn:hover { background: rgba(250, 204, 21, 0.22); }
+    .range-btn.active {
+      background: #eab308;
+      color: #0b1120;
+      border-color: #fef08a;
+      box-shadow: 0 0 10px rgba(234, 179, 8, 0.55);
+    }
+
+    .kpi-strip {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 6px;
+    }
+    @media (min-width: 520px) {
+      .kpi-strip {
+        grid-template-columns: repeat(3, 1fr);
+        gap: 8px;
+      }
+    }
+    .kpi-pill {
+      background: rgba(0, 0, 0, 0.36);
+      border: 1px solid rgba(255, 255, 255, 0.1);
+      border-radius: 10px;
+      padding: 6px 12px;
+      display: flex;
+      flex-direction: column;
+      align-items: flex-start;
+      gap: 2px;
+    }
+    .kpi-name {
+      font-size: 20px;
+      font-weight: 800;
+      text-transform: uppercase;
+      letter-spacing: 0.02em;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      color: #cbd5e1;
+      white-space: nowrap;
+    }
+    .kpi-dot {
+      width: 10px;
+      height: 10px;
+      border-radius: 50%;
+      flex-shrink: 0;
+    }
+    .kpi-val {
+      font-size: 26px;
+      font-weight: 800;
+      color: #ffffff;
+      font-variant-numeric: tabular-nums;
+      white-space: nowrap;
+    }
+
+    .chart-box {
+      position: relative;
+      width: 100%;
+      flex: 1;
+      min-height: 360px;
+      background: linear-gradient(180deg, rgba(6, 11, 22, 0.64) 0%, rgba(10, 17, 32, 0.50) 100%);
+      border-radius: 14px;
+      border: 1px solid rgba(255, 255, 255, 0.12);
+      padding: 6px;
+      overflow: hidden;
+    }
+    canvas {
+      position: absolute;
+      inset: 6px;
+      width: calc(100% - 12px);
+      height: calc(100% - 12px);
+      display: block;
+      cursor: crosshair;
+    }
+    .chart-tooltip {
+      position: absolute;
+      pointer-events: none;
+      display: none;
+      background: rgba(8, 13, 24, 0.95);
+      border: 1px solid rgba(250, 204, 21, 0.7);
+      border-radius: 10px;
+      padding: 10px 14px;
+      font-size: 22px;
+      font-weight: 700;
+      color: #f8fafc;
+      box-shadow: 0 8px 22px rgba(0, 0, 0, 0.75);
+      z-index: 20;
+      white-space: nowrap;
+      line-height: 1.4;
+    }
+  </style>
+</head>
+<body>
+  <div class="card-wrap">
+    <div class="card">
+      <div class="energy-left">
+        <div class="billing-box">
+          <div class="billing-header">
+            <div class="billing-title">⚡ Energy Consumption</div>
+            <div class="billing-range-pill" id="kpi-bill-label">Last 1 Hour</div>
+          </div>
+
+          <div class="billing-hero">
+            <div class="billing-icon-badge">
+              <svg width="38" height="38" viewBox="0 0 48 48" fill="none">
+                <circle cx="24" cy="24" r="18" stroke="#10b981" stroke-width="4.5" stroke-dasharray="22 7" stroke-linecap="round"/>
+                <path d="M26 11L17 26H24L22 37L31 22H24L26 11Z" fill="#facc15"/>
+              </svg>
+            </div>
+            <div class="billing-main-val" id="kpi-energy">0.00 Wh</div>
+            <div class="billing-sub-kwh" id="kpi-kwh">0.0000 kWh</div>
+          </div>
+
+          <div class="billing-meta-row">
+            <div class="billing-meta-card">
+              <span class="billing-meta-lbl">Tariff Rate</span>
+              <span class="billing-meta-val">$0.15/kWh</span>
+            </div>
+            <div class="billing-meta-card">
+              <span class="billing-meta-lbl">Peak Load</span>
+              <span class="billing-meta-val" id="kpi-peak">0.0 W</span>
+            </div>
+          </div>
+
+          <div class="billing-footer">
+            <div class="billing-stat">
+              <span class="billing-stat-label" style="color:#6ee7b7;">Est. Bill</span>
+              <span class="billing-stat-val" id="kpi-bill" style="color:#6ee7b7;">$0.0000</span>
+            </div>
+            <div class="billing-stat">
+              <span class="billing-stat-label" style="color:#fb923c;">Run Time</span>
+              <span class="billing-stat-val" id="kpi-runtime">0s</span>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="history-panel">
+        <div class="range-group">
+          <button class="range-btn active" onclick="setRange('1h', this)">1H</button>
+          <button class="range-btn" onclick="setRange('1d', this)">1D</button>
+          <button class="range-btn" onclick="setRange('1w', this)">1W</button>
+          <button class="range-btn" onclick="setRange('1m', this)">1M</button>
+        </div>
+
+        <div class="kpi-strip">
+          <div class="kpi-pill">
+            <span class="kpi-name"><span class="kpi-dot" style="background:#facc15;box-shadow:0 0 6px #facc15;"></span>Light Power</span>
+            <span class="kpi-val" id="kpi-light">-- W</span>
+          </div>
+          <div class="kpi-pill">
+            <span class="kpi-name"><span class="kpi-dot" style="background:#22d3ee;box-shadow:0 0 6px #22d3ee;"></span>Conveyor</span>
+            <span class="kpi-val" id="kpi-conv">-- W</span>
+          </div>
+          <div class="kpi-pill">
+            <span class="kpi-name"><span class="kpi-dot" style="background:#fb7185;box-shadow:0 0 6px #fb7185;"></span>Total Power</span>
+            <span class="kpi-val" id="kpi-total">-- W</span>
+          </div>
+        </div>
+
+        <div class="chart-box">
+          <canvas id="powerCanvas"></canvas>
+          <div class="chart-tooltip" id="chartTooltip"></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const kpiLightEl = document.getElementById('kpi-light');
+    const kpiConvEl = document.getElementById('kpi-conv');
+    const kpiTotalEl = document.getElementById('kpi-total');
+    const kpiBillEl = document.getElementById('kpi-bill');
+    const kpiBillLabelEl = document.getElementById('kpi-bill-label');
+    const kpiEnergyEl = document.getElementById('kpi-energy');
+    const kpiKwhEl = document.getElementById('kpi-kwh');
+    const kpiPeakEl = document.getElementById('kpi-peak');
+    const kpiRuntimeEl = document.getElementById('kpi-runtime');
+    const USD_PER_KWH = 0.15;
+    const canvas = document.getElementById('powerCanvas');
+    const tooltip = document.getElementById('chartTooltip');
+
+    let currentRange = '1h';
+    let cachedRows = [];
+    let liveBuffer = [];
+    let serverSummary = null;
+    let chartMeta = null;
+    let hoverIdx = -1;
+    let viewStart = 0;
+    let viewEnd = -1;
+    let autoFollow = true;
+    let isZoomed = false;
+    let isDragging = false;
+    let dragStartX = 0;
+    let dragStartView = 0;
 
     function setRange(range, el) {
       currentRange = range;
@@ -3823,6 +4155,13 @@ function lightingUnifiedDisplayPage() {
       if (kpiEnergyEl) {
         kpiEnergyEl.textContent = totalWh >= 1000 ? (totalWh / 1000).toFixed(3) + ' kWh' : totalWh.toFixed(2) + ' Wh';
       }
+      if (kpiKwhEl) {
+        kpiKwhEl.textContent = (totalWh / 1000).toFixed(4) + ' kWh';
+      }
+      if (kpiPeakEl && cachedRows.length) {
+        const pk = Math.max(...cachedRows.map(r => Math.max(0, Number(r.totalPowerW || 0))));
+        kpiPeakEl.textContent = pk.toFixed(1) + ' W';
+      }
       if (kpiRuntimeEl) {
         if (activeSec < 60) {
           kpiRuntimeEl.textContent = Math.round(activeSec) + 's';
@@ -3864,7 +4203,6 @@ function lightingUnifiedDisplayPage() {
     }
 
     function drawChart() {
-      if (!historyOpen) return;
       const ctx = canvas.getContext('2d');
       const dpr = window.devicePixelRatio || 1;
       const rect = canvas.getBoundingClientRect();
@@ -4034,7 +4372,7 @@ function lightingUnifiedDisplayPage() {
     canvas.addEventListener('dblclick', resetZoom);
 
     canvas.addEventListener('wheel', (e) => {
-      if (!historyOpen || cachedRows.length < 4) return;
+      if (cachedRows.length < 4) return;
       e.preventDefault();
       const rect = canvas.getBoundingClientRect();
       const ratio = chartMeta
@@ -4153,8 +4491,8 @@ function lightingUnifiedDisplayPage() {
           ? Number(sensors.powerW)
           : ((hasLightPwr || hasConvPwr) ? ((lightPwr || 0) + (convPwr || 0)) : null);
 
-        if (lightPwrEl) {
-          lightPwrEl.textContent = formatWatts(lightPwr);
+        if (kpiLightEl) {
+          kpiLightEl.textContent = formatWatts(lightPwr) + ' W';
         }
         if (kpiConvEl) {
           kpiConvEl.textContent = formatWatts(convPwr) + ' W';
@@ -4190,11 +4528,8 @@ function lightingUnifiedDisplayPage() {
             viewStart = Math.max(0, viewEnd - prevSpan);
           }
           updateBillingKPI();
-          if (historyOpen) drawChart();
+          drawChart();
         }
-
-        const isOn = actuators.lighting === true || actuators.lighting === 'ON' || actuators.lighting === 'true';
-        updateLightingButtons(isOn);
       } catch (err) {
         console.error('Update error:', err);
       }
@@ -4205,13 +4540,25 @@ function lightingUnifiedDisplayPage() {
     setInterval(updateDisplay, 2000);
     setInterval(loadPowerGraph, 5000);
     if (window.ResizeObserver) {
-      new ResizeObserver(() => { if (historyOpen) drawChart(); }).observe(canvas.parentElement);
+      new ResizeObserver(() => { drawChart(); }).observe(canvas.parentElement);
     }
     window.addEventListener('resize', drawChart);
   </script>
 </body>
 </html>`;
 }
+
+/* ---------- 6B. Standalone Energy Consumption & Power Analysis Event Card ---------- */
+app.get(
+  [
+    "/display/energy-consumption",
+    "/display/power-analysis",
+    "/display/energy-card"
+  ],
+  (req, res) => {
+    res.send(energyAnalysisDisplayPage());
+  }
+);
 
 /* ---------- 6. Factory Lighting & Power (Unified: Lighting Power + Total Power + ON/OFF) ---------- */
 app.get(
@@ -6436,735 +6783,14 @@ app.get("/display/camera", (req, res) => {
   );
 });
 
-/* ---------- 22B. Historical Analytics Graph Card (Power + Output) ---------- */
-function analyticsDisplayPage() {
-  return `<!DOCTYPE html>
-<html lang="en">
-<head>
-  <meta charset="UTF-8" />
-  <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate" />
-  <meta http-equiv="Pragma" content="no-cache" />
-  <meta http-equiv="Expires" content="0" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Factory Historical Analytics</title>
-  <style>
-    * { box-sizing: border-box; margin: 0; padding: 0; }
-    html, body {
-      background: transparent !important;
-      overflow: hidden;
-      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
-      user-select: none;
-      width: 100%;
-      height: 100%;
-      display: flex;
-      align-items: flex-start;
-      justify-content: flex-start;
-      padding: 8px;
-    }
-    .card-wrap {
-      width: 100%;
-      max-width: 360px;
-      transition: max-width 0.25s ease;
-    }
-    .card-wrap.is-history {
-      max-width: 720px;
-    }
-    .card {
-      width: 100%;
-      border-radius: 20px;
-      padding: 14px 16px;
-      color: #ffffff;
-      backdrop-filter: blur(20px) saturate(180%);
-      -webkit-backdrop-filter: blur(20px) saturate(180%);
-      background: linear-gradient(145deg, rgba(10, 20, 32, 0.36) 0%, rgba(8, 14, 24, 0.30) 100%);
-      border: 1.5px solid rgba(16, 185, 129, 0.75);
-      box-shadow: 0 14px 40px -5px rgba(0, 0, 0, 0.65), 0 0 24px rgba(16, 185, 129, 0.22);
-      display: flex;
-      flex-direction: column;
-      gap: 10px;
-    }
-    .header-row {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 10px;
-      border-bottom: 1px solid rgba(16, 185, 129, 0.25);
-      padding-bottom: 8px;
-    }
-    .title {
-      font-size: 22px;
-      font-weight: 800;
-      color: #6ee7b7;
-      text-transform: uppercase;
-      letter-spacing: 0.02em;
-      white-space: nowrap;
-      text-shadow: 0 1px 6px rgba(0, 0, 0, 0.9);
-    }
-    .main-tabs {
-      display: flex;
-      gap: 4px;
-      background: rgba(0, 0, 0, 0.35);
-      padding: 3px;
-      border-radius: 8px;
-      border: 1px solid rgba(255, 255, 255, 0.12);
-    }
-    .main-tab-btn {
-      background: transparent;
-      border: none;
-      color: #cbd5e1;
-      font-size: 18px;
-      font-weight: 800;
-      padding: 7px 14px;
-      border-radius: 6px;
-      cursor: pointer;
-      text-transform: uppercase;
-      white-space: nowrap;
-      transition: all 0.2s ease;
-    }
-    .main-tab-btn.active {
-      background: #10b981;
-      color: #062118;
-      box-shadow: 0 0 10px rgba(16, 185, 129, 0.55);
-    }
-    .sub-header {
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      gap: 8px;
-      flex-wrap: wrap;
-    }
-    .range-group {
-      display: flex;
-      gap: 6px;
-      align-items: center;
-    }
-    .range-btn {
-      background: rgba(255, 255, 255, 0.08);
-      border: 1px solid rgba(255, 255, 255, 0.16);
-      color: #e2e8f0;
-      font-size: 18px;
-      font-weight: 800;
-      padding: 6px 12px;
-      border-radius: 7px;
-      cursor: pointer;
-      transition: all 0.2s ease;
-    }
-    .range-btn.active {
-      background: #10b981;
-      border-color: #34d399;
-      color: #052e16;
-      box-shadow: 0 0 10px rgba(16, 185, 129, 0.5);
-    }
-    .live-stat {
-      font-size: 21px;
-      font-weight: 800;
-      color: #e2e8f0;
-      white-space: nowrap;
-      text-shadow: 0 1px 4px rgba(0, 0, 0, 0.9);
-    }
-    .live-stat strong {
-      font-size: 27px;
-      color: #34d399;
-      margin: 0 2px;
-    }
-    .chart-box {
-      position: relative;
-      width: 100%;
-      height: 280px;
-      border-radius: 12px;
-      overflow: hidden;
-      border: 1px solid rgba(255, 255, 255, 0.14);
-      background: rgba(4, 8, 16, 0.12);
-      cursor: crosshair;
-      touch-action: none;
-    }
-    .zoom-controls {
-      display: flex;
-      gap: 4px;
-      align-items: center;
-    }
-    .zoom-btn {
-      background: rgba(255, 255, 255, 0.10);
-      border: 1px solid rgba(255, 255, 255, 0.22);
-      color: #f1f5f9;
-      font-size: 16px;
-      font-weight: 900;
-      padding: 4px 10px;
-      border-radius: 6px;
-      cursor: pointer;
-      transition: all 0.15s ease;
-    }
-    .zoom-btn:hover {
-      background: rgba(16, 185, 129, 0.28);
-      border-color: #34d399;
-    }
-    .chart-tooltip {
-      position: absolute;
-      display: none;
-      pointer-events: none;
-      background: rgba(8, 15, 28, 0.88);
-      border: 1px solid rgba(52, 211, 153, 0.65);
-      border-radius: 8px;
-      padding: 7px 10px;
-      color: #ffffff;
-      font-size: 14px;
-      font-weight: 700;
-      line-height: 1.35;
-      box-shadow: 0 6px 18px rgba(0, 0, 0, 0.6);
-      z-index: 10;
-      white-space: nowrap;
-    }
-    canvas {
-      width: 100%;
-      height: 100%;
-      display: block;
-    }
-  </style>
-</head>
-<body>
-  <div class="card-wrap">
-    <div class="card">
-      <div class="header-row">
-        <div class="title">📈 HISTORICAL ANALYTICS</div>
-        <div class="main-tabs">
-          <button id="tab-power" class="main-tab-btn active" onclick="switchChartTab('power')">⚡ POWER</button>
-          <button id="tab-output" class="main-tab-btn" onclick="switchChartTab('production')">📦 OUTPUT</button>
-        </div>
-      </div>
-
-      <div class="sub-header">
-        <div class="range-group">
-          <button class="range-btn active" data-range="1h" onclick="selectRange('1h')">1H</button>
-          <button class="range-btn" data-range="1d" onclick="selectRange('1d')">1D</button>
-          <button class="range-btn" data-range="1w" onclick="selectRange('1w')">1W</button>
-          <button class="range-btn" data-range="1m" onclick="selectRange('1m')">1M</button>
-          <button class="range-btn" data-range="1y" onclick="selectRange('1y')">1Y</button>
-          <div class="zoom-controls">
-            <button class="zoom-btn" onclick="zoomStep(0.65)" title="Zoom In">+</button>
-            <button class="zoom-btn" onclick="zoomStep(1.45)" title="Zoom Out">-</button>
-            <button class="zoom-btn" id="btn-zoom-reset" onclick="resetZoom()" title="Reset Zoom" style="display:none;">↺</button>
-          </div>
-        </div>
-        <div class="live-stat" id="live-stat-label">
-          Current Total: <strong id="live-stat-val">--</strong> <span id="live-stat-unit">W</span>
-        </div>
-      </div>
-
-      <div class="chart-box" id="chart-box">
-        <canvas id="analyticsChart"></canvas>
-        <div id="chart-tooltip" class="chart-tooltip"></div>
-      </div>
-    </div>
-  </div>
-
-  <script>
-    const urlParams = new URLSearchParams(window.location.search);
-    let activeTab = urlParams.get('tab') === 'production' ? 'production' : 'power';
-    let activeRange = urlParams.get('range') || '1h';
-
-    let allPoints = [];
-    let viewStart = 0;
-    let viewEnd = 0;
-    let hoverIdx = -1;
-    let isDragging = false;
-    let dragStartX = 0;
-    let dragStartViewStart = 0;
-    let dragStartViewEnd = 0;
-    let lastPinchDist = null;
-    let lastChartMeta = null;
-
-    function switchChartTab(tab) {
-      activeTab = tab;
-      document.getElementById('tab-power').classList.toggle('active', tab === 'power');
-      document.getElementById('tab-output').classList.toggle('active', tab === 'production');
-      resetZoom(false);
-      loadChartData();
-    }
-
-    function selectRange(range) {
-      activeRange = range;
-      document.querySelectorAll('.range-btn').forEach(btn => {
-        btn.classList.toggle('active', btn.dataset.range === range);
-      });
-      resetZoom(false);
-      loadChartData();
-    }
-
-    function updateZoomButton() {
-      const btn = document.getElementById('btn-zoom-reset');
-      if (!btn) return;
-      const isZoomed = allPoints.length > 5 && (viewStart > 0 || viewEnd < allPoints.length - 1);
-      btn.style.display = isZoomed ? 'inline-block' : 'none';
-    }
-
-    function resetZoom(redraw = true) {
-      viewStart = 0;
-      viewEnd = Math.max(0, allPoints.length - 1);
-      updateZoomButton();
-      if (redraw) renderCurrentView();
-    }
-
-    function zoomStep(factor, centerRatio = 0.5) {
-      if (allPoints.length <= 5) return;
-      const total = allPoints.length - 1;
-      const currentSpan = Math.max(4, viewEnd - viewStart);
-      let newSpan = Math.round(currentSpan * factor);
-      newSpan = Math.max(4, Math.min(total, newSpan));
-
-      const centerIdx = viewStart + currentSpan * centerRatio;
-      let nextStart = Math.round(centerIdx - newSpan * centerRatio);
-      let nextEnd = nextStart + newSpan;
-
-      if (nextStart < 0) {
-        nextStart = 0;
-        nextEnd = Math.min(total, newSpan);
-      }
-      if (nextEnd > total) {
-        nextEnd = total;
-        nextStart = Math.max(0, total - newSpan);
-      }
-      viewStart = nextStart;
-      viewEnd = nextEnd;
-      updateZoomButton();
-      renderCurrentView();
-    }
-
-    function formatTimeLabel(ts, range, isZoomed) {
-      const d = new Date(Number(ts) * 1000);
-      if (isNaN(d.getTime())) return '--';
-      if (range === '1h' || range === '1d') {
-        return d.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', second: isZoomed ? '2-digit' : undefined, hour12: false });
-      }
-      if (range === '1w') {
-        return d.toLocaleDateString([], { day: '2-digit', month: 'short' }) + ' ' + d.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', hour12: false });
-      }
-      return d.toLocaleDateString([], { day: '2-digit', month: 'short' });
-    }
-
-    function formatFullTimestamp(ts) {
-      const d = new Date(Number(ts) * 1000);
-      if (isNaN(d.getTime())) return '--';
-      return d.toLocaleDateString([], { day: '2-digit', month: 'short', year: 'numeric' }) + ' ' +
-             d.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', second: '2-digit', hour12: false });
-    }
-
-    function renderCurrentView() {
-      const slice = allPoints.slice(viewStart, viewEnd + 1);
-      const isZoomed = allPoints.length > 5 && (viewEnd - viewStart) < Math.min(120, allPoints.length * 0.4);
-      const labels = slice.map(p => formatTimeLabel(p.timestamp ?? p.recorded_at, activeRange, isZoomed));
-
-      if (activeTab === 'power') {
-        const conv = slice.map(p => Number(p.conveyorPowerW ?? p.conveyor_watts ?? 0));
-        const light = slice.map(p => Number(p.lightingPowerW ?? p.lighting_watts ?? 0));
-        const total = slice.map(p => Number(p.totalPowerW ?? p.total_watts ?? 0));
-        drawChart(slice, labels, [
-          { label: 'Conveyor', color: '#00f0ff', data: conv, unit: 'W' },
-          { label: 'Lighting', color: '#ffe600', data: light, unit: 'W' },
-          { label: 'Total Power', color: '#ff007f', data: total, unit: 'W' }
-        ]);
-      } else {
-        const counts = slice.map(p => Number(p.productionCount ?? p.product_count ?? 0));
-        drawChart(slice, labels, [
-          { label: 'Production Output', color: '#00f5a0', data: counts, unit: 'pcs' }
-        ]);
-      }
-    }
-
-    function drawChart(slice, labels, datasets) {
-      const canvas = document.getElementById('analyticsChart');
-      if (!canvas) return;
-      const rect = canvas.parentElement.getBoundingClientRect();
-      const dpr = window.devicePixelRatio || 1;
-      const width = Math.max(300, Math.floor(rect.width));
-      const height = Math.max(200, Math.floor(rect.height));
-      canvas.width = width * dpr;
-      canvas.height = height * dpr;
-
-      const ctx = canvas.getContext('2d');
-      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-      ctx.clearRect(0, 0, width, height);
-
-      const allValues = [];
-      datasets.forEach(ds => ds.data.forEach(v => {
-        const n = Number(v);
-        if (Number.isFinite(n)) allValues.push(n);
-      }));
-
-      if (!labels.length || !allValues.length) {
-        lastChartMeta = null;
-        ctx.fillStyle = '#cbd5e1';
-        ctx.font = 'bold 20px sans-serif';
-        ctx.textAlign = 'center';
-        ctx.fillText('No historical data available yet', width / 2, height / 2);
-        return;
-      }
-
-      const padding = { left: 66, right: 24, top: 38, bottom: 40 };
-      const cw = width - padding.left - padding.right;
-      const ch = height - padding.top - padding.bottom;
-
-      let min = Math.min(...allValues);
-      let max = Math.max(...allValues);
-      if (min > 0) min = 0;
-      if (max <= min) max = min + 1;
-      const span = max - min;
-      min -= span * 0.08;
-      max += span * 0.08;
-
-      lastChartMeta = { width, height, padding, cw, ch, min, max, slice, datasets };
-
-      ctx.font = 'bold 15px monospace';
-      ctx.textAlign = 'right';
-      ctx.strokeStyle = 'rgba(255, 255, 255, 0.14)';
-      ctx.lineWidth = 1;
-
-      for (let i = 0; i <= 4; i++) {
-        const r = i / 4;
-        const y = padding.top + ch - r * ch;
-        ctx.beginPath();
-        ctx.moveTo(padding.left, y);
-        ctx.lineTo(width - padding.right, y);
-        ctx.stroke();
-        const val = min + r * (max - min);
-        ctx.fillStyle = '#e2e8f0';
-        ctx.fillText(val >= 100 ? val.toFixed(0) : val.toFixed(1), padding.left - 8, y + 5);
-      }
-
-      ctx.fillStyle = '#ffffff';
-      ctx.font = 'bold 14px monospace';
-      ctx.textAlign = 'center';
-      const labelCount = Math.min(5, labels.length);
-      for (let i = 0; i < labelCount; i++) {
-        const idx = Math.floor(i * (labels.length - 1) / Math.max(1, labelCount - 1));
-        const x = padding.left + (idx / Math.max(1, labels.length - 1)) * cw;
-        ctx.fillText(labels[idx], x, height - 12);
-      }
-
-      datasets.forEach(ds => {
-        if (!ds.data.length) return;
-        ctx.beginPath();
-        let prevY = 0;
-        ds.data.forEach((v, idx) => {
-          const n = Number(v) || 0;
-          const x = padding.left + (idx / Math.max(1, ds.data.length - 1)) * cw;
-          const y = padding.top + ch - ((n - min) / (max - min)) * ch;
-          if (idx === 0) {
-            ctx.moveTo(x, y);
-          } else {
-            if (currentMetric === 'power') ctx.lineTo(x, prevY);
-            ctx.lineTo(x, y);
-          }
-          prevY = y;
-        });
-        ctx.strokeStyle = ds.color;
-        ctx.lineWidth = 3.5;
-        ctx.lineJoin = currentMetric === 'power' ? 'miter' : 'round';
-        ctx.shadowColor = ds.color;
-        ctx.shadowBlur = 12;
-        ctx.stroke();
-        ctx.shadowBlur = 0;
-      });
-
-      let lx = padding.left;
-      datasets.forEach(ds => {
-        ctx.fillStyle = ds.color;
-        ctx.fillRect(lx, 12, 18, 7);
-        ctx.fillStyle = '#ffffff';
-        ctx.font = 'bold 16px sans-serif';
-        ctx.textAlign = 'left';
-        ctx.fillText(ds.label, lx + 24, 21);
-        lx += 160;
-      });
-
-      // Hover Crosshair & Highlight Dots
-      if (hoverIdx >= 0 && hoverIdx < slice.length) {
-        const hx = padding.left + (hoverIdx / Math.max(1, slice.length - 1)) * cw;
-        ctx.save();
-        ctx.setLineDash([4, 4]);
-        ctx.strokeStyle = 'rgba(255, 255, 255, 0.55)';
-        ctx.lineWidth = 1.5;
-        ctx.beginPath();
-        ctx.moveTo(hx, padding.top);
-        ctx.lineTo(hx, padding.top + ch);
-        ctx.stroke();
-        ctx.restore();
-
-        datasets.forEach(ds => {
-          const val = Number(ds.data[hoverIdx]) || 0;
-          const hy = padding.top + ch - ((val - min) / (max - min)) * ch;
-          ctx.beginPath();
-          ctx.arc(hx, hy, 6, 0, Math.PI * 2);
-          ctx.fillStyle = ds.color;
-          ctx.shadowColor = ds.color;
-          ctx.shadowBlur = 10;
-          ctx.fill();
-          ctx.shadowBlur = 0;
-          ctx.lineWidth = 2;
-          ctx.strokeStyle = '#ffffff';
-          ctx.stroke();
-        });
-      }
-    }
-
-    function updateTooltipAt(clientX, clientY) {
-      const tooltip = document.getElementById('chart-tooltip');
-      const box = document.getElementById('chart-box');
-      if (!tooltip || !box || !lastChartMeta || !lastChartMeta.slice.length) {
-        if (tooltip) tooltip.style.display = 'none';
-        return;
-      }
-      const rect = box.getBoundingClientRect();
-      const relX = clientX - rect.left;
-      const { padding, cw, slice, datasets } = lastChartMeta;
-      if (relX < padding.left || relX > padding.left + cw) {
-        hoverIdx = -1;
-        tooltip.style.display = 'none';
-        renderCurrentView();
-        return;
-      }
-      const ratio = (relX - padding.left) / Math.max(1, cw);
-      hoverIdx = Math.max(0, Math.min(slice.length - 1, Math.round(ratio * (slice.length - 1))));
-      renderCurrentView();
-
-      const pt = slice[hoverIdx];
-      const timeStr = formatFullTimestamp(pt.timestamp ?? pt.recorded_at);
-      let html = '<div style="color:#6ee7b7; margin-bottom:3px; font-size:13px;">🕒 ' + timeStr + '</div>';
-      datasets.forEach(ds => {
-        const v = Number(ds.data[hoverIdx] ?? 0);
-        const formatted = ds.unit === 'pcs' ? v.toFixed(0) : v.toFixed(2);
-        html += '<div><span style="color:' + ds.color + ';">●</span> ' + ds.label + ': <strong>' + formatted + ' ' + ds.unit + '</strong></div>';
-      });
-      tooltip.innerHTML = html;
-      tooltip.style.display = 'block';
-
-      const tw = tooltip.offsetWidth || 180;
-      const th = tooltip.offsetHeight || 70;
-      let left = relX + 14;
-      if (left + tw > rect.width - 8) left = Math.max(8, relX - tw - 14);
-      let top = Math.max(8, Math.min(rect.height - th - 8, (clientY - rect.top) - th / 2));
-      tooltip.style.left = left + 'px';
-      tooltip.style.top = top + 'px';
-    }
-
-    (function bindChartInteractions() {
-      const box = document.getElementById('chart-box');
-      const tooltip = document.getElementById('chart-tooltip');
-      if (!box) return;
-
-      box.addEventListener('wheel', (e) => {
-        e.preventDefault();
-        if (!lastChartMeta || allPoints.length <= 5) return;
-        const rect = box.getBoundingClientRect();
-        const ratio = Math.max(0, Math.min(1, (e.clientX - rect.left - lastChartMeta.padding.left) / Math.max(1, lastChartMeta.cw)));
-        zoomStep(e.deltaY < 0 ? 0.75 : 1.35, ratio);
-        updateTooltipAt(e.clientX, e.clientY);
-      }, { passive: false });
-
-      box.addEventListener('mousedown', (e) => {
-        if (allPoints.length <= 5) return;
-        isDragging = true;
-        dragStartX = e.clientX;
-        dragStartViewStart = viewStart;
-        dragStartViewEnd = viewEnd;
-        box.style.cursor = 'grabbing';
-      });
-
-      window.addEventListener('mousemove', (e) => {
-        if (isDragging && lastChartMeta) {
-          const dx = e.clientX - dragStartX;
-          const span = dragStartViewEnd - dragStartViewStart;
-          const shift = Math.round((-dx / Math.max(1, lastChartMeta.cw)) * span);
-          const total = allPoints.length - 1;
-          let ns = dragStartViewStart + shift;
-          let ne = dragStartViewEnd + shift;
-          if (ns < 0) { ns = 0; ne = span; }
-          if (ne > total) { ne = total; ns = Math.max(0, total - span); }
-          viewStart = ns;
-          viewEnd = ne;
-          updateZoomButton();
-          renderCurrentView();
-        }
-      });
-
-      window.addEventListener('mouseup', () => {
-        if (isDragging) {
-          isDragging = false;
-          box.style.cursor = 'crosshair';
-        }
-      });
-
-      box.addEventListener('mousemove', (e) => {
-        if (!isDragging) updateTooltipAt(e.clientX, e.clientY);
-      });
-
-      box.addEventListener('mouseleave', () => {
-        hoverIdx = -1;
-        if (tooltip) tooltip.style.display = 'none';
-        renderCurrentView();
-      });
-
-      box.addEventListener('touchstart', (e) => {
-        if (e.touches.length === 2) {
-          lastPinchDist = Math.hypot(
-            e.touches[0].clientX - e.touches[1].clientX,
-            e.touches[0].clientY - e.touches[1].clientY
-          );
-        } else if (e.touches.length === 1) {
-          isDragging = true;
-          dragStartX = e.touches[0].clientX;
-          dragStartViewStart = viewStart;
-          dragStartViewEnd = viewEnd;
-          updateTooltipAt(e.touches[0].clientX, e.touches[0].clientY);
-        }
-      }, { passive: true });
-
-      box.addEventListener('touchmove', (e) => {
-        if (e.touches.length === 2 && lastPinchDist !== null) {
-          e.preventDefault();
-          const dist = Math.hypot(
-            e.touches[0].clientX - e.touches[1].clientX,
-            e.touches[0].clientY - e.touches[1].clientY
-          );
-          if (dist > 0) {
-            zoomStep(lastPinchDist / dist, 0.5);
-            lastPinchDist = dist;
-          }
-        } else if (e.touches.length === 1 && isDragging && lastChartMeta) {
-          const dx = e.touches[0].clientX - dragStartX;
-          const span = dragStartViewEnd - dragStartViewStart;
-          const shift = Math.round((-dx / Math.max(1, lastChartMeta.cw)) * span);
-          const total = allPoints.length - 1;
-          let ns = dragStartViewStart + shift;
-          let ne = dragStartViewEnd + shift;
-          if (ns < 0) { ns = 0; ne = span; }
-          if (ne > total) { ne = total; ns = Math.max(0, total - span); }
-          viewStart = ns;
-          viewEnd = ne;
-          updateZoomButton();
-          renderCurrentView();
-        }
-      }, { passive: false });
-
-      box.addEventListener('touchend', () => {
-        isDragging = false;
-        lastPinchDist = null;
-      });
-    })();
-
-    function updateLiveHeaderFromPoints() {
-      const statLabel = document.getElementById('live-stat-label');
-      if (!statLabel || !allPoints.length) return;
-      const last = allPoints[allPoints.length - 1];
-      if (activeTab === 'power') {
-        const val = Number(last.totalPowerW ?? last.total_watts ?? 0).toFixed(1);
-        statLabel.innerHTML = 'Current Total: <strong>' + val + '</strong> W';
-      } else {
-        const val = Number(last.productionCount ?? last.product_count ?? 0).toFixed(0);
-        statLabel.innerHTML = 'Current Count: <strong>' + val + '</strong> pcs';
-      }
-    }
-
-    async function loadChartData() {
-      try {
-        const endpoint = activeTab === 'power'
-          ? ('/api/history/power?range=' + encodeURIComponent(activeRange))
-          : ('/api/history/production?range=' + encodeURIComponent(activeRange));
-
-        const res = await fetch(endpoint, { cache: 'no-store' });
-        const result = await res.json();
-        if (!result.success) return;
-
-        const prevLen = allPoints.length;
-        const wasAtEnd = prevLen === 0 || viewEnd >= prevLen - 2;
-        const prevSpan = Math.max(4, viewEnd - viewStart);
-
-        allPoints = result.data || [];
-        if (allPoints.length === 0) {
-          viewStart = 0;
-          viewEnd = 0;
-        } else if (prevLen === 0 || (viewStart === 0 && viewEnd >= prevLen - 1)) {
-          viewStart = 0;
-          viewEnd = allPoints.length - 1;
-        } else if (wasAtEnd) {
-          viewEnd = allPoints.length - 1;
-          viewStart = Math.max(0, viewEnd - prevSpan);
-        } else {
-          viewStart = Math.min(viewStart, allPoints.length - 1);
-          viewEnd = Math.min(viewEnd, allPoints.length - 1);
-        }
-
-        updateZoomButton();
-        updateLiveHeaderFromPoints();
-        renderCurrentView();
-      } catch (err) {
-        console.error('Analytics card error:', err);
-      }
-    }
-
-    function initWebSocket() {
-      try {
-        const proto = window.location.protocol === 'https:' ? 'wss:' : 'ws:';
-        const ws = new WebSocket(proto + '//' + window.location.host + '/ws');
-        ws.onmessage = (event) => {
-          try {
-            const msg = JSON.parse(event.data);
-            const s = msg && msg.state && msg.state.sensors;
-            if (!s) return;
-
-            const statLabel = document.getElementById('live-stat-label');
-            if (activeTab === 'power' && s.powerW !== null && s.powerW !== undefined) {
-              if (statLabel) statLabel.innerHTML = 'Current Total: <strong>' + Number(s.powerW).toFixed(1) + '</strong> W';
-            } else if (activeTab === 'production' && s.productCountTotal !== null && s.productCountTotal !== undefined) {
-              if (statLabel) statLabel.innerHTML = 'Current Count: <strong>' + Number(s.productCountTotal).toFixed(0) + '</strong> pcs';
-            }
-
-            if ((activeRange === '1h' || activeRange === '1d') && msg.state.online) {
-              const nowSec = Math.floor(Date.now() / 1000);
-              const newPt = {
-                timestamp: nowSec,
-                conveyorPowerW: Number(s.conveyorPowerW) || 0,
-                lightingPowerW: Number(s.lightingPowerW) || 0,
-                totalPowerW: Number(s.powerW) || 0,
-                productionCount: Number(s.productCountTotal) || 0
-              };
-              const wasAtEnd = allPoints.length === 0 || viewEnd >= allPoints.length - 2;
-              allPoints.push(newPt);
-              if (allPoints.length > 2000) allPoints.shift();
-              if (wasAtEnd) {
-                const span = Math.max(4, viewEnd - viewStart);
-                viewEnd = allPoints.length - 1;
-                viewStart = (viewStart === 0 && allPoints.length - 2 <= span) ? 0 : Math.max(0, viewEnd - span);
-              }
-              renderCurrentView();
-            }
-          } catch (e) {}
-        };
-        ws.onclose = () => { setTimeout(initWebSocket, 3000); };
-        ws.onerror = () => { ws.close(); };
-      } catch (e) {}
-    }
-
-    initWebSocket();
-    switchChartTab(activeTab);
-    setInterval(loadChartData, 10000);
-    window.addEventListener('resize', renderCurrentView);
-  </script>
-</body>
-</html>`;
-}
-
-app.get(["/display/analytics", "/display/history", "/display/power-history"], (req, res) => {
-  res.send(analyticsDisplayPage());
-});
-
 /* ---------- 23. Display Cards Gallery Overview ---------- */
 app.get("/display", (req, res) => {
   const routes = [
     { path: "/display/production-mes", title: "MES Production & Batch Terminal", theme: "Amber Gold" },
-    { path: "/display/analytics", title: "Historical Analytics (Power & Output Graphs)", theme: "Neon Emerald" },
+    { path: "/display/energy-consumption", title: "Energy Consumption & Power Analysis", theme: "Neon Emerald" },
     { path: "/display/products", title: "Product Counts (Batch + Lifetime)", theme: "Mint Green" },
     { path: "/display/conveyor", title: "Conveyor System (Power + Motor Switch)", theme: "Electric Purple" },
-    { path: "/display/lighting", title: "Lighting & Power (Light W + Total W + Switch)", theme: "Golden Yellow" },
+    { path: "/display/lighting", title: "Factory Lighting (Light Power + Switch)", theme: "Golden Yellow" },
     { path: "/display/cooling-tower-1", title: "Cooling Tower 1 (Temp + Hum + Mist)", theme: "Electric Cyan" },
     { path: "/display/cooling-tower-2", title: "Cooling Tower 2 (Temp + Hum + Mist)", theme: "Royal Blue" },
     { path: "/display/laser", title: "Laser Safety Fence (All 4 Zones)", theme: "Hazard Red" },
