@@ -6109,9 +6109,9 @@ function conveyorUnifiedDisplayPage() {
     }
 
     .card {
-      width: 330px;
+      width: 390px;
       border-radius: 18px;
-      padding: 13px 15px;
+      padding: 15px 18px;
       color: #ffffff;
       backdrop-filter: blur(20px) saturate(190%);
       -webkit-backdrop-filter: blur(20px) saturate(190%);
@@ -6120,7 +6120,7 @@ function conveyorUnifiedDisplayPage() {
       box-shadow: 0 10px 30px -5px rgba(0, 0, 0, 0.55), 0 0 18px rgba(147, 51, 234, 0.25);
       display: flex;
       flex-direction: column;
-      gap: 10px;
+      gap: 12px;
       user-select: none;
       transition: transform 0.2s ease, box-shadow 0.2s ease;
     }
@@ -6134,41 +6134,44 @@ function conveyorUnifiedDisplayPage() {
 
     .sensor-grid {
       display: grid;
-      grid-template-columns: auto auto;
+      grid-template-columns: 1fr;
       gap: 8px;
     }
     .sensor-box {
       background: transparent;
       border: none;
-      padding: 4px 6px;
+      padding: 4px 2px;
       display: flex;
       justify-content: space-between;
       align-items: center;
+      gap: 12px;
     }
     .sensor-label {
-      font-size: 18px;
+      font-size: 22px;
       font-weight: 800;
       color: #c7d2fe;
       letter-spacing: 0.04em;
       text-transform: uppercase;
+      white-space: nowrap;
       text-shadow: 0 1px 4px rgba(0, 0, 0, 0.95);
     }
     .sensor-value-row {
       display: flex;
       align-items: baseline;
-      gap: 4px;
+      gap: 6px;
+      white-space: nowrap;
     }
     .sensor-value {
-      font-size: 32px;
+      font-size: 38px;
       font-weight: 800;
       color: #ffffff;
       letter-spacing: -0.02em;
-      line-height: 1.1;
+      line-height: 1.05;
       text-shadow: 0 2px 8px rgba(0, 0, 0, 0.8), 0 0 10px rgba(99, 102, 241, 0.4);
     }
     .sensor-unit {
-      font-size: 18px;
-      font-weight: 700;
+      font-size: 24px;
+      font-weight: 800;
       color: #a5b4fc;
     }
 
@@ -6177,7 +6180,7 @@ function conveyorUnifiedDisplayPage() {
       flex-direction: column;
       gap: 8px;
       border-top: 1px solid rgba(255, 255, 255, 0.10);
-      padding-top: 8px;
+      padding-top: 10px;
     }
     .control-row {
       display: flex;
@@ -6185,7 +6188,7 @@ function conveyorUnifiedDisplayPage() {
       justify-content: center;
       background: rgba(0, 0, 0, 0.18);
       border: 1px solid rgba(255, 255, 255, 0.12);
-      border-radius: 10px;
+      border-radius: 12px;
       padding: 6px 8px;
     }
     .control-name {
@@ -6193,16 +6196,16 @@ function conveyorUnifiedDisplayPage() {
     }
     .btn-group {
       display: flex;
-      gap: 8px;
+      gap: 10px;
       align-items: center;
       width: 100%;
     }
     .state-btn {
       flex: 1;
-      font-size: 17px;
+      font-size: 24px;
       font-weight: 800;
-      padding: 8px 14px;
-      border-radius: 8px;
+      padding: 11px 18px;
+      border-radius: 10px;
       border: 1px solid rgba(255, 255, 255, 0.25);
       color: rgba(255, 255, 255, 0.85);
       background: rgba(0, 0, 0, 0.22);
