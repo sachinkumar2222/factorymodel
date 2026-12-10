@@ -5387,8 +5387,11 @@ function productionMesDisplayPage() {
             const maxOut = Math.max(1, ...a.hourly.map(h => h.output));
             hourlyEl.innerHTML = a.hourly.slice(-12).map(h => {
               const pct = Math.round((h.output / maxOut) * 100);
+              const lbl = h.timestamp
+                ? new Date(Number(h.timestamp) * 1000).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', hour12: false })
+                : h.label;
               return '<div class="bar-row">' +
-                '<span class="bar-label">' + h.label + '</span>' +
+                '<span class="bar-label">' + lbl + '</span>' +
                 '<div class="bar-track"><div class="bar-fill" style="width:' + pct + '%;"></div></div>' +
                 '<span class="bar-val">' + h.output + ' pcs</span>' +
               '</div>';
@@ -5411,8 +5414,15 @@ function productionMesDisplayPage() {
               { label: 'Evening (18-24)', min: 18, max: 23, output: 0 }
             ];
             if (Array.isArray(a.hourly)) {
+              const targetDate = todayRow.date;
               a.hourly.forEach(h => {
-                const hr = parseInt(String(h.label || '').split(':')[0], 10);
+                if (h.timestamp && targetDate) {
+                  const hUtcDate = new Date(Number(h.timestamp) * 1000).toISOString().slice(0, 10);
+                  if (hUtcDate !== targetDate) return;
+                }
+                const hr = h.timestamp
+                  ? new Date(Number(h.timestamp) * 1000).getHours()
+                  : parseInt(String(h.label || '').split(':')[0], 10);
                 if (!Number.isNaN(hr)) {
                   const s = shifts.find(sh => hr >= sh.min && hr <= sh.max);
                   if (s) s.output += Number(h.output || 0);
