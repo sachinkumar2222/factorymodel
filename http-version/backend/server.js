@@ -5374,7 +5374,7 @@ function productionMesDisplayPage() {
         const tWeekly = document.getElementById('title-weekly');
         const tBatches = document.getElementById('title-batches');
         if (tHourly) tHourly.textContent = isFiltered ? ('Hourly Output (' + formatDisplayDate(a.filter.from) + '):') : 'Hourly Output (Last 12 Hours):';
-        if (tDaily) tDaily.textContent = isFiltered ? ('Date-wise Production (' + a.daily.length + ' days):') : 'Date-wise Production (Last 7 Days):';
+        if (tDaily) tDaily.textContent = isFiltered ? ('Daily Shift Breakdown (' + formatDisplayDate(a.filter.from) + '):') : "Today's Production & Shift Breakdown:";
         if (tWeekly) tWeekly.textContent = isMultiDay ? 'Week-wise Production Summary:' : 'Weekly Output (Date-wise Breakdown):';
         if (tBatches) tBatches.textContent = isFiltered ? ('Batches in Selected Dates (' + (a.batches ? a.batches.length : 0) + '):') : 'Recent Batches Execution Log:';
 
@@ -5398,19 +5398,48 @@ function productionMesDisplayPage() {
           }
         }
 
-        // 2. Daily render
+        // 2. Daily render (Today's summary + Shift-wise breakdown so it's distinct from Weekly)
         const dailyEl = document.getElementById('daily-list');
         if (dailyEl) {
           if (Array.isArray(a.daily) && a.daily.length) {
-            const maxDay = Math.max(1, ...a.daily.map(d => d.output));
-            dailyEl.innerHTML = a.daily.map(d => {
-              const pct = Math.round((d.output / maxDay) * 100);
+            const todayRow = a.daily[a.daily.length - 1];
+            const yestRow = a.daily.length > 1 ? a.daily[a.daily.length - 2] : null;
+            const shifts = [
+              { label: 'Night (00-06)', min: 0, max: 5, output: 0 },
+              { label: 'Morning (06-12)', min: 6, max: 11, output: 0 },
+              { label: 'Afternoon (12-18)', min: 12, max: 17, output: 0 },
+              { label: 'Evening (18-24)', min: 18, max: 23, output: 0 }
+            ];
+            if (Array.isArray(a.hourly)) {
+              a.hourly.forEach(h => {
+                const hr = parseInt(String(h.label || '').split(':')[0], 10);
+                if (!Number.isNaN(hr)) {
+                  const s = shifts.find(sh => hr >= sh.min && hr <= sh.max);
+                  if (s) s.output += Number(h.output || 0);
+                }
+              });
+            }
+            const maxShift = Math.max(1, ...shifts.map(s => s.output));
+            const summaryHtml =
+              '<div style="display:grid; grid-template-columns:1fr 1fr; gap:8px; margin-bottom:6px;">' +
+                '<div style="background:rgba(16,185,129,0.14); border:1px solid rgba(52,211,153,0.4); border-radius:10px; padding:8px 12px; display:flex; justify-content:space-between; align-items:center;">' +
+                  '<span style="color:#6ee7b7; font-size:22px; font-weight:800;">TODAY (' + (todayRow.label || todayRow.date) + ')</span>' +
+                  '<strong style="color:#ffffff; font-size:26px; font-weight:800;">' + todayRow.output + ' pcs</strong>' +
+                '</div>' +
+                '<div style="background:rgba(255,255,255,0.06); border:1px solid rgba(255,255,255,0.14); border-radius:10px; padding:8px 12px; display:flex; justify-content:space-between; align-items:center;">' +
+                  '<span style="color:#cbd5e1; font-size:22px; font-weight:800;">' + (yestRow ? 'PREV (' + (yestRow.label || yestRow.date) + ')' : 'DAILY AVG') + '</span>' +
+                  '<strong style="color:#fde047; font-size:26px; font-weight:800;">' + (yestRow ? yestRow.output : todayRow.output) + ' pcs</strong>' +
+                '</div>' +
+              '</div>';
+            const shiftsHtml = shifts.map(s => {
+              const pct = Math.round((s.output / maxShift) * 100);
               return '<div class="bar-row">' +
-                '<span class="bar-label">' + (d.label || d.date) + '</span>' +
+                '<span class="bar-label" style="min-width:155px;">' + s.label + '</span>' +
                 '<div class="bar-track"><div class="bar-fill" style="width:' + pct + '%; background: linear-gradient(90deg, #ff9e00, #34d399);"></div></div>' +
-                '<span class="bar-val">' + d.output + ' pcs</span>' +
+                '<span class="bar-val">' + s.output + ' pcs</span>' +
               '</div>';
             }).join('');
+            dailyEl.innerHTML = summaryHtml + shiftsHtml;
           } else {
             dailyEl.innerHTML = emptyMsg;
           }
