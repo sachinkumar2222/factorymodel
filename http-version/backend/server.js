@@ -674,6 +674,13 @@ async function forwardControl(req, res, endpoint) {
   try {
     const result = await esp32Post(endpoint);
 
+    // Sync actuator state immediately even if ESP32 didn't include full result.state
+    const match = String(endpoint || "").match(/^\/api\/control\/(conveyor|lighting|mist1|mist2|heater)\/(on|off)$/);
+    if (match) {
+      if (!deviceState.actuators) deviceState.actuators = {};
+      deviceState.actuators[match[1]] = match[2] === "on";
+    }
+
     if (result && result.state) {
       const incomingState = normalizeCoolingTowerSensorMapping(result.state);
 
@@ -684,9 +691,10 @@ async function forwardControl(req, res, endpoint) {
         online: true,
         lastSeen: new Date().toISOString()
       };
-
-      broadcastState();
     }
+
+    broadcastState();
+    setTimeout(pollEsp32Status, 350);
 
     res.json({
       success: true,
@@ -705,6 +713,44 @@ async function forwardControl(req, res, endpoint) {
     });
   }
 }
+
+let esp32PollInFlight = false;
+async function pollEsp32Status() {
+  if (esp32PollInFlight) return;
+  const lastTelMs = deviceState.lastTelemetry ? Date.parse(deviceState.lastTelemetry) : 0;
+  if (lastTelMs && Date.now() - lastTelMs < 3500) return;
+
+  esp32PollInFlight = true;
+  try {
+    const controller = new AbortController();
+    const timer = setTimeout(() => controller.abort(), 2000);
+    const headers = {};
+    if (DEVICE_KEY) headers["X-Device-Key"] = DEVICE_KEY;
+    const resp = await fetch(`${ESP32_URL}/api/status`, { headers, signal: controller.signal });
+    clearTimeout(timer);
+    if (!resp.ok) return;
+    const json = await resp.json();
+    const incomingState = normalizeCoolingTowerSensorMapping(json.state || json);
+    if (!incomingState || (!incomingState.sensors && !incomingState.actuators)) return;
+
+    deviceState = {
+      ...deviceState,
+      ...incomingState,
+      deviceId: incomingState.deviceId || DEVICE_ID,
+      online: true,
+      lastSeen: new Date().toISOString()
+    };
+    saveTelemetryHistory(deviceState);
+    broadcastState();
+  } catch {
+    // ESP32 unreachable on this network; ignore silently
+  } finally {
+    esp32PollInFlight = false;
+  }
+}
+
+setInterval(pollEsp32Status, 3000);
+pollEsp32Status();
 
 
 /* ============================================================
@@ -3789,6 +3835,7 @@ function lightingUnifiedDisplayPage() {
     }
 
     function formatWatts(v) {
+      if (v === null || v === undefined || v === '') return '--';
       const n = Number(v);
       if (Number.isNaN(n)) return '--';
       return (Math.abs(n) < 0.005 ? 0 : n).toFixed(2);
@@ -4098,9 +4145,13 @@ function lightingUnifiedDisplayPage() {
         const sensors = state.sensors || {};
         const actuators = state.actuators || {};
 
-        const lightPwr = Number(sensors.lightingPowerW);
-        const convPwr = Number(sensors.conveyorPowerW);
-        const totalPwr = Number(sensors.powerW ?? ((Number.isNaN(lightPwr) ? 0 : lightPwr) + (Number.isNaN(convPwr) ? 0 : convPwr)));
+        const hasLightPwr = sensors.lightingPowerW !== null && sensors.lightingPowerW !== undefined;
+        const hasConvPwr = sensors.conveyorPowerW !== null && sensors.conveyorPowerW !== undefined;
+        const lightPwr = hasLightPwr ? Number(sensors.lightingPowerW) : null;
+        const convPwr = hasConvPwr ? Number(sensors.conveyorPowerW) : null;
+        const totalPwr = (sensors.powerW !== null && sensors.powerW !== undefined)
+          ? Number(sensors.powerW)
+          : ((hasLightPwr || hasConvPwr) ? ((lightPwr || 0) + (convPwr || 0)) : null);
 
         if (lightPwrEl) {
           lightPwrEl.textContent = formatWatts(lightPwr);
@@ -4112,8 +4163,8 @@ function lightingUnifiedDisplayPage() {
           kpiTotalEl.textContent = formatWatts(totalPwr) + ' W';
         }
 
-        // Stream live readings directly onto the 1H graph every 2s
-        if (currentRange === '1h' && !Number.isNaN(lightPwr)) {
+        // Stream live readings directly onto the 1H graph every 2s (only when genuine telemetry is present)
+        if (currentRange === '1h' && hasLightPwr && !Number.isNaN(lightPwr)) {
           const last = cachedRows[cachedRows.length - 1];
           const lastTs = last ? Number(last.timestamp || 0) : 0;
           const nowTs = Math.max(Math.floor(Date.now() / 1000), lastTs + 2);
