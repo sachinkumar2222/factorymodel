@@ -3426,7 +3426,7 @@ function lightingUnifiedDisplayPage() {
       flex-shrink: 0;
     }
     .kpi-val {
-      font-size: 24px;
+      font-size: 26px;
       font-weight: 800;
       color: #ffffff;
       font-variant-numeric: tabular-nums;
@@ -3476,7 +3476,7 @@ function lightingUnifiedDisplayPage() {
       flex-wrap: nowrap;
     }
     .billing-main-val {
-      font-size: 28px;
+      font-size: 30px;
       font-weight: 800;
       color: #ffffff;
       font-variant-numeric: tabular-nums;
@@ -3488,7 +3488,7 @@ function lightingUnifiedDisplayPage() {
       background: rgba(34, 211, 238, 0.16);
       border: 1px solid rgba(34, 211, 238, 0.55);
       color: #38bdf8;
-      font-size: 18px;
+      font-size: 20px;
       font-weight: 800;
       padding: 4px 12px;
       border-radius: 999px;
@@ -3512,13 +3512,13 @@ function lightingUnifiedDisplayPage() {
       gap: 2px;
     }
     .billing-stat-label {
-      font-size: 22px;
+      font-size: 24px;
       font-weight: 800;
       text-transform: uppercase;
       letter-spacing: 0.02em;
     }
     .billing-stat-val {
-      font-size: 24px;
+      font-size: 26px;
       font-weight: 800;
       color: #ffffff;
       font-variant-numeric: tabular-nums;
