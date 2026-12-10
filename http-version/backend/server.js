@@ -5434,7 +5434,7 @@ function productionMesDisplayPage() {
             const shiftsHtml = shifts.map(s => {
               const pct = Math.round((s.output / maxShift) * 100);
               return '<div class="bar-row">' +
-                '<span class="bar-label" style="min-width:155px;">' + s.label + '</span>' +
+                '<span class="bar-label" style="width:235px; min-width:235px; text-align:left;">' + s.label + '</span>' +
                 '<div class="bar-track"><div class="bar-fill" style="width:' + pct + '%; background: linear-gradient(90deg, #ff9e00, #34d399);"></div></div>' +
                 '<span class="bar-val">' + s.output + ' pcs</span>' +
               '</div>';
