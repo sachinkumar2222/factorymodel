@@ -3722,18 +3722,18 @@ function energyAnalysisDisplayPage() {
       min-width: 0;
       flex-direction: column;
       gap: 12px;
-      border-left: 1px solid rgba(52, 211, 153, 0.25);
-      padding-left: 16px;
+      border-right: 1px solid rgba(52, 211, 153, 0.25);
+      padding-right: 16px;
     }
 
     @media (max-width: 720px) {
       .card { flex-direction: column; }
       .energy-left { max-width: 100%; }
       .history-panel {
-        border-left: none;
-        padding-left: 0;
-        border-top: 1px solid rgba(52, 211, 153, 0.25);
-        padding-top: 12px;
+        border-right: none;
+        padding-right: 0;
+        border-bottom: 1px solid rgba(52, 211, 153, 0.25);
+        padding-bottom: 12px;
       }
     }
 
@@ -3979,6 +3979,35 @@ function energyAnalysisDisplayPage() {
 <body>
   <div class="card-wrap">
     <div class="card">
+      <div class="history-panel">
+        <div class="range-group">
+          <button class="range-btn active" onclick="setRange('1h', this)">1H</button>
+          <button class="range-btn" onclick="setRange('1d', this)">1D</button>
+          <button class="range-btn" onclick="setRange('1w', this)">1W</button>
+          <button class="range-btn" onclick="setRange('1m', this)">1M</button>
+        </div>
+
+        <div class="kpi-strip">
+          <div class="kpi-pill">
+            <span class="kpi-name"><span class="kpi-dot" style="background:#facc15;box-shadow:0 0 6px #facc15;"></span>Light Power</span>
+            <span class="kpi-val" id="kpi-light">-- W</span>
+          </div>
+          <div class="kpi-pill">
+            <span class="kpi-name"><span class="kpi-dot" style="background:#22d3ee;box-shadow:0 0 6px #22d3ee;"></span>Conveyor</span>
+            <span class="kpi-val" id="kpi-conv">-- W</span>
+          </div>
+          <div class="kpi-pill">
+            <span class="kpi-name"><span class="kpi-dot" style="background:#fb7185;box-shadow:0 0 6px #fb7185;"></span>Total Power</span>
+            <span class="kpi-val" id="kpi-total">-- W</span>
+          </div>
+        </div>
+
+        <div class="chart-box">
+          <canvas id="powerCanvas"></canvas>
+          <div class="chart-tooltip" id="chartTooltip"></div>
+        </div>
+      </div>
+
       <div class="energy-left">
         <div class="billing-box">
           <div class="billing-header">
@@ -4018,35 +4047,6 @@ function energyAnalysisDisplayPage() {
               <span class="billing-stat-val" id="kpi-runtime">0s</span>
             </div>
           </div>
-        </div>
-      </div>
-
-      <div class="history-panel">
-        <div class="range-group">
-          <button class="range-btn active" onclick="setRange('1h', this)">1H</button>
-          <button class="range-btn" onclick="setRange('1d', this)">1D</button>
-          <button class="range-btn" onclick="setRange('1w', this)">1W</button>
-          <button class="range-btn" onclick="setRange('1m', this)">1M</button>
-        </div>
-
-        <div class="kpi-strip">
-          <div class="kpi-pill">
-            <span class="kpi-name"><span class="kpi-dot" style="background:#facc15;box-shadow:0 0 6px #facc15;"></span>Light Power</span>
-            <span class="kpi-val" id="kpi-light">-- W</span>
-          </div>
-          <div class="kpi-pill">
-            <span class="kpi-name"><span class="kpi-dot" style="background:#22d3ee;box-shadow:0 0 6px #22d3ee;"></span>Conveyor</span>
-            <span class="kpi-val" id="kpi-conv">-- W</span>
-          </div>
-          <div class="kpi-pill">
-            <span class="kpi-name"><span class="kpi-dot" style="background:#fb7185;box-shadow:0 0 6px #fb7185;"></span>Total Power</span>
-            <span class="kpi-val" id="kpi-total">-- W</span>
-          </div>
-        </div>
-
-        <div class="chart-box">
-          <canvas id="powerCanvas"></canvas>
-          <div class="chart-tooltip" id="chartTooltip"></div>
         </div>
       </div>
     </div>
