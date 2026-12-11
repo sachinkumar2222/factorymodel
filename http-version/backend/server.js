@@ -670,8 +670,83 @@ async function setConveyorState(enable) {
   }
 }
 
+const HEATER_CUTOFF_TEMP_C = 33;
+let heaterAutoOffInFlight = false;
+let lastHeaterAutoOffAt = 0;
+let lastSwitchyardTempC = null;
+
+async function enforceHeaterSafetyCutoff(source = "telemetry") {
+  const tempC = Number(deviceState?.sensors?.temperatureC);
+  const prevTempC = lastSwitchyardTempC;
+  if (Number.isFinite(tempC)) {
+    lastSwitchyardTempC = tempC;
+  }
+
+  if (!Number.isFinite(tempC) || tempC < HEATER_CUTOFF_TEMP_C) {
+    return false;
+  }
+
+  const heaterWasOn = Boolean(deviceState?.actuators?.heater);
+  const crossedThreshold = prevTempC !== null && prevTempC < HEATER_CUTOFF_TEMP_C && tempC >= HEATER_CUTOFF_TEMP_C;
+
+  if (heaterWasOn) {
+    if (!deviceState.actuators) deviceState.actuators = {};
+    deviceState.actuators.heater = false;
+    broadcastState();
+    console.log(`[SAFETY] Switchyard temp ${tempC.toFixed(1)}°C >= ${HEATER_CUTOFF_TEMP_C}°C (${source}) — turning heater OFF`);
+  }
+
+  const now = Date.now();
+  if ((heaterWasOn || crossedThreshold) && !heaterAutoOffInFlight && (now - lastHeaterAutoOffAt > 1200)) {
+    heaterAutoOffInFlight = true;
+    lastHeaterAutoOffAt = now;
+    try {
+      const result = await esp32Post("/api/control/heater/off");
+      if (result && result.state) {
+        const incomingState = normalizeCoolingTowerSensorMapping(result.state);
+        deviceState = {
+          ...deviceState,
+          ...incomingState,
+          actuators: {
+            ...(deviceState.actuators || {}),
+            ...(incomingState.actuators || {}),
+            heater: false
+          },
+          deviceId: incomingState.deviceId || DEVICE_ID,
+          online: true,
+          lastSeen: new Date().toISOString()
+        };
+      } else {
+        if (!deviceState.actuators) deviceState.actuators = {};
+        deviceState.actuators.heater = false;
+      }
+      broadcastState();
+    } catch (err) {
+      console.error(`[SAFETY] Failed to send heater OFF to ESP32:`, err.message);
+    } finally {
+      heaterAutoOffInFlight = false;
+    }
+  }
+  return true;
+}
+
 async function forwardControl(req, res, endpoint) {
   try {
+    if (endpoint === "/api/control/heater/on") {
+      const tempC = Number(deviceState?.sensors?.temperatureC);
+      if (Number.isFinite(tempC) && tempC >= HEATER_CUTOFF_TEMP_C) {
+        if (!deviceState.actuators) deviceState.actuators = {};
+        deviceState.actuators.heater = false;
+        broadcastState();
+        esp32Post("/api/control/heater/off").catch(() => {});
+        return res.status(409).json({
+          success: false,
+          endpoint,
+          error: `Heater blocked: switchyard temperature is ${tempC.toFixed(1)}°C (>= ${HEATER_CUTOFF_TEMP_C}°C)`
+        });
+      }
+    }
+
     const result = await esp32Post(endpoint);
 
     // Sync actuator state immediately even if ESP32 didn't include full result.state
@@ -693,6 +768,7 @@ async function forwardControl(req, res, endpoint) {
       };
     }
 
+    await enforceHeaterSafetyCutoff("control");
     broadcastState();
     setTimeout(pollEsp32Status, 350);
 
@@ -706,7 +782,15 @@ async function forwardControl(req, res, endpoint) {
     console.error(`[CONTROL ERROR] ${endpoint}`);
     console.error(error.message);
 
-    res.status(500).json({
+    if (endpoint === "/api/control/heater/on") {
+      if (!deviceState.actuators) deviceState.actuators = {};
+      deviceState.actuators.heater = false;
+      broadcastState();
+      setTimeout(pollEsp32Status, 200);
+    }
+
+    const status = String(error.message || "").includes("HTTP 409") ? 409 : 500;
+    res.status(status).json({
       success: false,
       endpoint,
       error: error.message
@@ -740,6 +824,7 @@ async function pollEsp32Status() {
       online: true,
       lastSeen: new Date().toISOString()
     };
+    await enforceHeaterSafetyCutoff("poll");
     saveTelemetryHistory(deviceState);
     broadcastState();
   } catch {
@@ -845,6 +930,9 @@ app.post("/api/device/telemetry", (req, res) => {
     if (deviceState.camera) {
       deviceState.camera.connected = wasCameraConnected;
     }
+
+    // Enforce heater safety cutoff at >= 33°C before persisting & broadcasting
+    enforceHeaterSafetyCutoff("telemetry");
 
     // Persist only genuine ESP32 telemetry.
     saveTelemetryHistory(deviceState);
@@ -2780,10 +2868,15 @@ function iframeDisplayPage(arg1, arg2, arg3, arg4) {
         btnOff.className = 'state-btn btn-off' + (!isOn ? ' active-off' : '');
       }
       try {
-        await fetch(endpoint, { method: 'POST' });
-        setTimeout(updateDisplay, 400);
+        const resp = await fetch(endpoint, { method: 'POST' });
+        if (!resp.ok) {
+          updateDisplay();
+        } else {
+          setTimeout(updateDisplay, 400);
+        }
       } catch (err) {
         console.error('Trigger switch error:', err);
+        updateDisplay();
       }
     }
 
