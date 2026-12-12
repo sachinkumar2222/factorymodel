@@ -675,19 +675,26 @@ let heaterAutoOffInFlight = false;
 let lastHeaterAutoOffAt = 0;
 let lastSwitchyardTempC = null;
 
+function isHeaterCutoffTemp(tempC) {
+  if (tempC === null || tempC === undefined || tempC === "") return false;
+  const num = Number(tempC);
+  return Number.isFinite(num) && Number(num.toFixed(1)) >= HEATER_CUTOFF_TEMP_C;
+}
+
 async function enforceHeaterSafetyCutoff(source = "telemetry") {
-  const tempC = Number(deviceState?.sensors?.temperatureC);
+  const rawTemp = deviceState?.sensors?.temperatureC;
+  const tempC = (rawTemp === null || rawTemp === undefined || rawTemp === "") ? NaN : Number(rawTemp);
   const prevTempC = lastSwitchyardTempC;
   if (Number.isFinite(tempC)) {
     lastSwitchyardTempC = tempC;
   }
 
-  if (!Number.isFinite(tempC) || tempC < HEATER_CUTOFF_TEMP_C) {
+  if (!isHeaterCutoffTemp(tempC)) {
     return false;
   }
 
   const heaterWasOn = Boolean(deviceState?.actuators?.heater);
-  const crossedThreshold = prevTempC !== null && prevTempC < HEATER_CUTOFF_TEMP_C && tempC >= HEATER_CUTOFF_TEMP_C;
+  const crossedThreshold = prevTempC !== null && !isHeaterCutoffTemp(prevTempC) && isHeaterCutoffTemp(tempC);
 
   if (heaterWasOn) {
     if (!deviceState.actuators) deviceState.actuators = {};
@@ -733,8 +740,9 @@ async function enforceHeaterSafetyCutoff(source = "telemetry") {
 async function forwardControl(req, res, endpoint) {
   try {
     if (endpoint === "/api/control/heater/on") {
-      const tempC = Number(deviceState?.sensors?.temperatureC);
-      if (Number.isFinite(tempC) && tempC >= HEATER_CUTOFF_TEMP_C) {
+      const rawTemp = deviceState?.sensors?.temperatureC;
+      if (isHeaterCutoffTemp(rawTemp)) {
+        const tempC = Number(rawTemp);
         if (!deviceState.actuators) deviceState.actuators = {};
         deviceState.actuators.heater = false;
         broadcastState();
@@ -2410,7 +2418,8 @@ function iframeDisplayPage(arg1, arg2, arg3, arg4) {
           <button class="state-btn btn-on" id="btn-on" onclick="triggerSwitch('on')">ON</button>
           <button class="state-btn btn-off" id="btn-off" onclick="triggerSwitch('off')">OFF</button>
         </div>
-      </div>`
+      </div>
+      <div id="switch-msg" style="display:none;font-size:12px;font-weight:700;color:#fecaca;text-align:center;line-height:1.25;padding:2px 4px;"></div>`
       : `
       <div class="control-row">
         <div class="btn-group">
@@ -2804,13 +2813,15 @@ function iframeDisplayPage(arg1, arg2, arg3, arg4) {
           if (valEl) valEl.textContent = value;
           if (customTheme) cardEl.className = 'card theme-' + customTheme;
         } else if (type === 'switch') {
-          const strVal = String(value).trim().toUpperCase();
-          const isOn = strVal === 'ON' || strVal === 'TRUE' || strVal === '1';
-          const btnOn = document.getElementById('btn-on');
-          const btnOff = document.getElementById('btn-off');
-          if (btnOn && btnOff) {
-            btnOn.className = 'state-btn btn-on' + (isOn ? ' active-on' : '');
-            btnOff.className = 'state-btn btn-off' + (!isOn ? ' active-off' : '');
+          if (!switchInFlight) {
+            const strVal = String(value).trim().toUpperCase();
+            const isOn = strVal === 'ON' || strVal === 'TRUE' || strVal === '1';
+            const btnOn = document.getElementById('btn-on');
+            const btnOff = document.getElementById('btn-off');
+            if (btnOn && btnOff) {
+              btnOn.className = 'state-btn btn-on' + (isOn ? ' active-on' : '');
+              btnOff.className = 'state-btn btn-off' + (!isOn ? ' active-off' : '');
+            }
           }
           if (customTheme) cardEl.className = 'card theme-' + customTheme;
         } else if (type === 'laser') {
@@ -2856,26 +2867,52 @@ function iframeDisplayPage(arg1, arg2, arg3, arg4) {
       }
     }
 
+    let switchInFlight = false;
+    let switchMsgTimer = null;
+
+    function showSwitchMsg(msg) {
+      const el = document.getElementById('switch-msg');
+      if (!el) return;
+      el.textContent = msg || '';
+      el.style.display = msg ? 'block' : 'none';
+      if (switchMsgTimer) clearTimeout(switchMsgTimer);
+      if (msg) {
+        switchMsgTimer = setTimeout(() => {
+          el.style.display = 'none';
+        }, 4000);
+      }
+    }
+
     async function triggerSwitch(action) {
       const controlBase = ${JSON.stringify(controlBase)};
-      if (!controlBase) return;
+      if (!controlBase || switchInFlight) return;
       const endpoint = controlBase + '/' + action;
       const btnOn = document.getElementById('btn-on');
       const btnOff = document.getElementById('btn-off');
       const isOn = action === 'on';
+      switchInFlight = true;
+      showSwitchMsg('');
       if (btnOn && btnOff) {
         btnOn.className = 'state-btn btn-on' + (isOn ? ' active-on' : '');
         btnOff.className = 'state-btn btn-off' + (!isOn ? ' active-off' : '');
       }
       try {
         const resp = await fetch(endpoint, { method: 'POST' });
-        if (!resp.ok) {
+        const data = await resp.json().catch(() => ({}));
+        if (!resp.ok || data.success === false) {
+          showSwitchMsg(data.error || ('Command failed (' + resp.status + ')'));
+          switchInFlight = false;
           updateDisplay();
         } else {
-          setTimeout(updateDisplay, 400);
+          setTimeout(() => {
+            switchInFlight = false;
+            updateDisplay();
+          }, 400);
         }
       } catch (err) {
         console.error('Trigger switch error:', err);
+        showSwitchMsg('Backend unreachable');
+        switchInFlight = false;
         updateDisplay();
       }
     }
