@@ -81,6 +81,17 @@ db.exec(`
 
   CREATE INDEX IF NOT EXISTS idx_batch_status
   ON batch_management(status);
+
+  CREATE TABLE IF NOT EXISTS switchyard_alerts (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    severity TEXT DEFAULT 'CRITICAL',
+    title TEXT NOT NULL,
+    message TEXT NOT NULL,
+    temp_c REAL NOT NULL,
+    acknowledged INTEGER DEFAULT 0,
+    created_at TEXT NOT NULL,
+    acked_at TEXT
+  );
 `);
 
 console.log(`[SQLITE] Database ready: ${DB_PATH}`);
@@ -674,11 +685,33 @@ const HEATER_CUTOFF_TEMP_C = 33;
 let heaterAutoOffInFlight = false;
 let lastHeaterAutoOffAt = 0;
 let lastSwitchyardTempC = null;
+let activeOverheatEpisode = false;
 
 function isHeaterCutoffTemp(tempC) {
   if (tempC === null || tempC === undefined || tempC === "") return false;
   const num = Number(tempC);
   return Number.isFinite(num) && Number(num.toFixed(1)) >= HEATER_CUTOFF_TEMP_C;
+}
+
+function recordSwitchyardAlertIfNeeded(tempC) {
+  if (!Number.isFinite(tempC)) return;
+  if (tempC < HEATER_CUTOFF_TEMP_C - 0.5) {
+    activeOverheatEpisode = false;
+    return;
+  }
+  if (!isHeaterCutoffTemp(tempC) || activeOverheatEpisode) return;
+
+  activeOverheatEpisode = true;
+  try {
+    const rounded = Number(tempC.toFixed(2));
+    const msg = `Switchyard reached ${rounded.toFixed(1)} °C (limit ${HEATER_CUTOFF_TEMP_C.toFixed(1)} °C). High temperature can damage switchyard equipment. Heater has been automatically turned OFF.`;
+    db.prepare(`
+      INSERT INTO switchyard_alerts (severity, title, message, temp_c, acknowledged, created_at)
+      VALUES ('CRITICAL', 'Critical Switchyard Temp', ?, ?, 0, ?)
+    `).run(msg, rounded, new Date().toISOString());
+  } catch (err) {
+    console.error("[ALERTS] Failed to record switchyard alert:", err.message);
+  }
 }
 
 async function enforceHeaterSafetyCutoff(source = "telemetry") {
@@ -688,6 +721,8 @@ async function enforceHeaterSafetyCutoff(source = "telemetry") {
   if (Number.isFinite(tempC)) {
     lastSwitchyardTempC = tempC;
   }
+
+  recordSwitchyardAlertIfNeeded(tempC);
 
   if (!isHeaterCutoffTemp(tempC)) {
     return false;
@@ -2965,6 +3000,631 @@ app.get("/display/switchyard-temp", (req, res) => {
   );
 });
 
+/* ---------- 1b. Switchyard Overheat Alert Notifications Card (>= 33°C) ---------- */
+function getSwitchyardAlertsPayload() {
+  const alerts = db.prepare(`
+    SELECT id, severity, title, message, temp_c, acknowledged, created_at, acked_at
+    FROM switchyard_alerts
+    ORDER BY id DESC
+    LIMIT 20
+  `).all();
+  const unackedRow = db.prepare(`SELECT COUNT(*) AS cnt FROM switchyard_alerts WHERE acknowledged = 0`).get();
+  const unackedCount = Number(unackedRow?.cnt || 0);
+  return { alerts, unackedCount };
+}
+
+app.get("/api/alerts", (req, res) => {
+  try {
+    const payload = getSwitchyardAlertsPayload();
+    res.json({ success: true, ...payload });
+  } catch (err) {
+    res.status(500).json({ success: false, error: err.message });
+  }
+});
+
+app.post("/api/alerts/:id/ack", (req, res) => {
+  try {
+    const id = Number(req.params.id);
+    if (!Number.isFinite(id)) {
+      return res.status(400).json({ success: false, error: "Invalid alert ID" });
+    }
+    db.prepare(`UPDATE switchyard_alerts SET acknowledged = 1, acked_at = ? WHERE id = ?`)
+      .run(new Date().toISOString(), id);
+    res.json({ success: true, ...getSwitchyardAlertsPayload() });
+  } catch (err) {
+    res.status(500).json({ success: false, error: err.message });
+  }
+});
+
+app.post("/api/alerts/ack-all", (req, res) => {
+  try {
+    db.prepare(`UPDATE switchyard_alerts SET acknowledged = 1, acked_at = ? WHERE acknowledged = 0`)
+      .run(new Date().toISOString());
+    res.json({ success: true, ...getSwitchyardAlertsPayload() });
+  } catch (err) {
+    res.status(500).json({ success: false, error: err.message });
+  }
+});
+
+function switchyardAlertDisplayPage() {
+  return `<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate" />
+  <meta http-equiv="Pragma" content="no-cache" />
+  <meta http-equiv="Expires" content="0" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Switchyard Notifications</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    html, body {
+      background: transparent !important;
+      overflow: hidden;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      user-select: none;
+      width: 100%;
+      height: 100%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+    ::-webkit-scrollbar { width: 4px; }
+    ::-webkit-scrollbar-thumb { background: rgba(255, 255, 255, 0.2); border-radius: 4px; }
+
+    .card-wrap {
+      padding: 6px;
+      width: 100%;
+      max-width: 560px;
+    }
+    .card {
+      width: 100%;
+      border-radius: 18px;
+      padding: 18px;
+      color: #ffffff;
+      backdrop-filter: blur(22px) saturate(180%);
+      -webkit-backdrop-filter: blur(22px) saturate(180%);
+      background: linear-gradient(155deg, rgba(16, 16, 22, 0.88) 0%, rgba(10, 10, 14, 0.92) 100%);
+      border: 1.5px solid rgba(249, 115, 22, 0.55);
+      box-shadow: 0 14px 36px rgba(0, 0, 0, 0.7), 0 0 22px rgba(249, 115, 22, 0.18);
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+    .card.has-unacked {
+      border-color: rgba(239, 68, 68, 0.85);
+      box-shadow: 0 14px 36px rgba(0, 0, 0, 0.75), 0 0 28px rgba(239, 68, 68, 0.35);
+    }
+
+    /* Header */
+    .notif-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+    .notif-title-group {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+    .bell-box {
+      width: 38px;
+      height: 38px;
+      border-radius: 10px;
+      background: rgba(225, 29, 72, 0.2);
+      border: 1px solid rgba(244, 63, 94, 0.45);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 20px;
+      flex-shrink: 0;
+    }
+    .notif-title {
+      font-size: 22px;
+      font-weight: 800;
+      letter-spacing: 0.04em;
+      color: #fb923c;
+      text-transform: uppercase;
+    }
+    .new-pill {
+      font-size: 16px;
+      font-weight: 800;
+      padding: 4px 12px;
+      border-radius: 999px;
+      background: #e11d48;
+      color: #ffffff;
+      letter-spacing: 0.04em;
+      white-space: nowrap;
+    }
+    .new-pill.clear {
+      background: rgba(16, 185, 129, 0.2);
+      color: #6ee7b7;
+      border: 1px solid rgba(16, 185, 129, 0.4);
+    }
+    .mark-all-btn {
+      font-size: 18px;
+      font-weight: 800;
+      padding: 6px 14px;
+      border-radius: 10px;
+      background: rgba(234, 179, 8, 0.14);
+      border: 1px solid rgba(250, 204, 21, 0.55);
+      color: #fde047;
+      cursor: pointer;
+      letter-spacing: 0.04em;
+      white-space: nowrap;
+      transition: all 0.15s ease;
+    }
+    .mark-all-btn:hover { background: rgba(234, 179, 8, 0.28); }
+    .mark-all-btn:disabled { opacity: 0.4; cursor: default; }
+
+    /* Alert List */
+    .alert-list {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      max-height: 290px;
+      overflow-y: auto;
+    }
+    .alert-item {
+      border-radius: 14px;
+      padding: 12px 14px;
+      background: rgba(255, 255, 255, 0.03);
+      border: 1px solid rgba(255, 255, 255, 0.1);
+      border-left: 4px solid #e11d48;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      cursor: pointer;
+      transition: background 0.15s ease;
+    }
+    .alert-item:hover { background: rgba(255, 255, 255, 0.06); }
+    .alert-item.unacked {
+      background: rgba(136, 19, 55, 0.28);
+      border-color: rgba(244, 63, 94, 0.65);
+      border-left: 4px solid #f43f5e;
+    }
+    .item-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+    .item-left {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      min-width: 0;
+    }
+    .unacked-dot {
+      width: 9px;
+      height: 9px;
+      border-radius: 50%;
+      background: #f43f5e;
+      box-shadow: 0 0 8px #f43f5e;
+      flex-shrink: 0;
+    }
+    .crit-badge {
+      font-size: 15px;
+      font-weight: 900;
+      padding: 3px 9px;
+      border-radius: 6px;
+      background: #e11d48;
+      color: #ffffff;
+      letter-spacing: 0.04em;
+      flex-shrink: 0;
+    }
+    .item-title {
+      font-size: 20px;
+      font-weight: 800;
+      color: #ffffff;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .item-time {
+      font-size: 16px;
+      font-weight: 600;
+      color: #94a3b8;
+      white-space: nowrap;
+      flex-shrink: 0;
+    }
+    .item-bottom {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+    .item-desc {
+      font-size: 18px;
+      color: #cbd5e1;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .ack-btn {
+      font-size: 16px;
+      font-weight: 800;
+      padding: 5px 12px;
+      border-radius: 8px;
+      background: rgba(234, 179, 8, 0.2);
+      border: 1px solid rgba(250, 204, 21, 0.5);
+      color: #fde047;
+      cursor: pointer;
+      flex-shrink: 0;
+    }
+    .ack-btn:hover { background: rgba(234, 179, 8, 0.38); }
+    .view-btn {
+      font-size: 16px;
+      font-weight: 800;
+      color: #facc15;
+      background: none;
+      border: none;
+      cursor: pointer;
+      white-space: nowrap;
+      flex-shrink: 0;
+    }
+
+    .empty-state {
+      padding: 24px 14px;
+      text-align: center;
+      color: #94a3b8;
+      font-size: 20px;
+      font-weight: 600;
+      border-radius: 12px;
+      background: rgba(255, 255, 255, 0.03);
+      border: 1px dashed rgba(255, 255, 255, 0.12);
+    }
+
+    /* Detail View */
+    .detail-view {
+      display: none;
+      flex-direction: column;
+      gap: 14px;
+    }
+    .detail-view.active { display: flex; }
+    .list-view.hidden { display: none; }
+
+    .detail-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+    .detail-crit {
+      font-size: 16px;
+      font-weight: 900;
+      padding: 5px 12px;
+      border-radius: 8px;
+      background: #e11d48;
+      color: #ffffff;
+      letter-spacing: 0.05em;
+    }
+    .close-btn {
+      font-size: 18px;
+      font-weight: 800;
+      padding: 6px 14px;
+      border-radius: 10px;
+      background: rgba(255, 255, 255, 0.08);
+      border: 1px solid rgba(255, 255, 255, 0.16);
+      color: #e2e8f0;
+      cursor: pointer;
+    }
+    .close-btn:hover { background: rgba(255, 255, 255, 0.16); }
+    .detail-title {
+      font-size: 26px;
+      font-weight: 900;
+      color: #facc15;
+      letter-spacing: 0.01em;
+    }
+    .detail-msg-box {
+      background: rgba(255, 255, 255, 0.04);
+      border: 1px solid rgba(255, 255, 255, 0.1);
+      border-radius: 12px;
+      padding: 14px;
+      font-size: 20px;
+      line-height: 1.45;
+      color: #e2e8f0;
+    }
+    .detail-meta-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 12px;
+    }
+    .meta-box {
+      background: rgba(255, 255, 255, 0.04);
+      border: 1px solid rgba(255, 255, 255, 0.1);
+      border-radius: 12px;
+      padding: 12px 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+    .meta-label {
+      font-size: 16px;
+      font-weight: 700;
+      color: #94a3b8;
+      letter-spacing: 0.05em;
+      text-transform: uppercase;
+    }
+    .meta-val {
+      font-size: 20px;
+      font-weight: 800;
+      color: #ffffff;
+    }
+    .meta-val.reading {
+      font-size: 26px;
+      color: #facc15;
+    }
+    .ack-cta-btn {
+      width: 100%;
+      padding: 14px;
+      border-radius: 12px;
+      border: none;
+      background: #facc15;
+      color: #0b1120;
+      font-size: 22px;
+      font-weight: 900;
+      letter-spacing: 0.05em;
+      text-transform: uppercase;
+      cursor: pointer;
+      transition: all 0.15s ease;
+    }
+    .ack-cta-btn:hover { background: #fde047; }
+    .ack-cta-btn:disabled {
+      background: rgba(16, 185, 129, 0.25);
+      color: #6ee7b7;
+      border: 1px solid rgba(16, 185, 129, 0.45);
+      cursor: default;
+    }
+  </style>
+</head>
+<body>
+  <div class="card-wrap">
+    <div class="card" id="main-card" onclick="unlockAudio()">
+      <!-- LIST VIEW -->
+      <div class="list-view" id="list-view">
+        <div class="notif-header">
+          <div class="notif-title-group">
+            <div class="bell-box">🔔</div>
+            <div class="notif-title">NOTIFICATIONS</div>
+            <div class="new-pill clear" id="new-pill">0 NEW</div>
+          </div>
+          <button class="mark-all-btn" id="mark-all-btn" onclick="ackAll(event)">MARK ALL</button>
+        </div>
+        <div class="alert-list" id="alert-list" style="margin-top:10px;">
+          <div class="empty-state">Checking switchyard alerts...</div>
+        </div>
+      </div>
+
+      <!-- DETAIL VIEW -->
+      <div class="detail-view" id="detail-view">
+        <div class="detail-top">
+          <span class="detail-crit" id="detail-severity">CRITICAL</span>
+          <button class="close-btn" onclick="closeDetail(event)">CLOSE</button>
+        </div>
+        <div class="detail-title" id="detail-title">Critical Switchyard Temp</div>
+        <div class="detail-msg-box" id="detail-msg"></div>
+        <div class="detail-meta-grid">
+          <div class="meta-box">
+            <div class="meta-label">TIMESTAMP</div>
+            <div class="meta-val" id="detail-time">--</div>
+          </div>
+          <div class="meta-box">
+            <div class="meta-label">TEMP READING</div>
+            <div class="meta-val reading" id="detail-reading">-- °C</div>
+          </div>
+        </div>
+        <button class="ack-cta-btn" id="detail-ack-btn" onclick="ackDetail(event)">ACKNOWLEDGE ALERT</button>
+      </div>
+    </div>
+  </div>
+
+  <audio id="alert-voice" src="/audio/switchyard-overheat.mp3" loop preload="auto"></audio>
+
+  <script>
+    let alertsCache = [];
+    let selectedAlertId = null;
+    let audioUnlocked = false;
+    let isPlayingAlarm = false;
+    let fallbackBeepTimer = null;
+    let audioCtx = null;
+    const voiceEl = document.getElementById('alert-voice');
+
+    function unlockAudio() {
+      if (audioUnlocked) return;
+      audioUnlocked = true;
+      if (voiceEl) {
+        voiceEl.play().then(() => {
+          if (!isPlayingAlarm) {
+            voiceEl.pause();
+            voiceEl.currentTime = 0;
+          }
+        }).catch(() => {});
+      }
+    }
+
+    function playFallbackBeep() {
+      try {
+        if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+        if (audioCtx.state === 'suspended') audioCtx.resume();
+        const osc = audioCtx.createOscillator();
+        const gain = audioCtx.createGain();
+        osc.type = 'sine';
+        osc.frequency.setValueAtTime(880, audioCtx.currentTime);
+        osc.frequency.setValueAtTime(660, audioCtx.currentTime + 0.18);
+        gain.gain.setValueAtTime(0.18, audioCtx.currentTime);
+        gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + 0.45);
+        osc.connect(gain);
+        gain.connect(audioCtx.destination);
+        osc.start();
+        osc.stop(audioCtx.currentTime + 0.45);
+      } catch {}
+    }
+
+    function startAlarmLoop() {
+      if (isPlayingAlarm) return;
+      isPlayingAlarm = true;
+      if (voiceEl) {
+        voiceEl.loop = true;
+        voiceEl.play().catch(() => {
+          if (!fallbackBeepTimer) {
+            playFallbackBeep();
+            fallbackBeepTimer = setInterval(playFallbackBeep, 3000);
+          }
+        });
+      }
+    }
+
+    function stopAlarmLoop() {
+      isPlayingAlarm = false;
+      if (voiceEl) {
+        voiceEl.pause();
+        voiceEl.currentTime = 0;
+      }
+      if (fallbackBeepTimer) {
+        clearInterval(fallbackBeepTimer);
+        fallbackBeepTimer = null;
+      }
+    }
+
+    function formatShortTime(iso) {
+      if (!iso) return '--';
+      return new Date(iso).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', second: '2-digit' });
+    }
+
+    function formatFullTime(iso) {
+      if (!iso) return '--';
+      return new Date(iso).toLocaleString();
+    }
+
+    function openDetail(id, ev) {
+      if (ev) ev.stopPropagation();
+      unlockAudio();
+      selectedAlertId = id;
+      renderDetail();
+      document.getElementById('list-view').classList.add('hidden');
+      document.getElementById('detail-view').classList.add('active');
+    }
+
+    function closeDetail(ev) {
+      if (ev) ev.stopPropagation();
+      selectedAlertId = null;
+      document.getElementById('detail-view').classList.remove('active');
+      document.getElementById('list-view').classList.remove('hidden');
+    }
+
+    function renderDetail() {
+      const item = alertsCache.find(a => a.id === selectedAlertId);
+      if (!item) return;
+      document.getElementById('detail-severity').textContent = item.severity || 'CRITICAL';
+      document.getElementById('detail-title').textContent = item.title;
+      document.getElementById('detail-msg').textContent = item.message;
+      document.getElementById('detail-time').textContent = formatFullTime(item.created_at);
+      document.getElementById('detail-reading').textContent = Number(item.temp_c).toFixed(2) + ' °C';
+      const btn = document.getElementById('detail-ack-btn');
+      if (item.acknowledged) {
+        btn.disabled = true;
+        btn.textContent = 'ACKNOWLEDGED ✓';
+      } else {
+        btn.disabled = false;
+        btn.textContent = 'ACKNOWLEDGE ALERT';
+      }
+    }
+
+    function renderList(unackedCount) {
+      const card = document.getElementById('main-card');
+      const pill = document.getElementById('new-pill');
+      const markAllBtn = document.getElementById('mark-all-btn');
+      const listEl = document.getElementById('alert-list');
+
+      if (unackedCount > 0) {
+        card.classList.add('has-unacked');
+        pill.className = 'new-pill';
+        pill.textContent = unackedCount + ' NEW';
+        markAllBtn.disabled = false;
+        startAlarmLoop();
+      } else {
+        card.classList.remove('has-unacked');
+        pill.className = 'new-pill clear';
+        pill.textContent = '0 NEW';
+        markAllBtn.disabled = true;
+        stopAlarmLoop();
+      }
+
+      if (!alertsCache.length) {
+        listEl.innerHTML = '<div class="empty-state">All clear — Switchyard temperature is normal (&lt; 33.0 °C)</div>';
+        return;
+      }
+
+      listEl.innerHTML = alertsCache.map(item => {
+        const isUnacked = !item.acknowledged;
+        return \`
+          <div class="alert-item \${isUnacked ? 'unacked' : ''}" onclick="openDetail(\${item.id}, event)">
+            <div class="item-top">
+              <div class="item-left">
+                \${isUnacked ? '<span class="unacked-dot"></span>' : ''}
+                <span class="crit-badge">\${item.severity || 'CRITICAL'}</span>
+                <span class="item-title">\${item.title}</span>
+              </div>
+              <span class="item-time">\${formatShortTime(item.created_at)}</span>
+            </div>
+            <div class="item-bottom">
+              <span class="item-desc">\${item.message}</span>
+              \${isUnacked
+                ? \`<button class="ack-btn" onclick="ackOne(\${item.id}, event)">ACK</button>\`
+                : \`<button class="view-btn" onclick="openDetail(\${item.id}, event)">VIEW &rarr;</button>\`}
+            </div>
+          </div>\`;
+      }).join('');
+    }
+
+    async function fetchAlerts() {
+      try {
+        const res = await fetch('/api/alerts', { cache: 'no-store' });
+        const data = await res.json();
+        if (!data.success) return;
+        alertsCache = data.alerts || [];
+        renderList(Number(data.unackedCount || 0));
+        if (selectedAlertId !== null) renderDetail();
+      } catch (err) {
+        console.error('Alert fetch error:', err);
+      }
+    }
+
+    async function ackOne(id, ev) {
+      if (ev) ev.stopPropagation();
+      unlockAudio();
+      await fetch('/api/alerts/' + id + '/ack', { method: 'POST' });
+      await fetchAlerts();
+    }
+
+    async function ackAll(ev) {
+      if (ev) ev.stopPropagation();
+      unlockAudio();
+      await fetch('/api/alerts/ack-all', { method: 'POST' });
+      await fetchAlerts();
+    }
+
+    async function ackDetail(ev) {
+      if (ev) ev.stopPropagation();
+      if (selectedAlertId === null) return;
+      unlockAudio();
+      await fetch('/api/alerts/' + selectedAlertId + '/ack', { method: 'POST' });
+      await fetchAlerts();
+      closeDetail();
+    }
+
+    fetchAlerts();
+    setInterval(fetchAlerts, 1500);
+  </script>
+</body>
+</html>`;
+}
+
+app.get(["/display/switchyard-alert", "/display/temp-alert"], (req, res) => {
+  res.send(switchyardAlertDisplayPage());
+});
+
 /* ============================================================
    COOLING TOWER UNIFIED CARD (Temp + Humidity + Mist ON/OFF)
    ============================================================ */
@@ -5033,10 +5693,10 @@ function productionMesDisplayPage() {
       box-sizing: border-box;
     }
 
-    /* Live 3-Col Metrics (Current Pcs, Total Output, Conveyor Power) */
+    /* Live 2-Col Metrics (Current Pcs, Total Output) */
     .metric-grid {
       display: grid;
-      grid-template-columns: repeat(3, 1fr);
+      grid-template-columns: repeat(2, 1fr);
       gap: 8px;
       width: 100%;
       box-sizing: border-box;
@@ -5565,13 +6225,6 @@ function productionMesDisplayPage() {
             <div class="metric-value-row">
               <span class="metric-value" id="live-life-val">--</span>
               <span class="metric-unit">pcs</span>
-            </div>
-          </div>
-          <div class="metric-box violet">
-            <span class="metric-label">Power</span>
-            <div class="metric-value-row">
-              <span class="metric-value" id="live-conv-pwr-val">0.00</span>
-              <span class="metric-unit">W</span>
             </div>
           </div>
         </div>
@@ -6928,6 +7581,7 @@ app.get("/display", (req, res) => {
     { path: "/display/cooling-tower-2", title: "Cooling Tower 2 (Temp + Hum + Mist)", theme: "Royal Blue" },
     { path: "/display/laser", title: "Laser Safety Fence (All 4 Zones)", theme: "Hazard Red" },
     { path: "/display/switchyard-temp", title: "Switchyard Temp", theme: "Flame Orange" },
+    { path: "/display/switchyard-alert", title: "Switchyard Overheat Alert (>= 33°C)", theme: "Hazard Red" },
     { path: "/display/heater-status", title: "Industrial Heater", theme: "Ruby Crimson" },
     { path: "/display/person1", title: "Person 1 Servo", theme: "Indigo Navy" },
     { path: "/display/person2", title: "Person 2 Servo", theme: "Hot Pink" },
