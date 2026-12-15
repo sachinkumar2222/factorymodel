@@ -3389,7 +3389,10 @@ function switchyardAlertDisplayPage() {
             <div class="notif-title">NOTIFICATIONS</div>
             <div class="new-pill clear" id="new-pill">0 NEW</div>
           </div>
-          <button class="mark-all-btn" id="mark-all-btn" onclick="ackAll(event)">MARK ALL</button>
+          <div style="display:flex;align-items:center;gap:8px;">
+            <button class="mark-all-btn" id="sound-btn" onclick="unlockAudio(event)" style="display:none;border-color:rgba(248,113,113,0.75);color:#fecaca;background:rgba(220,38,38,0.25);">🔇 SOUND</button>
+            <button class="mark-all-btn" id="mark-all-btn" onclick="ackAll(event)">MARK ALL</button>
+          </div>
         </div>
         <div class="alert-list" id="alert-list" style="margin-top:10px;">
           <div class="empty-state">Checking switchyard alerts...</div>
@@ -3424,22 +3427,37 @@ function switchyardAlertDisplayPage() {
   <script>
     let alertsCache = [];
     let selectedAlertId = null;
+    let currentUnackedCount = 0;
     let audioUnlocked = false;
     let isPlayingAlarm = false;
     let fallbackBeepTimer = null;
     let audioCtx = null;
     const voiceEl = document.getElementById('alert-voice');
+    const soundBtn = document.getElementById('sound-btn');
 
-    function unlockAudio() {
-      if (audioUnlocked) return;
+    function setSoundPrompt(show) {
+      if (soundBtn) {
+        soundBtn.style.display = show ? 'inline-block' : 'none';
+      }
+    }
+
+    function unlockAudio(ev) {
+      if (ev) ev.stopPropagation();
       audioUnlocked = true;
+      setSoundPrompt(false);
       if (voiceEl) {
+        voiceEl.loop = true;
         voiceEl.play().then(() => {
-          if (!isPlayingAlarm) {
+          if (currentUnackedCount > 0) {
+            isPlayingAlarm = true;
+          } else {
+            isPlayingAlarm = false;
             voiceEl.pause();
             voiceEl.currentTime = 0;
           }
-        }).catch(() => {});
+        }).catch(() => {
+          isPlayingAlarm = false;
+        });
       }
     }
 
@@ -3462,21 +3480,23 @@ function switchyardAlertDisplayPage() {
     }
 
     function startAlarmLoop() {
-      if (isPlayingAlarm) return;
-      isPlayingAlarm = true;
+      if (isPlayingAlarm && voiceEl && !voiceEl.paused) return;
       if (voiceEl) {
         voiceEl.loop = true;
-        voiceEl.play().catch(() => {
-          if (!fallbackBeepTimer) {
-            playFallbackBeep();
-            fallbackBeepTimer = setInterval(playFallbackBeep, 3000);
-          }
+        voiceEl.play().then(() => {
+          isPlayingAlarm = true;
+          audioUnlocked = true;
+          setSoundPrompt(false);
+        }).catch(() => {
+          isPlayingAlarm = false;
+          setSoundPrompt(true);
         });
       }
     }
 
     function stopAlarmLoop() {
       isPlayingAlarm = false;
+      setSoundPrompt(false);
       if (voiceEl) {
         voiceEl.pause();
         voiceEl.currentTime = 0;
@@ -3532,6 +3552,7 @@ function switchyardAlertDisplayPage() {
     }
 
     function renderList(unackedCount) {
+      currentUnackedCount = unackedCount;
       const card = document.getElementById('main-card');
       const pill = document.getElementById('new-pill');
       const markAllBtn = document.getElementById('mark-all-btn');
@@ -7439,65 +7460,85 @@ function laserCombinedDisplayPage() {
   </div>
 
   <script>
+    function applyLaserState(state) {
+      if (!state) return;
+      const zones = state.laserZones || {};
+
+      const z1 = String(zones.zone1 || 'SAFE').trim().toUpperCase();
+      const z2 = String(zones.zone2 || 'SAFE').trim().toUpperCase();
+      const z3 = String(zones.zone3 || 'SAFE').trim().toUpperCase();
+      const z4 = String(zones.zone4 || 'SAFE').trim().toUpperCase();
+
+      const z1Pill = document.getElementById('zone1-pill');
+      const z2Pill = document.getElementById('zone2-pill');
+      const z3Pill = document.getElementById('zone3-pill');
+      const z4Pill = document.getElementById('zone4-pill');
+      const overall = document.getElementById('overall-status');
+      const cardEl = document.getElementById('card');
+
+      function setPill(pill, val) {
+        if (!pill) return;
+        pill.textContent = val;
+        if (val === 'SAFE') {
+          pill.className = 'zone-pill safe';
+        } else if (val === 'INTRUSION') {
+          pill.className = 'zone-pill intrusion';
+        } else {
+          pill.className = 'zone-pill';
+          pill.style.background = '#f59e0b';
+          pill.style.color = '#fff';
+        }
+      }
+
+      setPill(z1Pill, z1);
+      setPill(z2Pill, z2);
+      setPill(z3Pill, z3);
+      setPill(z4Pill, z4);
+
+      const hasIntrusion = z1 === 'INTRUSION' || z2 === 'INTRUSION' || z3 === 'INTRUSION' || z4 === 'INTRUSION';
+      if (hasIntrusion) {
+        cardEl.className = 'card theme-laser-intrusion';
+        if (overall) {
+          overall.textContent = 'ALERT';
+          overall.className = 'status-summary-badge intrusion';
+        }
+      } else {
+        cardEl.className = 'card theme-laser-safe';
+        if (overall) {
+          overall.textContent = 'ALL SAFE';
+          overall.className = 'status-summary-badge safe';
+        }
+      }
+    }
+
     async function updateLaserDisplay() {
       try {
         const response = await fetch('/api/state', { cache: 'no-store' });
         const data = await response.json();
         if (!data.success || !data.state) return;
-        const zones = data.state.laserZones || {};
-
-        const z1 = String(zones.zone1 || 'SAFE').trim().toUpperCase();
-        const z2 = String(zones.zone2 || 'SAFE').trim().toUpperCase();
-        const z3 = String(zones.zone3 || 'SAFE').trim().toUpperCase();
-        const z4 = String(zones.zone4 || 'SAFE').trim().toUpperCase();
-
-        const z1Pill = document.getElementById('zone1-pill');
-        const z2Pill = document.getElementById('zone2-pill');
-        const z3Pill = document.getElementById('zone3-pill');
-        const z4Pill = document.getElementById('zone4-pill');
-        const overall = document.getElementById('overall-status');
-        const cardEl = document.getElementById('card');
-
-        function setPill(pill, val) {
-          if (!pill) return;
-          pill.textContent = val;
-          if (val === 'SAFE') {
-            pill.className = 'zone-pill safe';
-          } else if (val === 'INTRUSION') {
-            pill.className = 'zone-pill intrusion';
-          } else {
-            pill.className = 'zone-pill';
-            pill.style.background = '#f59e0b';
-            pill.style.color = '#fff';
-          }
-        }
-
-        setPill(z1Pill, z1);
-        setPill(z2Pill, z2);
-        setPill(z3Pill, z3);
-        setPill(z4Pill, z4);
-
-        const hasIntrusion = z1 === 'INTRUSION' || z2 === 'INTRUSION' || z3 === 'INTRUSION' || z4 === 'INTRUSION';
-        if (hasIntrusion) {
-          cardEl.className = 'card theme-laser-intrusion';
-          if (overall) {
-            overall.textContent = 'ALERT';
-            overall.className = 'status-summary-badge intrusion';
-          }
-        } else {
-          cardEl.className = 'card theme-laser-safe';
-          if (overall) {
-            overall.textContent = 'ALL SAFE';
-            overall.className = 'status-summary-badge safe';
-          }
-        }
+        applyLaserState(data.state);
       } catch (err) {
         console.error('Update laser error:', err);
       }
     }
 
+    function connectLaserWs() {
+      try {
+        const proto = location.protocol === 'https:' ? 'wss:' : 'ws:';
+        const ws = new WebSocket(proto + '//' + location.host + '/ws');
+        ws.onmessage = (ev) => {
+          try {
+            const msg = JSON.parse(ev.data);
+            if (msg && msg.state) applyLaserState(msg.state);
+          } catch {}
+        };
+        ws.onclose = () => setTimeout(connectLaserWs, 3000);
+      } catch {}
+    }
+
     updateLaserDisplay();
-    setInterval(updateLaserDisplay, 2000);
+    connectLaserWs();
+    setInterval(updateLaserDisplay, 1000);
   </script>
 </body>
 </html>`;
