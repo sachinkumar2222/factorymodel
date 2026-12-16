@@ -7300,7 +7300,7 @@ function laserCombinedDisplayPage() {
     .card-wrap {
       padding: 6px;
       width: 100%;
-      max-width: 540px;
+      max-width: 600px;
       display: flex;
       justify-content: center;
     }
@@ -7428,9 +7428,9 @@ function laserCombinedDisplayPage() {
     }
     .zone-badge-txt {
       fill: #ecfdf5;
-      font-size: 14px;
+      font-size: 18px;
       font-weight: 900;
-      letter-spacing: 0.03em;
+      letter-spacing: 0.02em;
       text-anchor: middle;
       dominant-baseline: central;
     }
@@ -7507,15 +7507,15 @@ function laserCombinedDisplayPage() {
       animation: alert-pulse 0.8s infinite alternate;
     }
     .chip-name {
-      font-size: 18px;
+      font-size: 22px;
       font-weight: 800;
       color: #cbd5e1;
       letter-spacing: 0.03em;
     }
     .chip-state {
-      font-size: 16px;
+      font-size: 20px;
       font-weight: 900;
-      letter-spacing: 0.04em;
+      letter-spacing: 0.03em;
     }
     .zone-chip.safe .chip-state { color: #6ee7b7; }
     .zone-chip.intrusion .chip-name { color: #ffffff; }
@@ -7568,8 +7568,8 @@ function laserCombinedDisplayPage() {
               <circle cx="140" cy="72" r="14" fill="rgba(239,68,68,0.35)" stroke="#fecaca" stroke-width="2"/>
               <text x="140" y="73" fill="#fff" font-size="13" font-weight="900" text-anchor="middle" dominant-baseline="central">!</text>
             </g>
-            <rect class="zone-badge-bg" x="48" y="38" width="134" height="28" rx="7"/>
-            <text class="zone-badge-txt" id="svg-z1-txt" x="115" y="52">Z1 · SAFE</text>
+            <rect class="zone-badge-bg" x="34" y="32" width="162" height="34" rx="8"/>
+            <text class="zone-badge-txt" id="svg-z1-txt" x="115" y="49">Z1 · SAFE</text>
           </g>
 
           <!-- ZONE 2: Top-Right Perimeter (Top <-> Right) -->
@@ -7581,8 +7581,8 @@ function laserCombinedDisplayPage() {
               <circle cx="320" cy="72" r="14" fill="rgba(239,68,68,0.35)" stroke="#fecaca" stroke-width="2"/>
               <text x="320" y="73" fill="#fff" font-size="13" font-weight="900" text-anchor="middle" dominant-baseline="central">!</text>
             </g>
-            <rect class="zone-badge-bg" x="278" y="38" width="134" height="28" rx="7"/>
-            <text class="zone-badge-txt" id="svg-z2-txt" x="345" y="52">Z2 · SAFE</text>
+            <rect class="zone-badge-bg" x="264" y="32" width="162" height="34" rx="8"/>
+            <text class="zone-badge-txt" id="svg-z2-txt" x="345" y="49">Z2 · SAFE</text>
           </g>
 
           <!-- 3D Central Switchyard Transformer / Substation Bay -->
@@ -7598,7 +7598,7 @@ function laserCombinedDisplayPage() {
             <circle cx="214" cy="103" r="3" fill="#fde047"/>
             <circle cx="230" cy="95" r="3" fill="#fde047"/>
             <circle cx="246" cy="103" r="3" fill="#fde047"/>
-            <text x="230" y="136" fill="#fde047" font-size="11" font-weight="900" text-anchor="middle">HV BAY</text>
+            <text x="230" y="137" fill="#fde047" font-size="14" font-weight="900" text-anchor="middle">HV BAY</text>
           </g>
 
           <!-- ZONE 3: Bottom-Right Perimeter (Right <-> Bottom) -->
@@ -7610,7 +7610,7 @@ function laserCombinedDisplayPage() {
               <circle cx="320" cy="170" r="14" fill="rgba(239,68,68,0.35)" stroke="#fecaca" stroke-width="2"/>
               <text x="320" y="171" fill="#fff" font-size="13" font-weight="900" text-anchor="middle" dominant-baseline="central">!</text>
             </g>
-            <rect class="zone-badge-bg" x="278" y="195" width="134" height="28" rx="7"/>
+            <rect class="zone-badge-bg" x="264" y="192" width="162" height="34" rx="8"/>
             <text class="zone-badge-txt" id="svg-z3-txt" x="345" y="209">Z3 · SAFE</text>
           </g>
 
@@ -7623,7 +7623,7 @@ function laserCombinedDisplayPage() {
               <circle cx="140" cy="170" r="14" fill="rgba(239,68,68,0.35)" stroke="#fecaca" stroke-width="2"/>
               <text x="140" y="171" fill="#fff" font-size="13" font-weight="900" text-anchor="middle" dominant-baseline="central">!</text>
             </g>
-            <rect class="zone-badge-bg" x="48" y="195" width="134" height="28" rx="7"/>
+            <rect class="zone-badge-bg" x="34" y="192" width="162" height="34" rx="8"/>
             <text class="zone-badge-txt" id="svg-z4-txt" x="115" y="209">Z4 · SAFE</text>
           </g>
 
