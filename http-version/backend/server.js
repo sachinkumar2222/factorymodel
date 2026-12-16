@@ -7281,7 +7281,7 @@ function laserCombinedDisplayPage() {
   <meta http-equiv="Pragma" content="no-cache" />
   <meta http-equiv="Expires" content="0" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Laser Safety Fence</title>
+  <title>3D Laser Safety Fence</title>
   <style>
     * { box-sizing: border-box; margin: 0; padding: 0; }
     html, body {
@@ -7299,16 +7299,19 @@ function laserCombinedDisplayPage() {
 
     .card-wrap {
       padding: 6px;
-      display: inline-flex;
+      width: 100%;
+      max-width: 540px;
+      display: flex;
+      justify-content: center;
     }
 
     .card {
-      width: 330px;
-      border-radius: 18px;
-      padding: 13px 15px;
+      width: 100%;
+      border-radius: 20px;
+      padding: 14px 16px;
       color: #ffffff;
-      backdrop-filter: blur(20px) saturate(190%);
-      -webkit-backdrop-filter: blur(20px) saturate(190%);
+      backdrop-filter: blur(22px) saturate(190%);
+      -webkit-backdrop-filter: blur(22px) saturate(190%);
       display: flex;
       flex-direction: column;
       gap: 10px;
@@ -7317,105 +7320,209 @@ function laserCombinedDisplayPage() {
     }
 
     .theme-laser-safe {
-      background: linear-gradient(145deg, rgba(15, 23, 42, 0.35) 0%, rgba(10, 16, 30, 0.30) 100%);
-      border: 1.5px solid rgba(239, 68, 68, 0.55);
-      box-shadow: 0 10px 30px -5px rgba(0, 0, 0, 0.55), 0 0 18px rgba(239, 68, 68, 0.22);
+      background: linear-gradient(155deg, rgba(10, 18, 34, 0.28) 0%, rgba(6, 12, 24, 0.24) 100%);
+      border: 1.5px solid rgba(16, 185, 129, 0.55);
+      box-shadow: 0 12px 34px -5px rgba(0, 0, 0, 0.55), 0 0 22px rgba(16, 185, 129, 0.2);
     }
     .theme-laser-intrusion {
-      background: rgba(185, 28, 28, 0.28);
+      background: linear-gradient(155deg, rgba(69, 10, 10, 0.38) 0%, rgba(30, 8, 12, 0.32) 100%);
       border: 1.5px solid #fca5a5;
-      box-shadow: 0 0 30px rgba(239, 68, 68, 0.70), inset 0 0 20px rgba(239, 68, 68, 0.35);
-      animation: alert-border-pulse 0.8s infinite alternate;
+      box-shadow: 0 0 32px rgba(239, 68, 68, 0.72), inset 0 0 22px rgba(239, 68, 68, 0.35);
+      animation: alert-border-pulse 0.85s infinite alternate;
     }
     @keyframes alert-border-pulse {
-      0% { box-shadow: 0 0 15px rgba(239, 68, 68, 0.4), inset 0 0 15px rgba(239, 68, 68, 0.2); }
-      100% { box-shadow: 0 0 30px rgba(239, 68, 68, 0.8), inset 0 0 30px rgba(239, 68, 68, 0.5); }
+      0% { box-shadow: 0 0 18px rgba(239, 68, 68, 0.45), inset 0 0 14px rgba(239, 68, 68, 0.22); }
+      100% { box-shadow: 0 0 34px rgba(239, 68, 68, 0.88), inset 0 0 28px rgba(239, 68, 68, 0.48); }
     }
 
+    /* Header */
     .card-header {
       display: flex;
       align-items: center;
-      justify-content: center;
-      border-bottom: 1px solid rgba(255, 255, 255, 0.10);
-      padding-bottom: 6px;
+      justify-content: space-between;
+      gap: 10px;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.12);
+      padding-bottom: 8px;
     }
-    .card-title-wrap {
-      display: none !important;
+    .header-left {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+    .header-title {
+      font-size: 20px;
+      font-weight: 900;
+      letter-spacing: 0.04em;
+      color: #f8fafc;
+      text-transform: uppercase;
+      text-shadow: 0 2px 6px rgba(0, 0, 0, 0.85);
     }
     .status-summary-badge {
-      font-size: 15px;
-      font-weight: 800;
-      padding: 4px 12px;
-      border-radius: 6px;
+      font-size: 16px;
+      font-weight: 900;
+      padding: 5px 12px;
+      border-radius: 8px;
       letter-spacing: 0.05em;
       text-transform: uppercase;
+      white-space: nowrap;
       transition: all 0.2s ease;
     }
     .status-summary-badge.safe {
       background: #10b981;
       color: #ffffff;
-      box-shadow: 0 0 8px rgba(16, 185, 129, 0.5);
+      box-shadow: 0 0 10px rgba(16, 185, 129, 0.55);
     }
     .status-summary-badge.intrusion {
       background: #dc2626;
       color: #ffffff;
-      box-shadow: 0 0 12px rgba(220, 38, 38, 0.7);
-      animation: alert-pulse 0.9s infinite alternate;
+      box-shadow: 0 0 16px rgba(220, 38, 38, 0.85);
+      animation: alert-pulse 0.8s infinite alternate;
     }
 
-    /* 2x2 Zones Grid */
-    .zones-grid {
+    /* 3D Isometric Stage */
+    .stage-3d {
+      position: relative;
+      width: 100%;
+      border-radius: 14px;
+      background: radial-gradient(circle at 50% 48%, rgba(15, 30, 56, 0.20) 0%, rgba(6, 10, 20, 0.25) 100%);
+      border: 1px solid rgba(255, 255, 255, 0.12);
+      overflow: hidden;
+      padding: 4px;
+    }
+    .iso-svg {
+      width: 100%;
+      height: auto;
+      display: block;
+    }
+
+    /* SVG Zone States */
+    .zone-floor {
+      fill: rgba(16, 185, 129, 0.12);
+      stroke: rgba(52, 211, 153, 0.35);
+      stroke-width: 1.2;
+      transition: all 0.25s ease;
+    }
+    .zone-beam {
+      stroke: #34d399;
+      stroke-width: 2.6;
+      stroke-linecap: round;
+      filter: drop-shadow(0 0 4px rgba(52, 211, 153, 0.85));
+      transition: all 0.25s ease;
+    }
+    .zone-beam-dim {
+      stroke: #10b981;
+      stroke-width: 1.8;
+      stroke-dasharray: 7 5;
+      opacity: 0.85;
+      animation: laser-flow 1.4s linear infinite;
+    }
+    @keyframes laser-flow {
+      from { stroke-dashoffset: 24; }
+      to { stroke-dashoffset: 0; }
+    }
+    .zone-badge-bg {
+      fill: rgba(6, 78, 59, 0.88);
+      stroke: #34d399;
+      stroke-width: 1.4;
+      transition: all 0.25s ease;
+    }
+    .zone-badge-txt {
+      fill: #ecfdf5;
+      font-size: 14px;
+      font-weight: 900;
+      letter-spacing: 0.03em;
+      text-anchor: middle;
+      dominant-baseline: central;
+    }
+    .breach-marker {
+      opacity: 0;
+      transition: opacity 0.2s ease;
+    }
+
+    /* Intrusion overrides per zone group */
+    .zone-group.intrusion .zone-floor {
+      fill: rgba(220, 38, 38, 0.48);
+      stroke: #f87171;
+      stroke-width: 2.2;
+      animation: floor-flash 0.7s infinite alternate;
+    }
+    @keyframes floor-flash {
+      0% { fill: rgba(220, 38, 38, 0.34); }
+      100% { fill: rgba(239, 68, 68, 0.68); }
+    }
+    .zone-group.intrusion .zone-beam {
+      stroke: #ef4444;
+      stroke-width: 3.4;
+      stroke-dasharray: 18 14;
+      filter: drop-shadow(0 0 7px rgba(239, 68, 68, 0.95));
+    }
+    .zone-group.intrusion .zone-beam-dim {
+      stroke: #fca5a5;
+      stroke-width: 2.4;
+      stroke-dasharray: 6 10;
+    }
+    .zone-group.intrusion .zone-badge-bg {
+      fill: #dc2626;
+      stroke: #fecaca;
+      stroke-width: 2;
+      filter: drop-shadow(0 0 8px rgba(239, 68, 68, 0.9));
+    }
+    .zone-group.intrusion .zone-badge-txt {
+      fill: #ffffff;
+    }
+    .zone-group.intrusion .breach-marker {
+      opacity: 1;
+      animation: breach-pulse 0.65s infinite alternate;
+    }
+    @keyframes breach-pulse {
+      0% { transform: scale(0.92); opacity: 0.85; }
+      100% { transform: scale(1.12); opacity: 1; }
+    }
+
+    /* Bottom 4-Zone Status Strip */
+    .zones-strip {
       display: grid;
-      grid-template-columns: 1fr 1fr;
+      grid-template-columns: repeat(4, 1fr);
       gap: 8px;
     }
-    .zone-box {
-      background: transparent;
-      border: 1px solid rgba(255, 255, 255, 0.15);
-      border-radius: 12px;
-      padding: 8px 10px;
+    .zone-chip {
+      border-radius: 10px;
+      padding: 6px 4px;
       display: flex;
       flex-direction: column;
-      gap: 5px;
-    }
-    .zone-header {
-      display: flex;
       align-items: center;
-      justify-content: space-between;
+      gap: 2px;
+      background: rgba(255, 255, 255, 0.04);
+      border: 1px solid rgba(255, 255, 255, 0.12);
+      transition: all 0.25s ease;
     }
-    .zone-name {
+    .zone-chip.safe {
+      border-color: rgba(52, 211, 153, 0.45);
+      background: rgba(16, 185, 129, 0.12);
+    }
+    .zone-chip.intrusion {
+      border-color: #f87171;
+      background: rgba(220, 38, 38, 0.38);
+      box-shadow: 0 0 12px rgba(220, 38, 38, 0.6);
+      animation: alert-pulse 0.8s infinite alternate;
+    }
+    .chip-name {
       font-size: 18px;
       font-weight: 800;
-      color: #fed7aa;
+      color: #cbd5e1;
+      letter-spacing: 0.03em;
+    }
+    .chip-state {
+      font-size: 16px;
+      font-weight: 900;
       letter-spacing: 0.04em;
-      text-transform: uppercase;
     }
-    .zone-pill {
-      font-size: 15px;
-      font-weight: 800;
-      padding: 5px 10px;
-      border-radius: 6px;
-      text-transform: uppercase;
-      letter-spacing: 0.04em;
-      text-align: center;
-      transition: all 0.25s ease;
-      line-height: 1.2;
-    }
-    .zone-pill.safe {
-      background: #10b981;
-      color: #ffffff;
-      border: 1px solid #34d399;
-      box-shadow: 0 0 8px rgba(16, 185, 129, 0.4);
-    }
-    .zone-pill.intrusion {
-      background: #dc2626;
-      color: #ffffff;
-      border: 1px solid #f87171;
-      box-shadow: 0 0 14px rgba(220, 38, 38, 0.8);
-      animation: alert-pulse 0.9s infinite alternate;
-    }
+    .zone-chip.safe .chip-state { color: #6ee7b7; }
+    .zone-chip.intrusion .chip-name { color: #ffffff; }
+    .zone-chip.intrusion .chip-state { color: #fecaca; }
+
     @keyframes alert-pulse {
-      0% { opacity: 0.75; transform: scale(0.98); }
+      0% { opacity: 0.82; transform: scale(0.98); }
       100% { opacity: 1; transform: scale(1.02); }
     }
   </style>
@@ -7423,37 +7530,144 @@ function laserCombinedDisplayPage() {
 <body>
   <div class="card-wrap">
     <div class="card theme-laser-safe" id="card">
-      <div class="card-header">
-        <span class="status-summary-badge safe" id="overall-status">SAFE</span>
+      <!-- 3D ISOMETRIC SWITCHYARD PERIMETER MODEL -->
+      <div class="stage-3d">
+        <svg class="iso-svg" viewBox="0 0 460 270" xmlns="http://www.w3.org/2000/svg">
+          <defs>
+            <linearGradient id="bayTop" x1="0" y1="0" x2="1" y2="1">
+              <stop offset="0%" stop-color="#1e293b"/>
+              <stop offset="100%" stop-color="#0f172a"/>
+            </linearGradient>
+            <linearGradient id="txTop" x1="0" y1="0" x2="1" y2="1">
+              <stop offset="0%" stop-color="#475569"/>
+              <stop offset="100%" stop-color="#334155"/>
+            </linearGradient>
+            <pattern id="hazardStripes" width="10" height="10" patternTransform="rotate(45)" patternUnits="userSpaceOnUse">
+              <rect width="5" height="10" fill="rgba(239,68,68,0.45)"/>
+              <rect x="5" width="5" height="10" fill="rgba(0,0,0,0.2)"/>
+            </pattern>
+          </defs>
+
+          <!-- Outer Isometric Base Platform (3D Slab) -->
+          <polygon points="230,22 428,132 230,242 32,132" fill="rgba(15,23,42,0.36)" stroke="rgba(148,163,184,0.35)" stroke-width="1.5"/>
+          <polygon points="32,132 230,242 230,254 32,144" fill="rgba(15,23,42,0.48)" stroke="rgba(148,163,184,0.28)" stroke-width="1"/>
+          <polygon points="428,132 230,242 230,254 428,144" fill="rgba(9,15,29,0.52)" stroke="rgba(148,163,184,0.28)" stroke-width="1"/>
+
+          <!-- Inner Switchyard Concrete Pad -->
+          <polygon points="230,66 348,132 230,198 112,132" fill="rgba(30,41,59,0.45)" stroke="rgba(148,163,184,0.4)" stroke-width="1.2"/>
+          <!-- Grid lines on inner pad -->
+          <line x1="171" y1="99" x2="289" y2="165" stroke="rgba(148,163,184,0.14)" stroke-width="1"/>
+          <line x1="289" y1="99" x2="171" y2="165" stroke="rgba(148,163,184,0.14)" stroke-width="1"/>
+
+          <!-- ZONE 1: Top-Left Perimeter (Left <-> Top) -->
+          <g class="zone-group" id="svg-zone1">
+            <polygon class="zone-floor" points="48,132 230,31 230,66 112,132"/>
+            <line class="zone-beam" x1="56" y1="120" x2="226" y2="26"/>
+            <line class="zone-beam-dim" x1="56" y1="108" x2="226" y2="14"/>
+            <g class="breach-marker" style="transform-origin:140px 72px;">
+              <circle cx="140" cy="72" r="14" fill="rgba(239,68,68,0.35)" stroke="#fecaca" stroke-width="2"/>
+              <text x="140" y="73" fill="#fff" font-size="13" font-weight="900" text-anchor="middle" dominant-baseline="central">!</text>
+            </g>
+            <rect class="zone-badge-bg" x="48" y="38" width="134" height="28" rx="7"/>
+            <text class="zone-badge-txt" id="svg-z1-txt" x="115" y="52">Z1 · SAFE</text>
+          </g>
+
+          <!-- ZONE 2: Top-Right Perimeter (Top <-> Right) -->
+          <g class="zone-group" id="svg-zone2">
+            <polygon class="zone-floor" points="230,31 412,132 348,132 230,66"/>
+            <line class="zone-beam" x1="234" y1="26" x2="404" y2="120"/>
+            <line class="zone-beam-dim" x1="234" y1="14" x2="404" y2="108"/>
+            <g class="breach-marker" style="transform-origin:320px 72px;">
+              <circle cx="320" cy="72" r="14" fill="rgba(239,68,68,0.35)" stroke="#fecaca" stroke-width="2"/>
+              <text x="320" y="73" fill="#fff" font-size="13" font-weight="900" text-anchor="middle" dominant-baseline="central">!</text>
+            </g>
+            <rect class="zone-badge-bg" x="278" y="38" width="134" height="28" rx="7"/>
+            <text class="zone-badge-txt" id="svg-z2-txt" x="345" y="52">Z2 · SAFE</text>
+          </g>
+
+          <!-- 3D Central Switchyard Transformer / Substation Bay -->
+          <g>
+            <!-- Transformer Base 3D Box -->
+            <polygon points="196,126 230,107 264,126 230,145" fill="url(#txTop)" stroke="#94a3b8" stroke-width="1"/>
+            <polygon points="196,126 230,145 230,166 196,147" fill="#334155" stroke="#64748b" stroke-width="1"/>
+            <polygon points="264,126 230,145 230,166 264,147" fill="#1e293b" stroke="#64748b" stroke-width="1"/>
+            <!-- HV Bushings / Insulators -->
+            <line x1="214" y1="122" x2="214" y2="104" stroke="#f59e0b" stroke-width="3" stroke-linecap="round"/>
+            <line x1="230" y1="115" x2="230" y2="96" stroke="#f59e0b" stroke-width="3" stroke-linecap="round"/>
+            <line x1="246" y1="122" x2="246" y2="104" stroke="#f59e0b" stroke-width="3" stroke-linecap="round"/>
+            <circle cx="214" cy="103" r="3" fill="#fde047"/>
+            <circle cx="230" cy="95" r="3" fill="#fde047"/>
+            <circle cx="246" cy="103" r="3" fill="#fde047"/>
+            <text x="230" y="136" fill="#fde047" font-size="11" font-weight="900" text-anchor="middle">HV BAY</text>
+          </g>
+
+          <!-- ZONE 3: Bottom-Right Perimeter (Right <-> Bottom) -->
+          <g class="zone-group" id="svg-zone3">
+            <polygon class="zone-floor" points="412,132 230,233 230,198 348,132"/>
+            <line class="zone-beam" x1="404" y1="120" x2="234" y2="215"/>
+            <line class="zone-beam-dim" x1="404" y1="108" x2="234" y2="203"/>
+            <g class="breach-marker" style="transform-origin:320px 170px;">
+              <circle cx="320" cy="170" r="14" fill="rgba(239,68,68,0.35)" stroke="#fecaca" stroke-width="2"/>
+              <text x="320" y="171" fill="#fff" font-size="13" font-weight="900" text-anchor="middle" dominant-baseline="central">!</text>
+            </g>
+            <rect class="zone-badge-bg" x="278" y="195" width="134" height="28" rx="7"/>
+            <text class="zone-badge-txt" id="svg-z3-txt" x="345" y="209">Z3 · SAFE</text>
+          </g>
+
+          <!-- ZONE 4: Bottom-Left Perimeter (Bottom <-> Left) -->
+          <g class="zone-group" id="svg-zone4">
+            <polygon class="zone-floor" points="230,233 48,132 112,132 230,198"/>
+            <line class="zone-beam" x1="226" y1="215" x2="56" y2="120"/>
+            <line class="zone-beam-dim" x1="226" y1="203" x2="56" y2="108"/>
+            <g class="breach-marker" style="transform-origin:140px 170px;">
+              <circle cx="140" cy="170" r="14" fill="rgba(239,68,68,0.35)" stroke="#fecaca" stroke-width="2"/>
+              <text x="140" y="171" fill="#fff" font-size="13" font-weight="900" text-anchor="middle" dominant-baseline="central">!</text>
+            </g>
+            <rect class="zone-badge-bg" x="48" y="195" width="134" height="28" rx="7"/>
+            <text class="zone-badge-txt" id="svg-z4-txt" x="115" y="209">Z4 · SAFE</text>
+          </g>
+
+          <!-- 4 Corner 3D Laser Fence Posts -->
+          <!-- Top Post -->
+          <g>
+            <rect x="226" y="10" width="8" height="22" rx="2" fill="#64748b" stroke="#cbd5e1" stroke-width="1"/>
+            <circle cx="230" cy="12" r="3" fill="#38bdf8"/>
+          </g>
+          <!-- Right Post -->
+          <g>
+            <rect x="404" y="104" width="8" height="24" rx="2" fill="#64748b" stroke="#cbd5e1" stroke-width="1"/>
+            <circle cx="408" cy="106" r="3" fill="#38bdf8"/>
+          </g>
+          <!-- Left Post -->
+          <g>
+            <rect x="48" y="104" width="8" height="24" rx="2" fill="#64748b" stroke="#cbd5e1" stroke-width="1"/>
+            <circle cx="52" cy="106" r="3" fill="#38bdf8"/>
+          </g>
+          <!-- Bottom Post -->
+          <g>
+            <rect x="226" y="199" width="8" height="26" rx="2" fill="#64748b" stroke="#cbd5e1" stroke-width="1"/>
+            <circle cx="230" cy="201" r="3" fill="#38bdf8"/>
+          </g>
+        </svg>
       </div>
 
-      <div class="zones-grid">
-        <div class="zone-box">
-          <div class="zone-header">
-            <span class="zone-name">Zone 1</span>
-          </div>
-          <span class="zone-pill safe" id="zone1-pill">SAFE</span>
+      <!-- Bottom 4-Zone Strip -->
+      <div class="zones-strip">
+        <div class="zone-chip safe" id="chip-1">
+          <span class="chip-name">ZONE 1</span>
+          <span class="chip-state" id="chip-1-state">SAFE</span>
         </div>
-
-        <div class="zone-box">
-          <div class="zone-header">
-            <span class="zone-name">Zone 2</span>
-          </div>
-          <span class="zone-pill safe" id="zone2-pill">SAFE</span>
+        <div class="zone-chip safe" id="chip-2">
+          <span class="chip-name">ZONE 2</span>
+          <span class="chip-state" id="chip-2-state">SAFE</span>
         </div>
-
-        <div class="zone-box">
-          <div class="zone-header">
-            <span class="zone-name">Zone 3</span>
-          </div>
-          <span class="zone-pill safe" id="zone3-pill">SAFE</span>
+        <div class="zone-chip safe" id="chip-3">
+          <span class="chip-name">ZONE 3</span>
+          <span class="chip-state" id="chip-3-state">SAFE</span>
         </div>
-
-        <div class="zone-box">
-          <div class="zone-header">
-            <span class="zone-name">Zone 4</span>
-          </div>
-          <span class="zone-pill safe" id="zone4-pill">SAFE</span>
+        <div class="zone-chip safe" id="chip-4">
+          <span class="chip-name">ZONE 4</span>
+          <span class="chip-state" id="chip-4-state">SAFE</span>
         </div>
       </div>
     </div>
@@ -7463,43 +7677,38 @@ function laserCombinedDisplayPage() {
     function applyLaserState(state) {
       if (!state) return;
       const zones = state.laserZones || {};
-
-      const z1 = String(zones.zone1 || 'SAFE').trim().toUpperCase();
-      const z2 = String(zones.zone2 || 'SAFE').trim().toUpperCase();
-      const z3 = String(zones.zone3 || 'SAFE').trim().toUpperCase();
-      const z4 = String(zones.zone4 || 'SAFE').trim().toUpperCase();
-
-      const z1Pill = document.getElementById('zone1-pill');
-      const z2Pill = document.getElementById('zone2-pill');
-      const z3Pill = document.getElementById('zone3-pill');
-      const z4Pill = document.getElementById('zone4-pill');
       const overall = document.getElementById('overall-status');
       const cardEl = document.getElementById('card');
+      const breached = [];
 
-      function setPill(pill, val) {
-        if (!pill) return;
-        pill.textContent = val;
-        if (val === 'SAFE') {
-          pill.className = 'zone-pill safe';
-        } else if (val === 'INTRUSION') {
-          pill.className = 'zone-pill intrusion';
-        } else {
-          pill.className = 'zone-pill';
-          pill.style.background = '#f59e0b';
-          pill.style.color = '#fff';
+      for (let i = 1; i <= 4; i++) {
+        const val = String(zones['zone' + i] || 'SAFE').trim().toUpperCase();
+        const isIntrusion = val === 'INTRUSION';
+        if (isIntrusion) breached.push('Z' + i);
+
+        const svgGrp = document.getElementById('svg-zone' + i);
+        const svgTxt = document.getElementById('svg-z' + i + '-txt');
+        if (svgGrp) {
+          svgGrp.classList.toggle('intrusion', isIntrusion);
+        }
+        if (svgTxt) {
+          svgTxt.textContent = 'Z' + i + ' · ' + (isIntrusion ? 'INTRUSION' : 'SAFE');
+        }
+
+        const chip = document.getElementById('chip-' + i);
+        const chipState = document.getElementById('chip-' + i + '-state');
+        if (chip) {
+          chip.className = 'zone-chip ' + (isIntrusion ? 'intrusion' : 'safe');
+        }
+        if (chipState) {
+          chipState.textContent = isIntrusion ? 'INTRUSION' : 'SAFE';
         }
       }
 
-      setPill(z1Pill, z1);
-      setPill(z2Pill, z2);
-      setPill(z3Pill, z3);
-      setPill(z4Pill, z4);
-
-      const hasIntrusion = z1 === 'INTRUSION' || z2 === 'INTRUSION' || z3 === 'INTRUSION' || z4 === 'INTRUSION';
-      if (hasIntrusion) {
+      if (breached.length > 0) {
         cardEl.className = 'card theme-laser-intrusion';
         if (overall) {
-          overall.textContent = 'ALERT';
+          overall.textContent = 'INTRUSION · ' + breached.join(', ');
           overall.className = 'status-summary-badge intrusion';
         }
       } else {
