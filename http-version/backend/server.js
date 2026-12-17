@@ -3023,10 +3023,9 @@ app.get("/api/alerts", (req, res) => {
 });
 
 app.get("/api/camera/recordings", async (req, res) => {
-  const baseUrl = (process.env.CAMERA_DASHBOARD_URL || "http://camera-dashboard:8082").replace(/\/$/, "");
   const tryFetch = async (url) => {
     const controller = new AbortController();
-    const timer = setTimeout(() => controller.abort(), 2500);
+    const timer = setTimeout(() => controller.abort(), 2000);
     try {
       const r = await fetch(url, { signal: controller.signal });
       clearTimeout(timer);
@@ -3037,10 +3036,19 @@ app.get("/api/camera/recordings", async (req, res) => {
       return null;
     }
   };
-  let data = await tryFetch(`${baseUrl}/api/recordings`);
-  if (!data && !process.env.CAMERA_DASHBOARD_URL) {
-    data = await tryFetch("http://127.0.0.1:8082/api/recordings");
+
+  const candidates = [];
+  if (process.env.CAMERA_DASHBOARD_URL) {
+    candidates.push(process.env.CAMERA_DASHBOARD_URL.replace(/\/$/, ""));
   }
+  candidates.push("http://camera-dashboard:8082", "http://host.docker.internal:8082", "http://127.0.0.1:8082");
+
+  let data = null;
+  for (const base of candidates) {
+    data = await tryFetch(`${base}/api/recordings`);
+    if (data) break;
+  }
+
   if (!data) {
     return res.json({ success: false, recordings: [] });
   }

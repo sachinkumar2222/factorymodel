@@ -6,6 +6,8 @@ services:
     image: factory-model-dashboard:latest
     container_name: factory-model-dashboard
     restart: unless-stopped
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
     ports:
       - "${FACTORY_PORT:-4000}:4000"
     environment:
