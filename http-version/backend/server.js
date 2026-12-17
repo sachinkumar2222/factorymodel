@@ -7849,7 +7849,7 @@ function laserCombinedDisplayPage() {
             <circle cx="254" cy="103" r="3" fill="#fef08a"/>
 
             <!-- Substation Label Plate -->
-            <text x="210" y="150" fill="#fde047" font-size="13" font-weight="900" text-anchor="middle" transform="skewY(28)">HV BAY</text>
+            <text x="230" y="135" fill="#fde047" font-size="11" font-weight="900" text-anchor="middle">HV BAY</text>
           </g>
 
           <!-- ZONE 3: Bottom-Right Perimeter (Right <-> Bottom) -->
