@@ -2509,7 +2509,8 @@ function iframeDisplayPage(arg1, arg2, arg3, arg4) {
       height: 100%;
       display: flex;
       align-items: center;
-      justify-content: center;
+      justify-content: flex-end;
+      padding-right: 16px;
     }
     ::-webkit-scrollbar { display: none; }
 
@@ -3100,7 +3101,8 @@ function switchyardAlertDisplayPage() {
       height: 100%;
       display: flex;
       align-items: center;
-      justify-content: center;
+      justify-content: flex-end;
+      padding-right: 16px;
     }
     ::-webkit-scrollbar { width: 4px; }
     ::-webkit-scrollbar-thumb { background: rgba(255, 255, 255, 0.2); border-radius: 4px; }
@@ -3715,7 +3717,8 @@ function coolingTowerDisplayPage(towerNum, customTheme) {
       height: 100%;
       display: flex;
       align-items: center;
-      justify-content: center;
+      justify-content: flex-end;
+      padding-right: 16px;
     }
     ::-webkit-scrollbar { display: none; }
 
@@ -5482,7 +5485,8 @@ function productionCountsDisplayPage() {
       height: 100%;
       display: flex;
       align-items: center;
-      justify-content: center;
+      justify-content: flex-end;
+      padding-right: 16px;
     }
     ::-webkit-scrollbar { display: none; }
 
@@ -6936,7 +6940,8 @@ function conveyorUnifiedDisplayPage() {
       height: 100%;
       display: flex;
       align-items: center;
-      justify-content: center;
+      justify-content: flex-end;
+      padding-right: 16px;
     }
     ::-webkit-scrollbar { display: none; }
 
@@ -7326,7 +7331,8 @@ function laserCombinedDisplayPage() {
       height: 100%;
       display: flex;
       align-items: center;
-      justify-content: center;
+      justify-content: flex-end;
+      padding-right: 16px;
     }
     ::-webkit-scrollbar { display: none; }
 
@@ -7618,8 +7624,9 @@ function laserCombinedDisplayPage() {
       width: 100vw;
       height: 100vh;
       z-index: 9999;
-      background: rgba(6, 10, 20, 0.94);
-      backdrop-filter: blur(10px);
+      background: rgba(6, 10, 20, 0.22);
+      backdrop-filter: blur(8px);
+      -webkit-backdrop-filter: blur(8px);
       display: none;
       flex-direction: column;
     }
@@ -7631,8 +7638,8 @@ function laserCombinedDisplayPage() {
       align-items: center;
       justify-content: space-between;
       padding: 8px 14px;
-      background: rgba(15, 23, 42, 0.95);
-      border-bottom: 1px solid rgba(255, 255, 255, 0.14);
+      background: rgba(15, 23, 42, 0.55);
+      border-bottom: 1px solid rgba(255, 255, 255, 0.16);
       flex-shrink: 0;
     }
     .rec-modal-title {
@@ -7656,7 +7663,7 @@ function laserCombinedDisplayPage() {
       width: 100%;
       flex: 1;
       border: none;
-      background: #0b1120;
+      background: transparent !important;
     }
   </style>
 </head>
@@ -7887,7 +7894,7 @@ function laserCombinedDisplayPage() {
       <span class="rec-modal-title" id="rec-modal-title">🎥 Zone Recordings</span>
       <button class="rec-modal-close" onclick="closeZoneRecordings()">✕ CLOSE</button>
     </div>
-    <iframe class="rec-modal-frame" id="rec-modal-frame" src="about:blank"></iframe>
+    <iframe class="rec-modal-frame" id="rec-modal-frame" src="about:blank" allowtransparency="true"></iframe>
   </div>
 
   <script>
