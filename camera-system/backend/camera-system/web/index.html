@@ -1139,6 +1139,12 @@ document.addEventListener("keydown", e => {
   }
 });
 
+const initialZone = new URLSearchParams(window.location.search).get("zone");
+if (initialZone && ["1", "2", "3", "4"].includes(initialZone)) {
+  $("zone").value = initialZone;
+  syncZoneCards();
+}
+
 setView(viewMode);
 load();
 setInterval(load, 5000);

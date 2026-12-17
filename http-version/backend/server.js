@@ -7494,7 +7494,12 @@ function laserCombinedDisplayPage() {
       gap: 2px;
       background: rgba(255, 255, 255, 0.04);
       border: 1px solid rgba(255, 255, 255, 0.12);
-      transition: all 0.25s ease;
+      cursor: pointer;
+      transition: all 0.2s ease;
+    }
+    .zone-chip:hover {
+      transform: translateY(-2px);
+      filter: brightness(1.15);
     }
     .zone-chip.safe {
       border-color: rgba(52, 211, 153, 0.45);
@@ -7525,6 +7530,54 @@ function laserCombinedDisplayPage() {
       0% { opacity: 0.82; transform: scale(0.98); }
       100% { opacity: 1; transform: scale(1.02); }
     }
+
+    /* Fullscreen Iframe Modal for Zone Recordings */
+    .rec-modal {
+      position: fixed;
+      inset: 0;
+      width: 100vw;
+      height: 100vh;
+      z-index: 9999;
+      background: rgba(6, 10, 20, 0.94);
+      backdrop-filter: blur(10px);
+      display: none;
+      flex-direction: column;
+    }
+    .rec-modal.open {
+      display: flex;
+    }
+    .rec-modal-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 8px 14px;
+      background: rgba(15, 23, 42, 0.95);
+      border-bottom: 1px solid rgba(255, 255, 255, 0.14);
+      flex-shrink: 0;
+    }
+    .rec-modal-title {
+      font-size: 16px;
+      font-weight: 800;
+      color: #f8fafc;
+      letter-spacing: 0.03em;
+    }
+    .rec-modal-close {
+      font-size: 15px;
+      font-weight: 800;
+      padding: 5px 14px;
+      border-radius: 8px;
+      background: #dc2626;
+      border: 1px solid #f87171;
+      color: #ffffff;
+      cursor: pointer;
+    }
+    .rec-modal-close:hover { background: #b91c1c; }
+    .rec-modal-frame {
+      width: 100%;
+      flex: 1;
+      border: none;
+      background: #0b1120;
+    }
   </style>
 </head>
 <body>
@@ -7532,41 +7585,68 @@ function laserCombinedDisplayPage() {
     <div class="card theme-laser-safe" id="card">
       <!-- 3D ISOMETRIC SWITCHYARD PERIMETER MODEL -->
       <div class="stage-3d">
-        <svg class="iso-svg" viewBox="0 0 460 270" xmlns="http://www.w3.org/2000/svg">
+        <svg class="iso-svg" viewBox="0 0 460 276" xmlns="http://www.w3.org/2000/svg">
           <defs>
-            <linearGradient id="bayTop" x1="0" y1="0" x2="1" y2="1">
-              <stop offset="0%" stop-color="#1e293b"/>
-              <stop offset="100%" stop-color="#0f172a"/>
+            <linearGradient id="slabTop" x1="0" y1="0" x2="1" y2="1">
+              <stop offset="0%" stop-color="rgba(30,41,59,0.52)"/>
+              <stop offset="100%" stop-color="rgba(15,23,42,0.44)"/>
+            </linearGradient>
+            <linearGradient id="padTop" x1="0" y1="0" x2="1" y2="1">
+              <stop offset="0%" stop-color="rgba(51,65,85,0.58)"/>
+              <stop offset="100%" stop-color="rgba(15,23,42,0.54)"/>
             </linearGradient>
             <linearGradient id="txTop" x1="0" y1="0" x2="1" y2="1">
+              <stop offset="0%" stop-color="#64748b"/>
+              <stop offset="100%" stop-color="#475569"/>
+            </linearGradient>
+            <linearGradient id="txLeft" x1="0" y1="0" x2="0" y2="1">
               <stop offset="0%" stop-color="#475569"/>
               <stop offset="100%" stop-color="#334155"/>
             </linearGradient>
-            <pattern id="hazardStripes" width="10" height="10" patternTransform="rotate(45)" patternUnits="userSpaceOnUse">
-              <rect width="5" height="10" fill="rgba(239,68,68,0.45)"/>
-              <rect x="5" width="5" height="10" fill="rgba(0,0,0,0.2)"/>
+            <linearGradient id="txRight" x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0%" stop-color="#334155"/>
+              <stop offset="100%" stop-color="#1e293b"/>
+            </linearGradient>
+            <linearGradient id="postBody" x1="0" y1="0" x2="1" y2="0">
+              <stop offset="0%" stop-color="#94a3b8"/>
+              <stop offset="50%" stop-color="#475569"/>
+              <stop offset="100%" stop-color="#1e293b"/>
+            </linearGradient>
+            <pattern id="cautionBorder" width="12" height="12" patternTransform="rotate(45)" patternUnits="userSpaceOnUse">
+              <rect width="6" height="12" fill="rgba(250,204,21,0.55)"/>
+              <rect x="6" width="6" height="12" fill="rgba(15,23,42,0.65)"/>
             </pattern>
+            <filter id="softShadow" x="-20%" y="-20%" width="140%" height="140%">
+              <feGaussianBlur in="SourceAlpha" stdDeviation="3"/>
+              <feOffset dx="2" dy="4"/>
+              <feComponentTransfer><feFuncA type="linear" slope="0.45"/></feComponentTransfer>
+              <feMerge><feMergeNode/><feMergeNode in="SourceGraphic"/></feMerge>
+            </filter>
           </defs>
 
-          <!-- Outer Isometric Base Platform (3D Slab) -->
-          <polygon points="230,22 428,132 230,242 32,132" fill="rgba(15,23,42,0.36)" stroke="rgba(148,163,184,0.35)" stroke-width="1.5"/>
-          <polygon points="32,132 230,242 230,254 32,144" fill="rgba(15,23,42,0.48)" stroke="rgba(148,163,184,0.28)" stroke-width="1"/>
-          <polygon points="428,132 230,242 230,254 428,144" fill="rgba(9,15,29,0.52)" stroke="rgba(148,163,184,0.28)" stroke-width="1"/>
+          <!-- Outer Isometric Base Platform (3D Beveled Concrete Plinth) -->
+          <polygon points="230,22 428,132 230,242 32,132" fill="url(#slabTop)" stroke="rgba(148,163,184,0.42)" stroke-width="1.5"/>
+          <polygon points="32,132 230,242 230,258 32,148" fill="rgba(15,23,42,0.56)" stroke="rgba(148,163,184,0.32)" stroke-width="1"/>
+          <polygon points="428,132 230,242 230,258 428,148" fill="rgba(9,15,29,0.62)" stroke="rgba(148,163,184,0.32)" stroke-width="1"/>
 
-          <!-- Inner Switchyard Concrete Pad -->
-          <polygon points="230,66 348,132 230,198 112,132" fill="rgba(30,41,59,0.45)" stroke="rgba(148,163,184,0.4)" stroke-width="1.2"/>
-          <!-- Grid lines on inner pad -->
-          <line x1="171" y1="99" x2="289" y2="165" stroke="rgba(148,163,184,0.14)" stroke-width="1"/>
-          <line x1="289" y1="99" x2="171" y2="165" stroke="rgba(148,163,184,0.14)" stroke-width="1"/>
+          <!-- Inner Switchyard Concrete Pad + Caution Border -->
+          <polygon points="230,62 356,132 230,202 104,132" fill="none" stroke="url(#cautionBorder)" stroke-width="3.5"/>
+          <polygon points="230,66 348,132 230,198 112,132" fill="url(#padTop)" stroke="rgba(148,163,184,0.45)" stroke-width="1.2"/>
+          <!-- Concrete Expansion Joint Grid -->
+          <line x1="171" y1="99" x2="289" y2="165" stroke="rgba(148,163,184,0.18)" stroke-width="1"/>
+          <line x1="289" y1="99" x2="171" y2="165" stroke="rgba(148,163,184,0.18)" stroke-width="1"/>
+          <line x1="141" y1="115" x2="259" y2="181" stroke="rgba(148,163,184,0.1)" stroke-width="0.8"/>
+          <line x1="201" y1="82" x2="319" y2="148" stroke="rgba(148,163,184,0.1)" stroke-width="0.8"/>
 
           <!-- ZONE 1: Top-Left Perimeter (Left <-> Top) -->
           <g class="zone-group" id="svg-zone1">
             <polygon class="zone-floor" points="48,132 230,31 230,66 112,132"/>
-            <line class="zone-beam" x1="56" y1="120" x2="226" y2="26"/>
-            <line class="zone-beam-dim" x1="56" y1="108" x2="226" y2="14"/>
+            <line class="zone-beam" x1="56" y1="124" x2="226" y2="30"/>
+            <line class="zone-beam-dim" x1="56" y1="114" x2="226" y2="20"/>
+            <line class="zone-beam" x1="56" y1="104" x2="226" y2="10" style="opacity:0.78;stroke-width:1.8;"/>
             <g class="breach-marker" style="transform-origin:140px 72px;">
-              <circle cx="140" cy="72" r="14" fill="rgba(239,68,68,0.35)" stroke="#fecaca" stroke-width="2"/>
-              <text x="140" y="73" fill="#fff" font-size="13" font-weight="900" text-anchor="middle" dominant-baseline="central">!</text>
+              <circle cx="140" cy="72" r="15" fill="rgba(239,68,68,0.42)" stroke="#fecaca" stroke-width="2"/>
+              <text x="140" y="73" fill="#fff" font-size="14" font-weight="900" text-anchor="middle" dominant-baseline="central">!</text>
             </g>
             <rect class="zone-badge-bg" x="34" y="32" width="162" height="34" rx="8"/>
             <text class="zone-badge-txt" id="svg-z1-txt" x="115" y="49">Z1 · SAFE</text>
@@ -7575,40 +7655,72 @@ function laserCombinedDisplayPage() {
           <!-- ZONE 2: Top-Right Perimeter (Top <-> Right) -->
           <g class="zone-group" id="svg-zone2">
             <polygon class="zone-floor" points="230,31 412,132 348,132 230,66"/>
-            <line class="zone-beam" x1="234" y1="26" x2="404" y2="120"/>
-            <line class="zone-beam-dim" x1="234" y1="14" x2="404" y2="108"/>
+            <line class="zone-beam" x1="234" y1="30" x2="404" y2="124"/>
+            <line class="zone-beam-dim" x1="234" y1="20" x2="404" y2="114"/>
+            <line class="zone-beam" x1="234" y1="10" x2="404" y2="104" style="opacity:0.78;stroke-width:1.8;"/>
             <g class="breach-marker" style="transform-origin:320px 72px;">
-              <circle cx="320" cy="72" r="14" fill="rgba(239,68,68,0.35)" stroke="#fecaca" stroke-width="2"/>
-              <text x="320" y="73" fill="#fff" font-size="13" font-weight="900" text-anchor="middle" dominant-baseline="central">!</text>
+              <circle cx="320" cy="72" r="15" fill="rgba(239,68,68,0.42)" stroke="#fecaca" stroke-width="2"/>
+              <text x="320" y="73" fill="#fff" font-size="14" font-weight="900" text-anchor="middle" dominant-baseline="central">!</text>
             </g>
             <rect class="zone-badge-bg" x="264" y="32" width="162" height="34" rx="8"/>
             <text class="zone-badge-txt" id="svg-z2-txt" x="345" y="49">Z2 · SAFE</text>
           </g>
 
-          <!-- 3D Central Switchyard Transformer / Substation Bay -->
-          <g>
-            <!-- Transformer Base 3D Box -->
-            <polygon points="196,126 230,107 264,126 230,145" fill="url(#txTop)" stroke="#94a3b8" stroke-width="1"/>
-            <polygon points="196,126 230,145 230,166 196,147" fill="#334155" stroke="#64748b" stroke-width="1"/>
-            <polygon points="264,126 230,145 230,166 264,147" fill="#1e293b" stroke="#64748b" stroke-width="1"/>
-            <!-- HV Bushings / Insulators -->
-            <line x1="214" y1="122" x2="214" y2="104" stroke="#f59e0b" stroke-width="3" stroke-linecap="round"/>
-            <line x1="230" y1="115" x2="230" y2="96" stroke="#f59e0b" stroke-width="3" stroke-linecap="round"/>
-            <line x1="246" y1="122" x2="246" y2="104" stroke="#f59e0b" stroke-width="3" stroke-linecap="round"/>
-            <circle cx="214" cy="103" r="3" fill="#fde047"/>
-            <circle cx="230" cy="95" r="3" fill="#fde047"/>
-            <circle cx="246" cy="103" r="3" fill="#fde047"/>
-            <text x="230" y="137" fill="#fde047" font-size="14" font-weight="900" text-anchor="middle">HV BAY</text>
+          <!-- 3D REALISTIC HV SWITCHYARD SUBSTATION BAY -->
+          <g filter="url(#softShadow)">
+            <!-- Cast shadow on concrete pad -->
+            <polygon points="184,142 230,116 284,146 238,172" fill="rgba(0,0,0,0.42)"/>
+
+            <!-- Left Radiator Cooling Fin Bank -->
+            <polygon points="178,130 192,122 192,144 178,152" fill="#334155" stroke="#64748b" stroke-width="0.9"/>
+            <line x1="181" y1="128" x2="181" y2="150" stroke="#94a3b8" stroke-width="0.9"/>
+            <line x1="185" y1="126" x2="185" y2="148" stroke="#94a3b8" stroke-width="0.9"/>
+            <line x1="189" y1="124" x2="189" y2="146" stroke="#94a3b8" stroke-width="0.9"/>
+
+            <!-- Main Transformer 3D Oil Tank -->
+            <polygon points="190,122 230,100 270,122 230,144" fill="url(#txTop)" stroke="#cbd5e1" stroke-width="1.1"/>
+            <polygon points="190,122 230,144 230,170 190,148" fill="url(#txLeft)" stroke="#64748b" stroke-width="1"/>
+            <polygon points="270,122 230,144 230,170 270,148" fill="url(#txRight)" stroke="#64748b" stroke-width="1"/>
+
+            <!-- Right Radiator Cooling Fin Bank -->
+            <polygon points="270,126 282,133 282,153 270,146" fill="#1e293b" stroke="#64748b" stroke-width="0.9"/>
+            <line x1="274" y1="128" x2="274" y2="148" stroke="#64748b" stroke-width="0.9"/>
+            <line x1="278" y1="130" x2="278" y2="150" stroke="#64748b" stroke-width="0.9"/>
+
+            <!-- Cylindrical Conservator Tank on Top -->
+            <polygon points="205,112 222,102 234,109 217,119" fill="#94a3b8" stroke="#cbd5e1" stroke-width="0.8"/>
+            <polygon points="205,112 217,119 217,125 205,118" fill="#64748b" stroke="#475569" stroke-width="0.8"/>
+
+            <!-- 3-Phase Porcelain HV Bushings + Ribbed Sheds -->
+            <line x1="226" y1="115" x2="226" y2="90" stroke="#d97706" stroke-width="4" stroke-linecap="round"/>
+            <line x1="240" y1="122" x2="240" y2="97" stroke="#d97706" stroke-width="4" stroke-linecap="round"/>
+            <line x1="254" y1="129" x2="254" y2="104" stroke="#d97706" stroke-width="4" stroke-linecap="round"/>
+            <!-- Ceramic insulator rings -->
+            <line x1="223" y1="104" x2="229" y2="104" stroke="#fde047" stroke-width="1.6"/>
+            <line x1="223" y1="98" x2="229" y2="98" stroke="#fde047" stroke-width="1.6"/>
+            <line x1="237" y1="111" x2="243" y2="111" stroke="#fde047" stroke-width="1.6"/>
+            <line x1="237" y1="105" x2="243" y2="105" stroke="#fde047" stroke-width="1.6"/>
+            <line x1="251" y1="118" x2="257" y2="118" stroke="#fde047" stroke-width="1.6"/>
+            <line x1="251" y1="112" x2="257" y2="112" stroke="#fde047" stroke-width="1.6"/>
+            <!-- Copper Busbar Overhead Connector -->
+            <line x1="226" y1="89" x2="254" y2="103" stroke="#f59e0b" stroke-width="2" stroke-linecap="round"/>
+            <circle cx="226" cy="89" r="3" fill="#fef08a"/>
+            <circle cx="240" cy="96" r="3" fill="#fef08a"/>
+            <circle cx="254" cy="103" r="3" fill="#fef08a"/>
+
+            <!-- Substation Label Plate -->
+            <text x="210" y="150" fill="#fde047" font-size="13" font-weight="900" text-anchor="middle" transform="skewY(28)">HV BAY</text>
           </g>
 
           <!-- ZONE 3: Bottom-Right Perimeter (Right <-> Bottom) -->
           <g class="zone-group" id="svg-zone3">
             <polygon class="zone-floor" points="412,132 230,233 230,198 348,132"/>
-            <line class="zone-beam" x1="404" y1="120" x2="234" y2="215"/>
-            <line class="zone-beam-dim" x1="404" y1="108" x2="234" y2="203"/>
+            <line class="zone-beam" x1="404" y1="124" x2="234" y2="219"/>
+            <line class="zone-beam-dim" x1="404" y1="114" x2="234" y2="209"/>
+            <line class="zone-beam" x1="404" y1="104" x2="234" y2="199" style="opacity:0.78;stroke-width:1.8;"/>
             <g class="breach-marker" style="transform-origin:320px 170px;">
-              <circle cx="320" cy="170" r="14" fill="rgba(239,68,68,0.35)" stroke="#fecaca" stroke-width="2"/>
-              <text x="320" y="171" fill="#fff" font-size="13" font-weight="900" text-anchor="middle" dominant-baseline="central">!</text>
+              <circle cx="320" cy="170" r="15" fill="rgba(239,68,68,0.42)" stroke="#fecaca" stroke-width="2"/>
+              <text x="320" y="171" fill="#fff" font-size="14" font-weight="900" text-anchor="middle" dominant-baseline="central">!</text>
             </g>
             <rect class="zone-badge-bg" x="264" y="192" width="162" height="34" rx="8"/>
             <text class="zone-badge-txt" id="svg-z3-txt" x="345" y="209">Z3 · SAFE</text>
@@ -7617,55 +7729,64 @@ function laserCombinedDisplayPage() {
           <!-- ZONE 4: Bottom-Left Perimeter (Bottom <-> Left) -->
           <g class="zone-group" id="svg-zone4">
             <polygon class="zone-floor" points="230,233 48,132 112,132 230,198"/>
-            <line class="zone-beam" x1="226" y1="215" x2="56" y2="120"/>
-            <line class="zone-beam-dim" x1="226" y1="203" x2="56" y2="108"/>
+            <line class="zone-beam" x1="226" y1="219" x2="56" y2="124"/>
+            <line class="zone-beam-dim" x1="226" y1="209" x2="56" y2="114"/>
+            <line class="zone-beam" x1="226" y1="199" x2="56" y2="104" style="opacity:0.78;stroke-width:1.8;"/>
             <g class="breach-marker" style="transform-origin:140px 170px;">
-              <circle cx="140" cy="170" r="14" fill="rgba(239,68,68,0.35)" stroke="#fecaca" stroke-width="2"/>
-              <text x="140" y="171" fill="#fff" font-size="13" font-weight="900" text-anchor="middle" dominant-baseline="central">!</text>
+              <circle cx="140" cy="170" r="15" fill="rgba(239,68,68,0.42)" stroke="#fecaca" stroke-width="2"/>
+              <text x="140" y="171" fill="#fff" font-size="14" font-weight="900" text-anchor="middle" dominant-baseline="central">!</text>
             </g>
             <rect class="zone-badge-bg" x="34" y="192" width="162" height="34" rx="8"/>
             <text class="zone-badge-txt" id="svg-z4-txt" x="115" y="209">Z4 · SAFE</text>
           </g>
 
-          <!-- 4 Corner 3D Laser Fence Posts -->
-          <!-- Top Post -->
+          <!-- 4 Corner 3D Industrial Laser Bollard Towers -->
+          <!-- Top Bollard -->
           <g>
-            <rect x="226" y="10" width="8" height="22" rx="2" fill="#64748b" stroke="#cbd5e1" stroke-width="1"/>
-            <circle cx="230" cy="12" r="3" fill="#38bdf8"/>
+            <ellipse cx="230" cy="34" rx="8" ry="4" fill="rgba(0,0,0,0.45)"/>
+            <rect x="225" y="6" width="10" height="28" rx="2" fill="url(#postBody)" stroke="#cbd5e1" stroke-width="1"/>
+            <circle cx="230" cy="10" r="2.2" fill="#38bdf8"/>
+            <circle cx="230" cy="20" r="2" fill="#34d399"/>
           </g>
-          <!-- Right Post -->
+          <!-- Right Bollard -->
           <g>
-            <rect x="404" y="104" width="8" height="24" rx="2" fill="#64748b" stroke="#cbd5e1" stroke-width="1"/>
-            <circle cx="408" cy="106" r="3" fill="#38bdf8"/>
+            <ellipse cx="408" cy="130" rx="8" ry="4" fill="rgba(0,0,0,0.45)"/>
+            <rect x="403" y="100" width="10" height="30" rx="2" fill="url(#postBody)" stroke="#cbd5e1" stroke-width="1"/>
+            <circle cx="408" cy="104" r="2.2" fill="#38bdf8"/>
+            <circle cx="408" cy="114" r="2" fill="#34d399"/>
           </g>
-          <!-- Left Post -->
+          <!-- Left Bollard -->
           <g>
-            <rect x="48" y="104" width="8" height="24" rx="2" fill="#64748b" stroke="#cbd5e1" stroke-width="1"/>
-            <circle cx="52" cy="106" r="3" fill="#38bdf8"/>
+            <ellipse cx="52" cy="130" rx="8" ry="4" fill="rgba(0,0,0,0.45)"/>
+            <rect x="47" y="100" width="10" height="30" rx="2" fill="url(#postBody)" stroke="#cbd5e1" stroke-width="1"/>
+            <circle cx="52" cy="104" r="2.2" fill="#38bdf8"/>
+            <circle cx="52" cy="114" r="2" fill="#34d399"/>
           </g>
-          <!-- Bottom Post -->
+          <!-- Bottom Bollard -->
           <g>
-            <rect x="226" y="199" width="8" height="26" rx="2" fill="#64748b" stroke="#cbd5e1" stroke-width="1"/>
-            <circle cx="230" cy="201" r="3" fill="#38bdf8"/>
+            <ellipse cx="230" cy="227" rx="8" ry="4" fill="rgba(0,0,0,0.45)"/>
+            <rect x="225" y="195" width="10" height="32" rx="2" fill="url(#postBody)" stroke="#cbd5e1" stroke-width="1"/>
+            <circle cx="230" cy="199" r="2.2" fill="#38bdf8"/>
+            <circle cx="230" cy="209" r="2" fill="#34d399"/>
           </g>
         </svg>
       </div>
 
       <!-- Bottom 4-Zone Strip -->
       <div class="zones-strip">
-        <div class="zone-chip safe" id="chip-1">
+        <div class="zone-chip safe" id="chip-1" onclick="openZoneRecordings(1)" title="Open Zone 1 Recordings">
           <span class="chip-name">ZONE 1</span>
           <span class="chip-state" id="chip-1-state">SAFE</span>
         </div>
-        <div class="zone-chip safe" id="chip-2">
+        <div class="zone-chip safe" id="chip-2" onclick="openZoneRecordings(2)" title="Open Zone 2 Recordings">
           <span class="chip-name">ZONE 2</span>
           <span class="chip-state" id="chip-2-state">SAFE</span>
         </div>
-        <div class="zone-chip safe" id="chip-3">
+        <div class="zone-chip safe" id="chip-3" onclick="openZoneRecordings(3)" title="Open Zone 3 Recordings">
           <span class="chip-name">ZONE 3</span>
           <span class="chip-state" id="chip-3-state">SAFE</span>
         </div>
-        <div class="zone-chip safe" id="chip-4">
+        <div class="zone-chip safe" id="chip-4" onclick="openZoneRecordings(4)" title="Open Zone 4 Recordings">
           <span class="chip-name">ZONE 4</span>
           <span class="chip-state" id="chip-4-state">SAFE</span>
         </div>
@@ -7673,7 +7794,37 @@ function laserCombinedDisplayPage() {
     </div>
   </div>
 
+  <!-- Fullscreen Zone Recordings Iframe Overlay (No Page Reload / No URL Change) -->
+  <div class="rec-modal" id="rec-modal">
+    <div class="rec-modal-bar">
+      <span class="rec-modal-title" id="rec-modal-title">🎥 Zone Recordings</span>
+      <button class="rec-modal-close" onclick="closeZoneRecordings()">✕ CLOSE</button>
+    </div>
+    <iframe class="rec-modal-frame" id="rec-modal-frame" src="about:blank"></iframe>
+  </div>
+
   <script>
+    function openZoneRecordings(zoneNum) {
+      const url = window.location.protocol + '//' + window.location.hostname + ':8082/?zone=' + zoneNum;
+      const modal = document.getElementById('rec-modal');
+      const frame = document.getElementById('rec-modal-frame');
+      const title = document.getElementById('rec-modal-title');
+      if (title) title.textContent = '🎥 Zone ' + zoneNum + ' Intrusion Recordings';
+      if (frame) frame.src = url;
+      if (modal) modal.classList.add('open');
+    }
+
+    function closeZoneRecordings() {
+      const modal = document.getElementById('rec-modal');
+      const frame = document.getElementById('rec-modal-frame');
+      if (modal) modal.classList.remove('open');
+      if (frame) frame.src = 'about:blank';
+    }
+
+    document.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape') closeZoneRecordings();
+    });
+
     function applyLaserState(state) {
       if (!state) return;
       const zones = state.laserZones || {};
