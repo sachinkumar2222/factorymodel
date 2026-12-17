@@ -577,6 +577,20 @@ function normalizeCoolingTowerSensorMapping(state) {
     normalized.sensors = sensors;
   }
 
+  // Match physical ESP32 wiring (ESP32 Zone 1 / GPIO27 <-> Physical Zone 4)
+  if (state.laserZones && typeof state.laserZones === "object") {
+    const laserZones = { ...state.laserZones };
+    if (
+      Object.prototype.hasOwnProperty.call(laserZones, "zone1") &&
+      Object.prototype.hasOwnProperty.call(laserZones, "zone4")
+    ) {
+      const z1 = laserZones.zone1;
+      laserZones.zone1 = laserZones.zone4;
+      laserZones.zone4 = z1;
+    }
+    normalized.laserZones = laserZones;
+  }
+
   return normalized;
 }
 
@@ -868,6 +882,7 @@ async function pollEsp32Status() {
       lastSeen: new Date().toISOString()
     };
     await enforceHeaterSafetyCutoff("poll");
+    latchLaserIntrusions(deviceState.laserZones);
     saveTelemetryHistory(deviceState);
     broadcastState();
   } catch {
@@ -976,6 +991,7 @@ app.post("/api/device/telemetry", (req, res) => {
 
     // Enforce heater safety cutoff at >= 33°C before persisting & broadcasting
     enforceHeaterSafetyCutoff("telemetry");
+    latchLaserIntrusions(deviceState.laserZones);
 
     // Persist only genuine ESP32 telemetry.
     saveTelemetryHistory(deviceState);
@@ -3013,6 +3029,43 @@ function getSwitchyardAlertsPayload() {
   const unackedCount = Number(unackedRow?.cnt || 0);
   return { alerts, unackedCount };
 }
+
+const latchedLaserZones = { zone1: false, zone2: false, zone3: false, zone4: false };
+
+function latchLaserIntrusions(zones) {
+  if (!zones || typeof zones !== "object") return;
+  for (let z = 1; z <= 4; z++) {
+    const key = "zone" + z;
+    if (String(zones[key] || "").trim().toUpperCase() === "INTRUSION") {
+      latchedLaserZones[key] = true;
+    }
+  }
+  deviceState.laserLatchedZones = { ...latchedLaserZones };
+}
+
+app.options("/api/laser/ack/:zone", (req, res) => {
+  res.setHeader("Access-Control-Allow-Origin", "*");
+  res.setHeader("Access-Control-Allow-Methods", "POST, OPTIONS");
+  res.setHeader("Access-Control-Allow-Headers", "Content-Type");
+  res.sendStatus(204);
+});
+
+app.post("/api/laser/ack/:zone", (req, res) => {
+  res.setHeader("Access-Control-Allow-Origin", "*");
+  const zoneParam = String(req.params.zone || "").trim().toLowerCase();
+  if (zoneParam === "all") {
+    for (let z = 1; z <= 4; z++) latchedLaserZones["zone" + z] = false;
+  } else {
+    const num = Number(zoneParam.replace("zone", ""));
+    if (!Number.isFinite(num) || num < 1 || num > 4) {
+      return res.status(400).json({ success: false, error: "Invalid zone" });
+    }
+    latchedLaserZones["zone" + num] = false;
+  }
+  deviceState.laserLatchedZones = { ...latchedLaserZones };
+  broadcastState();
+  res.json({ success: true, laserLatchedZones: deviceState.laserLatchedZones });
+});
 
 app.get("/api/alerts", (req, res) => {
   try {
@@ -7739,8 +7792,8 @@ function laserCombinedDisplayPage() {
             <text class="zone-badge-txt" id="svg-z1-txt" x="115" y="49">Z1 · SAFE</text>
           </g>
 
-          <!-- ZONE 2: Top-Right Perimeter (Top <-> Right) -->
-          <g class="zone-group" id="svg-zone2">
+          <!-- ZONE 4: Top-Right Perimeter (Top <-> Right) -->
+          <g class="zone-group" id="svg-zone4">
             <polygon class="zone-floor" points="230,31 412,132 348,132 230,66"/>
             <line class="zone-beam" x1="234" y1="30" x2="404" y2="124"/>
             <line class="zone-beam-dim" x1="234" y1="20" x2="404" y2="114"/>
@@ -7750,7 +7803,7 @@ function laserCombinedDisplayPage() {
               <text x="320" y="73" fill="#fff" font-size="14" font-weight="900" text-anchor="middle" dominant-baseline="central">!</text>
             </g>
             <rect class="zone-badge-bg" x="264" y="32" width="162" height="34" rx="8"/>
-            <text class="zone-badge-txt" id="svg-z2-txt" x="345" y="49">Z2 · SAFE</text>
+            <text class="zone-badge-txt" id="svg-z4-txt" x="345" y="49">Z4 · SAFE</text>
           </g>
 
           <!-- 3D REALISTIC HV SWITCHYARD SUBSTATION BAY -->
@@ -7813,8 +7866,8 @@ function laserCombinedDisplayPage() {
             <text class="zone-badge-txt" id="svg-z3-txt" x="345" y="209">Z3 · SAFE</text>
           </g>
 
-          <!-- ZONE 4: Bottom-Left Perimeter (Bottom <-> Left) -->
-          <g class="zone-group" id="svg-zone4">
+          <!-- ZONE 2: Bottom-Left Perimeter (Bottom <-> Left) -->
+          <g class="zone-group" id="svg-zone2">
             <polygon class="zone-floor" points="230,233 48,132 112,132 230,198"/>
             <line class="zone-beam" x1="226" y1="219" x2="56" y2="124"/>
             <line class="zone-beam-dim" x1="226" y1="209" x2="56" y2="114"/>
@@ -7824,7 +7877,7 @@ function laserCombinedDisplayPage() {
               <text x="140" y="171" fill="#fff" font-size="14" font-weight="900" text-anchor="middle" dominant-baseline="central">!</text>
             </g>
             <rect class="zone-badge-bg" x="34" y="192" width="162" height="34" rx="8"/>
-            <text class="zone-badge-txt" id="svg-z4-txt" x="115" y="209">Z4 · SAFE</text>
+            <text class="zone-badge-txt" id="svg-z2-txt" x="115" y="209">Z2 · SAFE</text>
           </g>
 
           <!-- 4 Corner 3D Industrial Laser Bollard Towers -->
@@ -7892,7 +7945,10 @@ function laserCombinedDisplayPage() {
   <div class="rec-modal" id="rec-modal">
     <div class="rec-modal-bar">
       <span class="rec-modal-title" id="rec-modal-title">🎥 Zone Recordings</span>
-      <button class="rec-modal-close" onclick="closeZoneRecordings()">✕ CLOSE</button>
+      <div style="display:flex;align-items:center;gap:8px;">
+        <button class="rec-modal-close" id="rec-modal-ack" onclick="ackCurrentModalZone()" style="background:#eab308;border-color:#fde047;color:#0b1120;">✓ ACKNOWLEDGE</button>
+        <button class="rec-modal-close" onclick="closeZoneRecordings()">✕ CLOSE</button>
+      </div>
     </div>
     <iframe class="rec-modal-frame" id="rec-modal-frame" src="about:blank" allowtransparency="true"></iframe>
   </div>
@@ -7901,6 +7957,7 @@ function laserCombinedDisplayPage() {
     let knownClipFiles = null;
     const unreadZoneCounts = { 1: 0, 2: 0, 3: 0, 4: 0 };
     let recToastTimer = null;
+    let activeModalZone = null;
 
     function syncZoneBadges() {
       for (let z = 1; z <= 4; z++) {
@@ -7960,10 +8017,18 @@ function laserCombinedDisplayPage() {
     }
 
     function openZoneRecordings(zoneNum) {
+      activeModalZone = zoneNum;
       unreadZoneCounts[zoneNum] = 0;
       syncZoneBadges();
       const toastEl = document.getElementById('rec-toast');
       if (toastEl) toastEl.classList.remove('show');
+      const ackBtn = document.getElementById('rec-modal-ack');
+      if (ackBtn) {
+        ackBtn.textContent = '✓ ACKNOWLEDGE ZONE ' + zoneNum;
+        ackBtn.disabled = false;
+        ackBtn.style.background = '#eab308';
+        ackBtn.style.color = '#0b1120';
+      }
       const url = window.location.protocol + '//' + window.location.hostname + ':8082/?zone=' + zoneNum;
       const modal = document.getElementById('rec-modal');
       const frame = document.getElementById('rec-modal-frame');
@@ -7973,7 +8038,29 @@ function laserCombinedDisplayPage() {
       if (modal) modal.classList.add('open');
     }
 
+    async function ackCurrentModalZone() {
+      if (!activeModalZone) return;
+      try {
+        await fetch('/api/laser/ack/' + activeModalZone, { method: 'POST' });
+        const ackBtn = document.getElementById('rec-modal-ack');
+        if (ackBtn) {
+          ackBtn.textContent = '✓ ACKNOWLEDGED';
+          ackBtn.disabled = true;
+          ackBtn.style.background = '#10b981';
+          ackBtn.style.color = '#ffffff';
+        }
+        updateLaserDisplay();
+      } catch {}
+    }
+
+    window.addEventListener('message', (ev) => {
+      if (ev && ev.data && ev.data.type === 'laserAck') {
+        updateLaserDisplay();
+      }
+    });
+
     function closeZoneRecordings() {
+      activeModalZone = null;
       const modal = document.getElementById('rec-modal');
       const frame = document.getElementById('rec-modal-frame');
       if (modal) modal.classList.remove('open');
@@ -7993,7 +8080,8 @@ function laserCombinedDisplayPage() {
 
       for (let i = 1; i <= 4; i++) {
         const val = String(zones['zone' + i] || 'SAFE').trim().toUpperCase();
-        const isIntrusion = val === 'INTRUSION';
+        const isLatched = Boolean(state.laserLatchedZones && state.laserLatchedZones['zone' + i]);
+        const isIntrusion = val === 'INTRUSION' || isLatched;
         if (isIntrusion) breached.push('Z' + i);
 
         const svgGrp = document.getElementById('svg-zone' + i);

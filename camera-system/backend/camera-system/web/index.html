@@ -805,6 +805,9 @@ video {
         <button onclick="next()">Next →</button>
       </div>
       <div style="display:flex; gap:8px;">
+        <button id="ack-zone-btn" onclick="acknowledgeCurrentZone()" style="background:#eab308; color:#0b1120; border:1px solid #fde047; font-weight:900; padding:8px 18px; border-radius:8px; cursor:pointer;">✓ Acknowledge Zone</button>
+      </div>
+      <div style="display:flex; gap:8px;">
         <button class="dl-btn" onclick="downloadCurrent()">⬇ Download</button>
         <button class="del-btn" onclick="deleteCurrent()">🗑 Delete</button>
       </div>
@@ -1028,8 +1031,41 @@ function latestView() {
 function open(x) {
   $("mtitle").innerHTML = `🚨 Zone ${x.zone} (${esc(x.camera)}) • <span style="font-family:'JetBrains Mono',monospace; color:#94a3b8;">${esc(x.display_time)}</span>`;
   $("player").src = x.video;
+  const ackBtn = $("ack-zone-btn");
+  if (ackBtn) {
+    ackBtn.textContent = `✓ Acknowledge Zone ${x.zone}`;
+    ackBtn.disabled = false;
+    ackBtn.style.background = "#eab308";
+    ackBtn.style.color = "#0b1120";
+    ackBtn.style.borderColor = "#fde047";
+  }
   $("modal").style.display = "flex";
   $("player").play().catch(() => {});
+}
+
+async function acknowledgeCurrentZone() {
+  if (idx < 0 || !filtered[idx]) return;
+  const x = filtered[idx];
+  const ackBtn = $("ack-zone-btn");
+  try {
+    const apiBase = window.location.protocol + "//" + window.location.hostname + ":4000";
+    const resp = await fetch(apiBase + "/api/laser/ack/" + x.zone, { method: "POST" });
+    if (resp.ok) {
+      if (ackBtn) {
+        ackBtn.textContent = `✓ Zone ${x.zone} Acknowledged`;
+        ackBtn.disabled = true;
+        ackBtn.style.background = "#10b981";
+        ackBtn.style.color = "#ffffff";
+        ackBtn.style.borderColor = "#34d399";
+      }
+      if (window.parent && window.parent !== window) {
+        window.parent.postMessage({ type: "laserAck", zone: x.zone }, "*");
+      }
+      toast("✅ Acknowledged", `Zone ${x.zone} intrusion cleared`);
+    }
+  } catch (err) {
+    console.error("Acknowledge error:", err);
+  }
 }
 
 function closeVideo() {
