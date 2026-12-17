@@ -3022,6 +3022,31 @@ app.get("/api/alerts", (req, res) => {
   }
 });
 
+app.get("/api/camera/recordings", async (req, res) => {
+  const baseUrl = (process.env.CAMERA_DASHBOARD_URL || "http://camera-dashboard:8082").replace(/\/$/, "");
+  const tryFetch = async (url) => {
+    const controller = new AbortController();
+    const timer = setTimeout(() => controller.abort(), 2500);
+    try {
+      const r = await fetch(url, { signal: controller.signal });
+      clearTimeout(timer);
+      if (!r.ok) return null;
+      return await r.json();
+    } catch {
+      clearTimeout(timer);
+      return null;
+    }
+  };
+  let data = await tryFetch(`${baseUrl}/api/recordings`);
+  if (!data && !process.env.CAMERA_DASHBOARD_URL) {
+    data = await tryFetch("http://127.0.0.1:8082/api/recordings");
+  }
+  if (!data) {
+    return res.json({ success: false, recordings: [] });
+  }
+  res.json({ success: true, recordings: Array.isArray(data.recordings) ? data.recordings : [] });
+});
+
 app.post("/api/alerts/:id/ack", (req, res) => {
   try {
     const id = Number(req.params.id);
@@ -7486,6 +7511,7 @@ function laserCombinedDisplayPage() {
       gap: 8px;
     }
     .zone-chip {
+      position: relative;
       border-radius: 10px;
       padding: 6px 4px;
       display: flex;
@@ -7500,6 +7526,52 @@ function laserCombinedDisplayPage() {
     .zone-chip:hover {
       transform: translateY(-2px);
       filter: brightness(1.15);
+    }
+    .zone-chip.has-new-video {
+      border-color: #facc15;
+      box-shadow: 0 0 14px rgba(250, 204, 21, 0.55);
+    }
+    .zone-notif-badge {
+      position: absolute;
+      top: -8px;
+      right: -6px;
+      min-width: 24px;
+      height: 24px;
+      padding: 0 6px;
+      border-radius: 999px;
+      background: #ef4444;
+      border: 2px solid #fef08a;
+      color: #ffffff;
+      font-size: 13px;
+      font-weight: 900;
+      display: none;
+      align-items: center;
+      justify-content: center;
+      box-shadow: 0 0 12px rgba(239, 68, 68, 0.9);
+      animation: alert-pulse 0.75s infinite alternate;
+      z-index: 5;
+    }
+    .zone-notif-badge.show {
+      display: inline-flex;
+    }
+    .rec-toast {
+      display: none;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      padding: 7px 12px;
+      border-radius: 10px;
+      background: rgba(234, 179, 8, 0.22);
+      border: 1.5px solid #facc15;
+      color: #fef08a;
+      font-size: 16px;
+      font-weight: 800;
+      text-align: center;
+      box-shadow: 0 0 16px rgba(234, 179, 8, 0.35);
+      animation: alert-pulse 0.8s infinite alternate;
+    }
+    .rec-toast.show {
+      display: flex;
     }
     .zone-chip.safe {
       border-color: rgba(52, 211, 153, 0.45);
@@ -7772,21 +7844,28 @@ function laserCombinedDisplayPage() {
         </svg>
       </div>
 
+      <!-- New Video Notification Banner -->
+      <div class="rec-toast" id="rec-toast"></div>
+
       <!-- Bottom 4-Zone Strip -->
       <div class="zones-strip">
         <div class="zone-chip safe" id="chip-1" onclick="openZoneRecordings(1)" title="Open Zone 1 Recordings">
+          <span class="zone-notif-badge" id="chip-1-badge">0</span>
           <span class="chip-name">ZONE 1</span>
           <span class="chip-state" id="chip-1-state">SAFE</span>
         </div>
         <div class="zone-chip safe" id="chip-2" onclick="openZoneRecordings(2)" title="Open Zone 2 Recordings">
+          <span class="zone-notif-badge" id="chip-2-badge">0</span>
           <span class="chip-name">ZONE 2</span>
           <span class="chip-state" id="chip-2-state">SAFE</span>
         </div>
         <div class="zone-chip safe" id="chip-3" onclick="openZoneRecordings(3)" title="Open Zone 3 Recordings">
+          <span class="zone-notif-badge" id="chip-3-badge">0</span>
           <span class="chip-name">ZONE 3</span>
           <span class="chip-state" id="chip-3-state">SAFE</span>
         </div>
         <div class="zone-chip safe" id="chip-4" onclick="openZoneRecordings(4)" title="Open Zone 4 Recordings">
+          <span class="zone-notif-badge" id="chip-4-badge">0</span>
           <span class="chip-name">ZONE 4</span>
           <span class="chip-state" id="chip-4-state">SAFE</span>
         </div>
@@ -7804,7 +7883,72 @@ function laserCombinedDisplayPage() {
   </div>
 
   <script>
+    let knownClipFiles = null;
+    const unreadZoneCounts = { 1: 0, 2: 0, 3: 0, 4: 0 };
+    let recToastTimer = null;
+
+    function syncZoneBadges() {
+      for (let z = 1; z <= 4; z++) {
+        const cnt = unreadZoneCounts[z] || 0;
+        const badge = document.getElementById('chip-' + z + '-badge');
+        const chip = document.getElementById('chip-' + z);
+        if (badge) {
+          badge.textContent = cnt > 9 ? '9+' : String(cnt);
+          badge.classList.toggle('show', cnt > 0);
+        }
+        if (chip) {
+          chip.classList.toggle('has-new-video', cnt > 0);
+        }
+      }
+    }
+
+    function showNewVideoToast(zoneNum, count) {
+      const el = document.getElementById('rec-toast');
+      if (!el) return;
+      el.textContent = '🎥 New Video Recorded in ZONE ' + zoneNum + (count > 1 ? ' (' + count + ' clips)' : '') + ' — Click ZONE ' + zoneNum + ' to view';
+      el.classList.add('show');
+      if (recToastTimer) clearTimeout(recToastTimer);
+      recToastTimer = setTimeout(() => el.classList.remove('show'), 6000);
+    }
+
+    async function pollZoneRecordings() {
+      try {
+        const res = await fetch('/api/camera/recordings', { cache: 'no-store' });
+        const data = await res.json();
+        if (!data.success || !Array.isArray(data.recordings)) return;
+        const incoming = data.recordings;
+
+        if (knownClipFiles === null) {
+          knownClipFiles = new Set(incoming.map(x => x.filename));
+          return;
+        }
+
+        const newClips = incoming.filter(x => x.filename && !knownClipFiles.has(x.filename));
+        if (newClips.length > 0) {
+          const perZoneAdded = {};
+          for (const clip of newClips) {
+            knownClipFiles.add(clip.filename);
+            const z = Number(clip.zone);
+            if (z >= 1 && z <= 4) {
+              unreadZoneCounts[z] = (unreadZoneCounts[z] || 0) + 1;
+              perZoneAdded[z] = (perZoneAdded[z] || 0) + 1;
+            }
+          }
+          syncZoneBadges();
+          const zonesList = Object.keys(perZoneAdded);
+          if (zonesList.length > 0) {
+            const firstZone = zonesList[0];
+            showNewVideoToast(firstZone, perZoneAdded[firstZone]);
+          }
+        }
+      } catch {}
+    }
+
     function openZoneRecordings(zoneNum) {
+      unreadZoneCounts[zoneNum] = 0;
+      syncZoneBadges();
+      const toastEl = document.getElementById('rec-toast');
+      if (toastEl) toastEl.classList.remove('show');
       const url = window.location.protocol + '//' + window.location.hostname + ':8082/?zone=' + zoneNum;
       const modal = document.getElementById('rec-modal');
       const frame = document.getElementById('rec-modal-frame');
@@ -7898,7 +8042,9 @@ function laserCombinedDisplayPage() {
 
     updateLaserDisplay();
     connectLaserWs();
+    pollZoneRecordings();
     setInterval(updateLaserDisplay, 1000);
+    setInterval(pollZoneRecordings, 3000);
   </script>
 </body>
 </html>`;
