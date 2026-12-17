@@ -4,7 +4,9 @@ import os
 import threading
 import subprocess
 import shutil
-from datetime import datetime
+from datetime import datetime, timezone, timedelta
+
+LOCAL_TZ = timezone(timedelta(hours=float(os.environ.get("TZ_OFFSET_HOURS", "4"))))
 
 from flask import Flask, request, jsonify
 
@@ -110,7 +112,7 @@ def ffmpeg_available():
 
 def record_intrusion(zone, camera_device):
 
-    timestamp = datetime.now().strftime("%Y%m%d_%H%M%S_%f")[:-3]
+    timestamp = datetime.now(LOCAL_TZ).strftime("%Y%m%d_%H%M%S_%f")[:-3]
 
     # ========================================================
     # MP4 OUTPUT
@@ -123,7 +125,7 @@ def record_intrusion(zone, camera_device):
 
     with recording_lock:
         recordings[zone]["output_file"] = output_file
-        recordings[zone]["started_at"] = datetime.now().isoformat()
+        recordings[zone]["started_at"] = datetime.now(LOCAL_TZ).isoformat()
 
     command = [
         "ffmpeg",
