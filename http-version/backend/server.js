@@ -7958,6 +7958,7 @@ function laserCombinedDisplayPage() {
     const unreadZoneCounts = { 1: 0, 2: 0, 3: 0, 4: 0 };
     let recToastTimer = null;
     let activeModalZone = null;
+    let lastLaserState = null;
 
     function syncZoneBadges() {
       for (let z = 1; z <= 4; z++) {
@@ -8007,6 +8008,7 @@ function laserCombinedDisplayPage() {
             }
           }
           syncZoneBadges();
+          if (lastLaserState) applyLaserState(lastLaserState);
           const zonesList = Object.keys(perZoneAdded);
           if (zonesList.length > 0) {
             const firstZone = zonesList[0];
@@ -8018,8 +8020,6 @@ function laserCombinedDisplayPage() {
 
     function openZoneRecordings(zoneNum) {
       activeModalZone = zoneNum;
-      unreadZoneCounts[zoneNum] = 0;
-      syncZoneBadges();
       const toastEl = document.getElementById('rec-toast');
       if (toastEl) toastEl.classList.remove('show');
       const ackBtn = document.getElementById('rec-modal-ack');
@@ -8042,6 +8042,8 @@ function laserCombinedDisplayPage() {
       if (!activeModalZone) return;
       try {
         await fetch('/api/laser/ack/' + activeModalZone, { method: 'POST' });
+        unreadZoneCounts[activeModalZone] = 0;
+        syncZoneBadges();
         const ackBtn = document.getElementById('rec-modal-ack');
         if (ackBtn) {
           ackBtn.textContent = '✓ ACKNOWLEDGED';
@@ -8055,6 +8057,11 @@ function laserCombinedDisplayPage() {
 
     window.addEventListener('message', (ev) => {
       if (ev && ev.data && ev.data.type === 'laserAck') {
+        const z = Number(ev.data.zone);
+        if (z >= 1 && z <= 4) {
+          unreadZoneCounts[z] = 0;
+          syncZoneBadges();
+        }
         updateLaserDisplay();
       }
     });
@@ -8073,6 +8080,7 @@ function laserCombinedDisplayPage() {
 
     function applyLaserState(state) {
       if (!state) return;
+      lastLaserState = state;
       const zones = state.laserZones || {};
       const overall = document.getElementById('overall-status');
       const cardEl = document.getElementById('card');
@@ -8081,7 +8089,8 @@ function laserCombinedDisplayPage() {
       for (let i = 1; i <= 4; i++) {
         const val = String(zones['zone' + i] || 'SAFE').trim().toUpperCase();
         const isLatched = Boolean(state.laserLatchedZones && state.laserLatchedZones['zone' + i]);
-        const isIntrusion = val === 'INTRUSION' || isLatched;
+        const hasNewVideo = (unreadZoneCounts[i] || 0) > 0;
+        const isIntrusion = val === 'INTRUSION' || isLatched || hasNewVideo;
         if (isIntrusion) breached.push('Z' + i);
 
         const svgGrp = document.getElementById('svg-zone' + i);
