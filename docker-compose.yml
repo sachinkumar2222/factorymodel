@@ -11,6 +11,7 @@ services:
     ports:
       - "${FACTORY_PORT:-4000}:4000"
     environment:
+      - TZ=${TZ:-Asia/Dubai}
       - PORT=4000
       - DB_PATH=/app/data/factory_model.db
       - DEVICE_ID=${DEVICE_ID:-factory-esp32}
@@ -35,6 +36,7 @@ services:
     ports:
       - "${CAMERA_TRIGGER_PORT:-8081}:8081"
     environment:
+      - TZ=${TZ:-Asia/Dubai}
       - PORT=8081
       - RECORDINGS_DIR=/opt/factory-camera/recordings
       - RTSP_BASE_URL=${RTSP_BASE_URL:-rtsp://host.docker.internal:8554}
@@ -52,6 +54,7 @@ services:
     ports:
       - "${CAMERA_PORT:-8082}:8082"
     environment:
+      - TZ=${TZ:-Asia/Dubai}
       - HOST=${CAMERA_HOST:-0.0.0.0}
       - PORT=8082
       - WEB_ROOT=/opt/factory-camera/web
