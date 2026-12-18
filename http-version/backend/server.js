@@ -3180,8 +3180,137 @@ function switchyardAlertDisplayPage() {
       gap: 12px;
     }
     .card.has-unacked {
-      border-color: rgba(239, 68, 68, 0.85);
-      box-shadow: 0 14px 36px rgba(0, 0, 0, 0.75), 0 0 28px rgba(239, 68, 68, 0.35);
+      border-color: rgba(239, 68, 68, 0.9);
+      box-shadow: 0 14px 36px rgba(0, 0, 0, 0.75), 0 0 34px rgba(239, 68, 68, 0.55);
+      animation: card-alert-breathe 1.1s ease-in-out infinite alternate;
+    }
+    @keyframes card-alert-breathe {
+      0% { transform: perspective(900px) translateY(0) scale(1); box-shadow: 0 14px 36px rgba(0,0,0,0.75), 0 0 22px rgba(239,68,68,0.45); }
+      100% { transform: perspective(900px) translateY(-2px) scale(1.012); box-shadow: 0 18px 42px rgba(0,0,0,0.85), 0 0 40px rgba(239,68,68,0.8); }
+    }
+    .card.has-unacked .bell-box {
+      background: rgba(239, 68, 68, 0.35);
+      border-color: #fca5a5;
+      animation: bell-ring 0.65s ease-in-out infinite;
+    }
+    @keyframes bell-ring {
+      0%, 100% { transform: rotate(0deg) scale(1); }
+      20% { transform: rotate(-16deg) scale(1.12); }
+      40% { transform: rotate(16deg) scale(1.12); }
+      60% { transform: rotate(-12deg) scale(1.08); }
+      80% { transform: rotate(12deg) scale(1.08); }
+    }
+
+    /* 3D Animated Alert Siren Banner (GIF-like 3D movement when unacked > 0) */
+    .siren-3d-banner {
+      display: none;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      margin-top: 10px;
+      padding: 10px 14px;
+      border-radius: 14px;
+      background: linear-gradient(135deg, rgba(127, 29, 29, 0.72) 0%, rgba(69, 10, 10, 0.85) 100%);
+      border: 1.5px solid rgba(248, 113, 113, 0.8);
+      box-shadow: inset 0 0 20px rgba(239, 68, 68, 0.35), 0 6px 20px rgba(220, 38, 38, 0.35);
+      position: relative;
+      overflow: hidden;
+    }
+    .siren-3d-banner.active {
+      display: flex;
+    }
+    .siren-3d-banner::after {
+      content: "";
+      position: absolute;
+      inset: 0;
+      background: linear-gradient(105deg, transparent 35%, rgba(254, 202, 202, 0.16) 50%, transparent 65%);
+      transform: translateX(-100%);
+      animation: banner-sweep 2s linear infinite;
+      pointer-events: none;
+    }
+    @keyframes banner-sweep {
+      0% { transform: translateX(-100%); }
+      100% { transform: translateX(100%); }
+    }
+    .beacon-3d-wrap {
+      position: relative;
+      width: 56px;
+      height: 56px;
+      flex-shrink: 0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+    .beacon-ring {
+      position: absolute;
+      width: 44px;
+      height: 44px;
+      border-radius: 50%;
+      border: 2px solid rgba(248, 113, 113, 0.85);
+      animation: radar-ripple 1.4s ease-out infinite;
+    }
+    .beacon-ring.r2 {
+      animation-delay: 0.7s;
+    }
+    @keyframes radar-ripple {
+      0% { transform: scale(0.7); opacity: 0.95; }
+      100% { transform: scale(1.45); opacity: 0; }
+    }
+    .beacon-sweep {
+      position: absolute;
+      width: 50px;
+      height: 50px;
+      border-radius: 50%;
+      background: conic-gradient(from 0deg, rgba(239, 68, 68, 0.85) 0deg, rgba(250, 204, 21, 0.65) 45deg, transparent 110deg, transparent 360deg);
+      animation: beacon-spin 1.1s linear infinite;
+      filter: blur(2px);
+    }
+    @keyframes beacon-spin {
+      from { transform: rotate(0deg); }
+      to { transform: rotate(360deg); }
+    }
+    .beacon-3d-svg {
+      position: relative;
+      width: 42px;
+      height: 42px;
+      z-index: 2;
+      animation: beacon-bob 0.8s ease-in-out infinite alternate;
+    }
+    @keyframes beacon-bob {
+      0% { transform: translateY(1px) scale(0.98); }
+      100% { transform: translateY(-2px) scale(1.05); }
+    }
+    .siren-info {
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+      min-width: 0;
+      flex: 1;
+      z-index: 1;
+    }
+    .siren-headline {
+      font-size: 18px;
+      font-weight: 900;
+      color: #ffffff;
+      letter-spacing: 0.03em;
+      text-transform: uppercase;
+    }
+    .siren-sub {
+      font-size: 15px;
+      font-weight: 700;
+      color: #fde047;
+    }
+    .siren-temp-badge {
+      font-size: 20px;
+      font-weight: 900;
+      padding: 6px 12px;
+      border-radius: 10px;
+      background: #dc2626;
+      border: 1.5px solid #fecaca;
+      color: #ffffff;
+      white-space: nowrap;
+      z-index: 1;
+      box-shadow: 0 0 14px rgba(239, 68, 68, 0.85);
     }
 
     /* Header */
@@ -3482,6 +3611,29 @@ function switchyardAlertDisplayPage() {
             <button class="mark-all-btn" id="mark-all-btn" onclick="ackAll(event)">MARK ALL</button>
           </div>
         </div>
+        <!-- 3D Animated Overheat Beacon Banner -->
+        <div class="siren-3d-banner" id="siren-3d-banner">
+          <div class="beacon-3d-wrap">
+            <div class="beacon-ring"></div>
+            <div class="beacon-ring r2"></div>
+            <div class="beacon-sweep"></div>
+            <svg class="beacon-3d-svg" viewBox="0 0 48 48" xmlns="http://www.w3.org/2000/svg">
+              <!-- 3D Pedestal Base -->
+              <ellipse cx="24" cy="40" rx="14" ry="5" fill="#1e293b" stroke="#94a3b8" stroke-width="1.2"/>
+              <rect x="12" y="33" width="24" height="7" rx="2" fill="#334155" stroke="#64748b" stroke-width="1"/>
+              <!-- 3D Glowing Red Dome -->
+              <path d="M14 34 L16 17 C16 11 32 11 32 17 L34 34 Z" fill="#ef4444" stroke="#fecaca" stroke-width="1.5"/>
+              <ellipse cx="24" cy="17" rx="8" ry="3.5" fill="#fca5a5"/>
+              <!-- 3D Core Filament -->
+              <circle cx="24" cy="24" r="4" fill="#fef08a"/>
+            </svg>
+          </div>
+          <div class="siren-info">
+            <div class="siren-headline">OVERHEAT ALERT</div>
+            <div class="siren-sub">Click ACK to silence alarm</div>
+          </div>
+          <div class="siren-temp-badge" id="siren-temp-badge">33.0 °C</div>
+        </div>
         <div class="alert-list" id="alert-list" style="margin-top:10px;">
           <div class="empty-state">Checking switchyard alerts...</div>
         </div>
@@ -3645,15 +3797,23 @@ function switchyardAlertDisplayPage() {
       const pill = document.getElementById('new-pill');
       const markAllBtn = document.getElementById('mark-all-btn');
       const listEl = document.getElementById('alert-list');
+      const sirenBanner = document.getElementById('siren-3d-banner');
+      const sirenTemp = document.getElementById('siren-temp-badge');
 
       if (unackedCount > 0) {
         card.classList.add('has-unacked');
+        if (sirenBanner) sirenBanner.classList.add('active');
+        const firstUnacked = alertsCache.find(a => !a.acknowledged);
+        if (sirenTemp && firstUnacked && Number.isFinite(Number(firstUnacked.temp_c))) {
+          sirenTemp.textContent = Number(firstUnacked.temp_c).toFixed(1) + ' °C';
+        }
         pill.className = 'new-pill';
         pill.textContent = unackedCount + ' NEW';
         markAllBtn.disabled = false;
         startAlarmLoop();
       } else {
         card.classList.remove('has-unacked');
+        if (sirenBanner) sirenBanner.classList.remove('active');
         pill.className = 'new-pill clear';
         pill.textContent = '0 NEW';
         markAllBtn.disabled = true;
