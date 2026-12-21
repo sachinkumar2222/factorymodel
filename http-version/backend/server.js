@@ -429,6 +429,8 @@ let deviceState = {
     zone4: "SAFE"
   },
 
+  laserPositions: {},
+
   servos: {
     person1Angle: 180,
     person2Angle: 0
@@ -477,6 +479,7 @@ async function pollCameraService() {
 
       const prevConnected = deviceState.camera?.connected;
       const prevRec = deviceState.camera?.recording;
+      const prevPosJson = JSON.stringify(deviceState.laserPositions || {});
 
       deviceState.camera = {
         connected: true,
@@ -485,7 +488,23 @@ async function pollCameraService() {
         activeRecordings: data.active_recordings || {}
       };
 
-      if (prevConnected !== true || prevRec !== isRec) {
+      if (data.intrusion_positions && typeof data.intrusion_positions === "object") {
+        const nextPos = { ...(deviceState.laserPositions || {}) };
+        for (const [zKey, posObj] of Object.entries(data.intrusion_positions)) {
+          if (posObj && posObj.detected) {
+            const zNum = Number(String(zKey).replace("zone", ""));
+            const zVal = String(deviceState.laserZones?.[zKey] || "SAFE").toUpperCase();
+            const isLatched = Boolean(deviceState.laserLatchedZones?.[zKey]);
+            if (zNum >= 1 && zNum <= 4 && (zVal === "INTRUSION" || isLatched)) {
+              nextPos[zKey] = posObj;
+            }
+          }
+        }
+        deviceState.laserPositions = nextPos;
+      }
+
+      const nextPosJson = JSON.stringify(deviceState.laserPositions || {});
+      if (prevConnected !== true || prevRec !== isRec || prevPosJson !== nextPosJson) {
         broadcastState();
       }
       return;
@@ -528,6 +547,7 @@ async function triggerCameraIntrusion(zoneNum) {
     clearTimeout(timeout);
     if (resp.ok || resp.status === 409) {
       setTimeout(pollCameraService, 250);
+      setTimeout(pollCameraService, 1300);
     } else {
       console.error(`[CAMERA TRIGGER] HTTP ${resp.status} for zone ${zoneNum}`);
     }
@@ -3055,12 +3075,16 @@ app.post("/api/laser/ack/:zone", (req, res) => {
   const zoneParam = String(req.params.zone || "").trim().toLowerCase();
   if (zoneParam === "all") {
     for (let z = 1; z <= 4; z++) latchedLaserZones["zone" + z] = false;
+    deviceState.laserPositions = {};
   } else {
     const num = Number(zoneParam.replace("zone", ""));
     if (!Number.isFinite(num) || num < 1 || num > 4) {
       return res.status(400).json({ success: false, error: "Invalid zone" });
     }
     latchedLaserZones["zone" + num] = false;
+    if (deviceState.laserPositions) {
+      delete deviceState.laserPositions["zone" + num];
+    }
   }
   deviceState.laserLatchedZones = { ...latchedLaserZones };
   broadcastState();
@@ -7888,187 +7912,127 @@ function laserCombinedDisplayPage() {
         <svg class="iso-svg" viewBox="0 0 460 276" xmlns="http://www.w3.org/2000/svg">
           <defs>
             <linearGradient id="slabTop" x1="0" y1="0" x2="1" y2="1">
-              <stop offset="0%" stop-color="rgba(30,41,59,0.52)"/>
-              <stop offset="100%" stop-color="rgba(15,23,42,0.44)"/>
+              <stop offset="0%" stop-color="rgba(52, 84, 58, 0.78)"/>
+              <stop offset="55%" stop-color="rgba(34, 60, 44, 0.82)"/>
+              <stop offset="100%" stop-color="rgba(22, 40, 32, 0.88)"/>
+            </linearGradient>
+            <linearGradient id="slabLeft" x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0%" stop-color="#475569"/>
+              <stop offset="100%" stop-color="#1e293b"/>
+            </linearGradient>
+            <linearGradient id="slabRight" x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0%" stop-color="#334155"/>
+              <stop offset="100%" stop-color="#0f172a"/>
             </linearGradient>
             <linearGradient id="padTop" x1="0" y1="0" x2="1" y2="1">
-              <stop offset="0%" stop-color="rgba(51,65,85,0.58)"/>
-              <stop offset="100%" stop-color="rgba(15,23,42,0.54)"/>
+              <stop offset="0%" stop-color="#8a7456"/>
+              <stop offset="50%" stop-color="#6e5a40"/>
+              <stop offset="100%" stop-color="#52422d"/>
             </linearGradient>
-            <linearGradient id="txTop" x1="0" y1="0" x2="1" y2="1">
-              <stop offset="0%" stop-color="#64748b"/>
-              <stop offset="100%" stop-color="#475569"/>
-            </linearGradient>
-            <linearGradient id="txLeft" x1="0" y1="0" x2="0" y2="1">
-              <stop offset="0%" stop-color="#475569"/>
-              <stop offset="100%" stop-color="#334155"/>
-            </linearGradient>
-            <linearGradient id="txRight" x1="0" y1="0" x2="0" y2="1">
-              <stop offset="0%" stop-color="#334155"/>
-              <stop offset="100%" stop-color="#1e293b"/>
-            </linearGradient>
-            <linearGradient id="postBody" x1="0" y1="0" x2="1" y2="0">
-              <stop offset="0%" stop-color="#94a3b8"/>
-              <stop offset="50%" stop-color="#475569"/>
-              <stop offset="100%" stop-color="#1e293b"/>
+            <linearGradient id="curbTop" x1="0" y1="0" x2="1" y2="1">
+              <stop offset="0%" stop-color="#cbd5e1"/>
+              <stop offset="100%" stop-color="#94a3b8"/>
             </linearGradient>
             <pattern id="cautionBorder" width="12" height="12" patternTransform="rotate(45)" patternUnits="userSpaceOnUse">
-              <rect width="6" height="12" fill="rgba(250,204,21,0.55)"/>
-              <rect x="6" width="6" height="12" fill="rgba(15,23,42,0.65)"/>
+              <rect width="6" height="12" fill="rgba(250,204,21,0.72)"/>
+              <rect x="6" width="6" height="12" fill="rgba(15,23,42,0.78)"/>
             </pattern>
             <filter id="softShadow" x="-20%" y="-20%" width="140%" height="140%">
-              <feGaussianBlur in="SourceAlpha" stdDeviation="3"/>
-              <feOffset dx="2" dy="4"/>
-              <feComponentTransfer><feFuncA type="linear" slope="0.45"/></feComponentTransfer>
+              <feGaussianBlur in="SourceAlpha" stdDeviation="3.2"/>
+              <feOffset dx="2" dy="5"/>
+              <feComponentTransfer><feFuncA type="linear" slope="0.5"/></feComponentTransfer>
               <feMerge><feMergeNode/><feMergeNode in="SourceGraphic"/></feMerge>
             </filter>
           </defs>
 
-          <!-- Outer Isometric Base Platform (3D Beveled Concrete Plinth) -->
-          <polygon points="230,22 428,132 230,242 32,132" fill="url(#slabTop)" stroke="rgba(148,163,184,0.42)" stroke-width="1.5"/>
-          <polygon points="32,132 230,242 230,258 32,148" fill="rgba(15,23,42,0.56)" stroke="rgba(148,163,184,0.32)" stroke-width="1"/>
-          <polygon points="428,132 230,242 230,258 428,148" fill="rgba(9,15,29,0.62)" stroke="rgba(148,163,184,0.32)" stroke-width="1"/>
+          <!-- Ambient Ground Drop Shadow under 3D Diorama Plinth -->
+          <polygon points="230,28 438,140 230,268 22,140" fill="rgba(2,6,23,0.52)" filter="url(#softShadow)"/>
 
-          <!-- Inner Switchyard Concrete Pad + Caution Border -->
-          <polygon points="230,62 356,132 230,202 104,132" fill="none" stroke="url(#cautionBorder)" stroke-width="3.5"/>
-          <polygon points="230,66 348,132 230,198 112,132" fill="url(#padTop)" stroke="rgba(148,163,184,0.45)" stroke-width="1.2"/>
-          <!-- Concrete Expansion Joint Grid -->
-          <line x1="171" y1="99" x2="289" y2="165" stroke="rgba(148,163,184,0.18)" stroke-width="1"/>
-          <line x1="289" y1="99" x2="171" y2="165" stroke="rgba(148,163,184,0.18)" stroke-width="1"/>
-          <line x1="141" y1="115" x2="259" y2="181" stroke="rgba(148,163,184,0.1)" stroke-width="0.8"/>
-          <line x1="201" y1="82" x2="319" y2="148" stroke="rgba(148,163,184,0.1)" stroke-width="0.8"/>
+          <!-- Outer Isometric Base Platform (3D Beveled Concrete & Factory Turf Plinth) -->
+          <polygon points="230,22 428,132 230,242 32,132" fill="url(#slabTop)" stroke="rgba(203,213,225,0.55)" stroke-width="1.5"/>
+          <!-- Inner Bevel Rim Highlight -->
+          <polyline points="34,132 230,23 426,132" fill="none" stroke="rgba(248,250,252,0.32)" stroke-width="1"/>
+          <!-- 3D Extruded Left & Right Plinth Walls -->
+          <polygon points="32,132 230,242 230,260 32,150" fill="url(#slabLeft)" stroke="rgba(148,163,184,0.42)" stroke-width="1"/>
+          <polygon points="428,132 230,242 230,260 428,150" fill="url(#slabRight)" stroke="rgba(100,116,139,0.42)" stroke-width="1"/>
+          <!-- Plinth Base Trim Line -->
+          <polyline points="32,146 230,256 428,146" fill="none" stroke="rgba(15,23,42,0.7)" stroke-width="1.5"/>
+
+          <!-- Inner Switchyard Concrete Curb + Caution Border + Gravel Yard -->
+          <polygon points="230,60 360,132 230,204 100,132" fill="none" stroke="url(#cautionBorder)" stroke-width="4"/>
+          <polygon points="230,64 352,132 230,200 108,132" fill="url(#curbTop)" stroke="#64748b" stroke-width="1"/>
+          <polygon points="230,68 345,132 230,196 115,132" fill="url(#padTop)" stroke="#475569" stroke-width="1.2"/>
+          <!-- Gravel Texture + Ambient Occlusion -->
+          <g id="gravel-3d-bed"></g>
+
+          <!-- Back/Mid 3D Corner Cabinets & Yellow CCTV Poles -->
+          <g id="corner-hardware-back"></g>
 
           <!-- ZONE 1: Top-Left Perimeter (Left <-> Top) -->
           <g class="zone-group" id="svg-zone1">
             <polygon class="zone-floor" points="48,132 230,31 230,66 112,132"/>
+            <polygon class="zone-floor" points="56,124 226,30 226,10 56,104" style="opacity:0.22;"/>
             <line class="zone-beam" x1="56" y1="124" x2="226" y2="30"/>
             <line class="zone-beam-dim" x1="56" y1="114" x2="226" y2="20"/>
-            <line class="zone-beam" x1="56" y1="104" x2="226" y2="10" style="opacity:0.78;stroke-width:1.8;"/>
-            <g class="breach-marker" style="transform-origin:140px 72px;">
+            <line class="zone-beam" x1="56" y1="104" x2="226" y2="10" style="opacity:0.85;stroke-width:1.8;"/>
+            <g class="breach-marker" id="breach-marker-1" style="transform-origin:140px 72px;">
               <circle cx="140" cy="72" r="15" fill="rgba(239,68,68,0.42)" stroke="#fecaca" stroke-width="2"/>
               <text x="140" y="73" fill="#fff" font-size="14" font-weight="900" text-anchor="middle" dominant-baseline="central">!</text>
             </g>
-            <rect class="zone-badge-bg" x="34" y="32" width="162" height="34" rx="8"/>
+            <rect class="zone-badge-bg" x="34" y="32" width="162" height="34" rx="8" filter="url(#softShadow)"/>
             <text class="zone-badge-txt" id="svg-z1-txt" x="115" y="49">Z1 · SAFE</text>
           </g>
 
           <!-- ZONE 4: Top-Right Perimeter (Top <-> Right) -->
           <g class="zone-group" id="svg-zone4">
             <polygon class="zone-floor" points="230,31 412,132 348,132 230,66"/>
+            <polygon class="zone-floor" points="234,30 404,124 404,104 234,10" style="opacity:0.22;"/>
             <line class="zone-beam" x1="234" y1="30" x2="404" y2="124"/>
             <line class="zone-beam-dim" x1="234" y1="20" x2="404" y2="114"/>
-            <line class="zone-beam" x1="234" y1="10" x2="404" y2="104" style="opacity:0.78;stroke-width:1.8;"/>
-            <g class="breach-marker" style="transform-origin:320px 72px;">
+            <line class="zone-beam" x1="234" y1="10" x2="404" y2="104" style="opacity:0.85;stroke-width:1.8;"/>
+            <g class="breach-marker" id="breach-marker-4" style="transform-origin:320px 72px;">
               <circle cx="320" cy="72" r="15" fill="rgba(239,68,68,0.42)" stroke="#fecaca" stroke-width="2"/>
               <text x="320" y="73" fill="#fff" font-size="14" font-weight="900" text-anchor="middle" dominant-baseline="central">!</text>
             </g>
-            <rect class="zone-badge-bg" x="264" y="32" width="162" height="34" rx="8"/>
+            <rect class="zone-badge-bg" x="264" y="32" width="162" height="34" rx="8" filter="url(#softShadow)"/>
             <text class="zone-badge-txt" id="svg-z4-txt" x="345" y="49">Z4 · SAFE</text>
           </g>
 
-          <!-- 3D REALISTIC HV SWITCHYARD SUBSTATION BAY -->
-          <g filter="url(#softShadow)">
-            <!-- Cast shadow on concrete pad -->
-            <polygon points="184,142 230,116 284,146 238,172" fill="rgba(0,0,0,0.42)"/>
-
-            <!-- Left Radiator Cooling Fin Bank -->
-            <polygon points="178,130 192,122 192,144 178,152" fill="#334155" stroke="#64748b" stroke-width="0.9"/>
-            <line x1="181" y1="128" x2="181" y2="150" stroke="#94a3b8" stroke-width="0.9"/>
-            <line x1="185" y1="126" x2="185" y2="148" stroke="#94a3b8" stroke-width="0.9"/>
-            <line x1="189" y1="124" x2="189" y2="146" stroke="#94a3b8" stroke-width="0.9"/>
-
-            <!-- Main Transformer 3D Oil Tank -->
-            <polygon points="190,122 230,100 270,122 230,144" fill="url(#txTop)" stroke="#cbd5e1" stroke-width="1.1"/>
-            <polygon points="190,122 230,144 230,170 190,148" fill="url(#txLeft)" stroke="#64748b" stroke-width="1"/>
-            <polygon points="270,122 230,144 230,170 270,148" fill="url(#txRight)" stroke="#64748b" stroke-width="1"/>
-
-            <!-- Right Radiator Cooling Fin Bank -->
-            <polygon points="270,126 282,133 282,153 270,146" fill="#1e293b" stroke="#64748b" stroke-width="0.9"/>
-            <line x1="274" y1="128" x2="274" y2="148" stroke="#64748b" stroke-width="0.9"/>
-            <line x1="278" y1="130" x2="278" y2="150" stroke="#64748b" stroke-width="0.9"/>
-
-            <!-- Cylindrical Conservator Tank on Top -->
-            <polygon points="205,112 222,102 234,109 217,119" fill="#94a3b8" stroke="#cbd5e1" stroke-width="0.8"/>
-            <polygon points="205,112 217,119 217,125 205,118" fill="#64748b" stroke="#475569" stroke-width="0.8"/>
-
-            <!-- 3-Phase Porcelain HV Bushings + Ribbed Sheds -->
-            <line x1="226" y1="115" x2="226" y2="90" stroke="#d97706" stroke-width="4" stroke-linecap="round"/>
-            <line x1="240" y1="122" x2="240" y2="97" stroke="#d97706" stroke-width="4" stroke-linecap="round"/>
-            <line x1="254" y1="129" x2="254" y2="104" stroke="#d97706" stroke-width="4" stroke-linecap="round"/>
-            <!-- Ceramic insulator rings -->
-            <line x1="223" y1="104" x2="229" y2="104" stroke="#fde047" stroke-width="1.6"/>
-            <line x1="223" y1="98" x2="229" y2="98" stroke="#fde047" stroke-width="1.6"/>
-            <line x1="237" y1="111" x2="243" y2="111" stroke="#fde047" stroke-width="1.6"/>
-            <line x1="237" y1="105" x2="243" y2="105" stroke="#fde047" stroke-width="1.6"/>
-            <line x1="251" y1="118" x2="257" y2="118" stroke="#fde047" stroke-width="1.6"/>
-            <line x1="251" y1="112" x2="257" y2="112" stroke="#fde047" stroke-width="1.6"/>
-            <!-- Copper Busbar Overhead Connector -->
-            <line x1="226" y1="89" x2="254" y2="103" stroke="#f59e0b" stroke-width="2" stroke-linecap="round"/>
-            <circle cx="226" cy="89" r="3" fill="#fef08a"/>
-            <circle cx="240" cy="96" r="3" fill="#fef08a"/>
-            <circle cx="254" cy="103" r="3" fill="#fef08a"/>
-
-            <!-- Substation Label Plate -->
-            <text x="230" y="135" fill="#fde047" font-size="11" font-weight="900" text-anchor="middle">HV BAY</text>
-          </g>
+          <!-- ACTUAL SWITCHYARD 3D MODEL: 3x3 STEEL LATTICE GANTRY TOWERS + INSULATOR BAYS -->
+          <g id="switchyard-3d-rig" filter="url(#softShadow)"></g>
 
           <!-- ZONE 3: Bottom-Right Perimeter (Right <-> Bottom) -->
           <g class="zone-group" id="svg-zone3">
             <polygon class="zone-floor" points="412,132 230,233 230,198 348,132"/>
+            <polygon class="zone-floor" points="404,124 234,219 234,199 404,104" style="opacity:0.22;"/>
             <line class="zone-beam" x1="404" y1="124" x2="234" y2="219"/>
             <line class="zone-beam-dim" x1="404" y1="114" x2="234" y2="209"/>
-            <line class="zone-beam" x1="404" y1="104" x2="234" y2="199" style="opacity:0.78;stroke-width:1.8;"/>
-            <g class="breach-marker" style="transform-origin:320px 170px;">
+            <line class="zone-beam" x1="404" y1="104" x2="234" y2="199" style="opacity:0.85;stroke-width:1.8;"/>
+            <g class="breach-marker" id="breach-marker-3" style="transform-origin:320px 170px;">
               <circle cx="320" cy="170" r="15" fill="rgba(239,68,68,0.42)" stroke="#fecaca" stroke-width="2"/>
               <text x="320" y="171" fill="#fff" font-size="14" font-weight="900" text-anchor="middle" dominant-baseline="central">!</text>
             </g>
-            <rect class="zone-badge-bg" x="264" y="192" width="162" height="34" rx="8"/>
+            <rect class="zone-badge-bg" x="264" y="192" width="162" height="34" rx="8" filter="url(#softShadow)"/>
             <text class="zone-badge-txt" id="svg-z3-txt" x="345" y="209">Z3 · SAFE</text>
           </g>
 
           <!-- ZONE 2: Bottom-Left Perimeter (Bottom <-> Left) -->
           <g class="zone-group" id="svg-zone2">
             <polygon class="zone-floor" points="230,233 48,132 112,132 230,198"/>
+            <polygon class="zone-floor" points="226,219 56,124 56,104 226,199" style="opacity:0.22;"/>
             <line class="zone-beam" x1="226" y1="219" x2="56" y2="124"/>
             <line class="zone-beam-dim" x1="226" y1="209" x2="56" y2="114"/>
-            <line class="zone-beam" x1="226" y1="199" x2="56" y2="104" style="opacity:0.78;stroke-width:1.8;"/>
-            <g class="breach-marker" style="transform-origin:140px 170px;">
+            <line class="zone-beam" x1="226" y1="199" x2="56" y2="104" style="opacity:0.85;stroke-width:1.8;"/>
+            <g class="breach-marker" id="breach-marker-2" style="transform-origin:140px 170px;">
               <circle cx="140" cy="170" r="15" fill="rgba(239,68,68,0.42)" stroke="#fecaca" stroke-width="2"/>
               <text x="140" y="171" fill="#fff" font-size="14" font-weight="900" text-anchor="middle" dominant-baseline="central">!</text>
             </g>
-            <rect class="zone-badge-bg" x="34" y="192" width="162" height="34" rx="8"/>
+            <rect class="zone-badge-bg" x="34" y="192" width="162" height="34" rx="8" filter="url(#softShadow)"/>
             <text class="zone-badge-txt" id="svg-z2-txt" x="115" y="209">Z2 · SAFE</text>
           </g>
 
-          <!-- 4 Corner 3D Industrial Laser Bollard Towers -->
-          <!-- Top Bollard -->
-          <g>
-            <ellipse cx="230" cy="34" rx="8" ry="4" fill="rgba(0,0,0,0.45)"/>
-            <rect x="225" y="6" width="10" height="28" rx="2" fill="url(#postBody)" stroke="#cbd5e1" stroke-width="1"/>
-            <circle cx="230" cy="10" r="2.2" fill="#38bdf8"/>
-            <circle cx="230" cy="20" r="2" fill="#34d399"/>
-          </g>
-          <!-- Right Bollard -->
-          <g>
-            <ellipse cx="408" cy="130" rx="8" ry="4" fill="rgba(0,0,0,0.45)"/>
-            <rect x="403" y="100" width="10" height="30" rx="2" fill="url(#postBody)" stroke="#cbd5e1" stroke-width="1"/>
-            <circle cx="408" cy="104" r="2.2" fill="#38bdf8"/>
-            <circle cx="408" cy="114" r="2" fill="#34d399"/>
-          </g>
-          <!-- Left Bollard -->
-          <g>
-            <ellipse cx="52" cy="130" rx="8" ry="4" fill="rgba(0,0,0,0.45)"/>
-            <rect x="47" y="100" width="10" height="30" rx="2" fill="url(#postBody)" stroke="#cbd5e1" stroke-width="1"/>
-            <circle cx="52" cy="104" r="2.2" fill="#38bdf8"/>
-            <circle cx="52" cy="114" r="2" fill="#34d399"/>
-          </g>
-          <!-- Bottom Bollard -->
-          <g>
-            <ellipse cx="230" cy="227" rx="8" ry="4" fill="rgba(0,0,0,0.45)"/>
-            <rect x="225" y="195" width="10" height="32" rx="2" fill="url(#postBody)" stroke="#cbd5e1" stroke-width="1"/>
-            <circle cx="230" cy="199" r="2.2" fill="#38bdf8"/>
-            <circle cx="230" cy="209" r="2" fill="#34d399"/>
-          </g>
+          <!-- Front 3D Corner Cabinets & Yellow CCTV Poles -->
+          <g id="corner-hardware-front" filter="url(#softShadow)"></g>
         </svg>
       </div>
 
@@ -8114,6 +8078,171 @@ function laserCombinedDisplayPage() {
   </div>
 
   <script>
+    (function renderRealSwitchyard3D() {
+      const rig = document.getElementById('switchyard-3d-rig');
+      if (!rig) return;
+      const iso = (u, v, z = 0) => [
+        (230 + (u - v) * 34).toFixed(1),
+        (132 + (u + v) * 19 - z).toFixed(1)
+      ];
+      const pt = (u, v, z = 0) => iso(u, v, z).join(',');
+      const line = (u1, v1, z1, u2, v2, z2, col, w = 1.2) => {
+        const [x1, y1] = iso(u1, v1, z1);
+        const [x2, y2] = iso(u2, v2, z2);
+        return '<line x1="' + x1 + '" y1="' + y1 + '" x2="' + x2 + '" y2="' + y2 + '" stroke="' + col + '" stroke-width="' + w + '" stroke-linecap="round"/>';
+      };
+      const poly = (pts, fill, stroke = 'none', sw = 0.8) =>
+        '<polygon points="' + pts.map(p => pt(p[0], p[1], p[2])).join(' ') + '" fill="' + fill + '" stroke="' + stroke + '" stroke-width="' + sw + '" stroke-linejoin="round"/>';
+
+      let svg = '';
+      // Rich 3D speckled gravel bed + inner curb shadow
+      const gravelEl = document.getElementById('gravel-3d-bed');
+      if (gravelEl) {
+        let gSvg = '';
+        const cols = ['rgba(226,204,170,0.45)', 'rgba(180,152,115,0.45)', 'rgba(60,44,28,0.45)', 'rgba(245,232,210,0.35)'];
+        for (let i = 0; i < 150; i++) {
+          const gu = (((i * 73) % 100) / 100 - 0.5) * 3.1;
+          const gv = (((i * 137) % 100) / 100 - 0.5) * 3.1;
+          const [gx, gy] = iso(gu, gv, 0);
+          const r = (0.7 + (i % 3) * 0.45).toFixed(1);
+          gSvg += '<circle cx="' + gx + '" cy="' + gy + '" r="' + r + '" fill="' + cols[i % cols.length] + '"/>';
+        }
+        gravelEl.innerHTML = gSvg;
+      }
+
+      // Helper: draw 3D isometric box [u1..u2] x [v1..v2] x [z1..z2]
+      const drawBox = (u1, v1, z1, u2, v2, z2, topC, leftC, rightC, strokeC = 'rgba(255,255,255,0.18)') => {
+        let b = '';
+        b += poly([[u1,v1,z2],[u2,v1,z2],[u2,v2,z2],[u1,v2,z2]], topC, strokeC, 0.7);
+        b += poly([[u1,v2,z2],[u2,v2,z2],[u2,v2,z1],[u1,v2,z1]], leftC, strokeC, 0.6);
+        b += poly([[u2,v1,z2],[u2,v2,z2],[u2,v2,z1],[u2,v1,z1]], rightC, strokeC, 0.6);
+        return b;
+      };
+
+      // 3D Insulator / CT-PT posts + overhead 3D copper busbars in bays
+      const posts = [[-0.55,-0.55],[-0.35,-0.55],[0.35,-0.55],[0.55,-0.55],[-0.55,0.35],[-0.35,0.35],[0.35,0.35],[0.55,0.35]];
+      for (const [pu, pv] of posts) {
+        svg += poly([[pu-0.08,pv-0.08,1],[pu+0.08,pv-0.08,1],[pu+0.08,pv+0.08,1],[pu-0.08,pv+0.08,1]], '#64748b');
+        svg += line(pu, pv, 1, pu, pv, 11, '#78350f', 2.6);
+        svg += line(pu, pv, 4, pu, pv, 5, '#d97706', 3.4);
+        svg += line(pu, pv, 7.5, pu, pv, 8.5, '#d97706', 3.4);
+        const [px, py] = iso(pu, pv, 11.5);
+        svg += '<circle cx="' + px + '" cy="' + py + '" r="1.9" fill="#e2e8f0"/>';
+      }
+      // 3D Busbars connecting insulator pairs
+      svg += line(-0.55, -0.55, 11.5, -0.55, 0.35, 11.5, '#fbbf24', 1.1);
+      svg += line(-0.35, -0.55, 11.5, -0.35, 0.35, 11.5, '#fbbf24', 1.1);
+      svg += line(0.35, -0.55, 11.5, 0.35, 0.35, 11.5, '#fbbf24', 1.1);
+      svg += line(0.55, -0.55, 11.5, 0.55, 0.35, 11.5, '#fbbf24', 1.1);
+
+      // Black Heater/Sensor box in center-front bay with cable conduit & LED
+      svg += poly([[0.15,0.35,0],[0.48,0.35,0],[0.48,0.68,0],[0.15,0.68,0]], 'rgba(0,0,0,0.45)');
+      svg += drawBox(0.15, 0.35, 0, 0.45, 0.65, 3.5, '#334155', '#1e293b', '#0f172a', '#64748b');
+      svg += line(0.15, 0.5, 1.5, -0.25, 0.25, 1, '#0f172a', 1.4);
+      const [hx, hy] = iso(0.45, 0.5, 2.5);
+      svg += '<circle cx="' + hx + '" cy="' + hy + '" r="1.4" fill="#f97316"/>';
+
+      // Helper: draw 3D metallic laser cabinet + 3D yellow CCTV pole
+      const drawCabinet = (u, v) => {
+        let c = '';
+        c += poly([[u-0.14,v-0.14,0],[u+0.14,v-0.14,0],[u+0.26,v+0.22,0],[u-0.02,v+0.22,0]], 'rgba(0,0,0,0.42)');
+        c += drawBox(u-0.12, v-0.12, 0, u+0.12, v+0.12, 26, '#cbd5e1', '#94a3b8', '#475569', '#e2e8f0');
+        const [lx1, ly1] = iso(u+0.12, v, 21);
+        const [lx2, ly2] = iso(u, v+0.12, 13);
+        c += '<circle cx="' + lx1 + '" cy="' + ly1 + '" r="2" fill="#38bdf8"/>';
+        c += '<circle cx="' + lx2 + '" cy="' + ly2 + '" r="1.8" fill="#ef4444"/>';
+        return c;
+      };
+      const drawCctv = (u, v, aimU, aimV) => {
+        let k = '';
+        k += poly([[u-0.1,v-0.1,0],[u+0.1,v-0.1,0],[u+0.1,v+0.1,0],[u-0.1,v+0.1,0]], '#1e293b', '#475569', 0.6);
+        k += line(u, v, 0, u, v, 44, '#0f172a', 2.4);
+        k += line(u, v, 44, u + aimU * 0.25, v + aimV * 0.25, 42, '#eab308', 2.2);
+        k += drawBox(u + aimU*0.18 - 0.1, v + aimV*0.18 - 0.1, 41, u + aimU*0.18 + 0.1, v + aimV*0.18 + 0.1, 47, '#fde047', '#eab308', '#ca8a04', '#fef08a');
+        return k;
+      };
+      const backEl = document.getElementById('corner-hardware-back');
+      if (backEl) {
+        backEl.innerHTML =
+          drawCabinet(-2.55, -2.55) + drawCctv(-2.25, -2.65, 1, 1) +
+          drawCabinet(-2.55, 2.55) + drawCctv(-2.65, 2.25, 1, -1) +
+          drawCabinet(2.55, -2.55) + drawCctv(2.65, -2.25, -1, 1);
+      }
+      const frontEl = document.getElementById('corner-hardware-front');
+      if (frontEl) {
+        frontEl.innerHTML = drawCabinet(2.55, 2.55) + drawCctv(2.25, 2.65, -1, -1);
+      }
+
+      // Helper: draw 3D pyramidal 4-legged steel lattice tower at (u, v)
+      const drawTower = (u, v) => {
+        let t = '';
+        const bw = 0.14, tw = 0.035, h = 48;
+        // Cast shadow
+        t += poly([[u-bw,v-bw,0],[u+bw,v-bw,0],[u+bw+0.25,v+bw+0.15,0],[u-bw+0.15,v+bw+0.2,0]], 'rgba(0,0,0,0.28)');
+        // Concrete footing pad
+        t += poly([[u-bw,v-bw,2],[u+bw,v-bw,2],[u+bw,v+bw,2],[u-bw,v+bw,2]], '#475569', '#94a3b8', 0.6);
+        t += poly([[u-bw,v+bw,2],[u+bw,v+bw,2],[u+bw,v+bw,0],[u-bw,v+bw,0]], '#334155');
+        t += poly([[u+bw,v-bw,2],[u+bw,v+bw,2],[u+bw,v+bw,0],[u+bw,v-bw,0]], '#1e293b');
+        // Back leg (darker)
+        t += line(u-bw, v-bw, 2, u-tw, v-tw, h, '#475569', 1.1);
+        // Side legs (medium steel)
+        t += line(u+bw, v-bw, 2, u+tw, v-tw, h, '#94a3b8', 1.3);
+        t += line(u-bw, v+bw, 2, u-tw, v+tw, h, '#cbd5e1', 1.3);
+        // X-bracing on 2 visible 3D faces (3 tiers)
+        const tiers = [[2, 16], [16, 30], [30, 42]];
+        for (const [z0, z1] of tiers) {
+          const r0 = bw - (bw - tw) * (z0 / h);
+          const r1 = bw - (bw - tw) * (z1 / h);
+          // Front-Left face (v + r)
+          t += line(u-r0, v+r0, z0, u+r1, v+r1, z1, '#94a3b8', 0.8);
+          t += line(u+r0, v+r0, z0, u-r1, v+r1, z1, '#cbd5e1', 0.8);
+          t += line(u-r1, v+r1, z1, u+r1, v+r1, z1, '#cbd5e1', 0.9);
+          // Front-Right face (u + r)
+          t += line(u+r0, v-r0, z0, u+r1, v+r1, z1, '#64748b', 0.8);
+          t += line(u+r0, v+r0, z0, u+r1, v-r1, z1, '#94a3b8', 0.8);
+          t += line(u+r1, v-r1, z1, u+r1, v+r1, z1, '#94a3b8', 0.9);
+        }
+        // Front-most leg (brightest highlight) + spire cap
+        t += line(u+bw, v+bw, 2, u+tw, v+tw, h, '#f8fafc', 1.5);
+        t += poly([[u-tw,v-tw,h],[u+tw,v-tw,h],[u+tw,v+tw,h],[u-tw,v+tw,h]], '#e2e8f0');
+        return t;
+      };
+
+      // Helper: draw 3D box-truss horizontal girder between (u1,v1) and (u2,v2) at z=[25..32]
+      const drawGirder = (u1, v1, u2, v2) => {
+        const zLo = 25, zHi = 32, d = 0.045;
+        const du = v1 === v2 ? 0 : d, dv = u1 === u2 ? 0 : d;
+        let g = '';
+        // Top & side chords
+        g += poly([[u1-du,v1-dv,zHi],[u2-du,v2-dv,zHi],[u2+du,v2+dv,zHi],[u1+du,v1+dv,zHi]], 'rgba(148,163,184,0.35)', '#cbd5e1', 0.7);
+        g += line(u1+du, v1+dv, zLo, u2+du, v2+dv, zLo, '#64748b', 1.3);
+        g += line(u1+du, v1+dv, zHi, u2+du, v2+dv, zHi, '#f1f5f9', 1.3);
+        // Truss diagonal X-segments
+        const segs = 4;
+        for (let s = 0; s < segs; s++) {
+          const t0 = s / segs, t1 = (s + 1) / segs;
+          const au = u1 + (u2 - u1) * t0, av = v1 + (v2 - v1) * t0;
+          const bu = u1 + (u2 - u1) * t1, bv = v1 + (v2 - v1) * t1;
+          g += line(au+du, av+dv, zLo, bu+du, bv+dv, zHi, '#cbd5e1', 0.85);
+          g += line(au+du, av+dv, zHi, bu+du, bv+dv, zLo, '#94a3b8', 0.85);
+        }
+        return g;
+      };
+
+      // Painter's depth order (back-to-front: u + v = -2 .. +2)
+      const coords = [-1, 0, 1];
+      for (let sum = -2; sum <= 2; sum++) {
+        for (const u of coords) {
+          const v = sum - u;
+          if (v < -1 || v > 1) continue;
+          svg += drawTower(u, v);
+          if (u < 1) svg += drawGirder(u, v, u + 1, v);
+          if (v < 1) svg += drawGirder(u, v, u, v + 1);
+        }
+      }
+      rig.innerHTML = svg;
+    })();
+
     let knownClipFiles = null;
     const unreadZoneCounts = { 1: 0, 2: 0, 3: 0, 4: 0 };
     let recToastTimer = null;
@@ -8238,10 +8367,18 @@ function laserCombinedDisplayPage() {
       if (e.key === 'Escape') closeZoneRecordings();
     });
 
+    const ZONE_BEAM_LINES = {
+      1: { x0: 56, y0: 114, x1: 226, y1: 20, cx: 140, cy: 72 },
+      2: { x0: 226, y0: 209, x1: 56, y1: 114, cx: 140, cy: 170 },
+      3: { x0: 404, y0: 114, x1: 234, y1: 209, cx: 320, cy: 170 },
+      4: { x0: 234, y0: 20, x1: 404, y1: 114, cx: 320, cy: 72 }
+    };
+
     function applyLaserState(state) {
       if (!state) return;
       lastLaserState = state;
       const zones = state.laserZones || {};
+      const positions = state.laserPositions || {};
       const overall = document.getElementById('overall-status');
       const cardEl = document.getElementById('card');
       const breached = [];
@@ -8251,15 +8388,29 @@ function laserCombinedDisplayPage() {
         const isLatched = Boolean(state.laserLatchedZones && state.laserLatchedZones['zone' + i]);
         const hasNewVideo = (unreadZoneCounts[i] || 0) > 0;
         const isIntrusion = val === 'INTRUSION' || isLatched || hasNewVideo;
-        if (isIntrusion) breached.push('Z' + i);
+        const pos = positions['zone' + i];
+        const seg = (isIntrusion && pos && pos.segment) ? String(pos.segment) : '';
+        if (isIntrusion) breached.push('Z' + i + (seg ? ' ' + seg : ''));
 
         const svgGrp = document.getElementById('svg-zone' + i);
         const svgTxt = document.getElementById('svg-z' + i + '-txt');
+        const marker = document.getElementById('breach-marker-' + i);
         if (svgGrp) {
           svgGrp.classList.toggle('intrusion', isIntrusion);
         }
         if (svgTxt) {
-          svgTxt.textContent = 'Z' + i + ' · ' + (isIntrusion ? 'INTRUSION' : 'SAFE');
+          svgTxt.textContent = 'Z' + i + ' · ' + (isIntrusion ? (seg || 'INTRUSION') : 'SAFE');
+        }
+        if (marker && ZONE_BEAM_LINES[i]) {
+          const b = ZONE_BEAM_LINES[i];
+          if (isIntrusion && pos && typeof pos.x === 'number') {
+            const t = Math.max(0.08, Math.min(0.92, pos.x));
+            const mx = b.x0 + (b.x1 - b.x0) * t;
+            const my = b.y0 + (b.y1 - b.y0) * t;
+            marker.setAttribute('transform', 'translate(' + (mx - b.cx).toFixed(1) + ',' + (my - b.cy).toFixed(1) + ')');
+          } else {
+            marker.removeAttribute('transform');
+          }
         }
 
         const chip = document.getElementById('chip-' + i);
@@ -8268,7 +8419,7 @@ function laserCombinedDisplayPage() {
           chip.className = 'zone-chip ' + (isIntrusion ? 'intrusion' : 'safe');
         }
         if (chipState) {
-          chipState.textContent = isIntrusion ? 'INTRUSION' : 'SAFE';
+          chipState.textContent = isIntrusion ? (seg ? 'INTRUSION · ' + seg : 'INTRUSION') : 'SAFE';
         }
       }
 
