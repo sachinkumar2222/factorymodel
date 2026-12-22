@@ -3920,6 +3920,502 @@ app.get(["/display/switchyard-alert", "/display/temp-alert"], (req, res) => {
 });
 
 /* ============================================================
+   GLOBAL FACTORY ALERT WINDOW (Temp + Intrusion, Compact + Expandable)
+   ============================================================ */
+function globalAlertDisplayPage() {
+  return `<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Global Factory Alerts</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    html, body {
+      width: 100%;
+      height: 100%;
+      background: transparent !important;
+      overflow: hidden;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      color: #f8fafc;
+      user-select: none;
+    }
+    .wrap {
+      width: 100%;
+      height: 100%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 8px;
+    }
+    .widget {
+      position: relative;
+      overflow: hidden;
+      width: 100%;
+      max-width: 560px;
+      background: linear-gradient(155deg, rgba(15, 23, 42, 0.72), rgba(10, 15, 30, 0.65));
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+      border: 1.5px solid rgba(52, 211, 153, 0.45);
+      border-radius: 16px;
+      padding: 14px 18px;
+      box-shadow: 0 10px 28px rgba(0, 0, 0, 0.45);
+      transition: border-color 0.25s ease, box-shadow 0.25s ease, background 0.25s ease;
+    }
+    .widget.has-alert {
+      background: linear-gradient(155deg, rgba(69, 10, 10, 0.78), rgba(24, 10, 18, 0.76));
+      border: 2px solid rgba(248, 113, 113, 0.95);
+      animation: alertGlowPulse 1.35s ease-in-out infinite;
+    }
+    .widget.has-alert::before {
+      content: "";
+      position: absolute;
+      top: 0;
+      left: 0;
+      right: 0;
+      height: 5px;
+      background: repeating-linear-gradient(-45deg, #ef4444, #ef4444 10px, #facc15 10px, #facc15 20px);
+      opacity: 0.92;
+    }
+    @keyframes alertGlowPulse {
+      0%, 100% {
+        box-shadow: 0 0 22px rgba(239, 68, 68, 0.55), inset 0 0 18px rgba(239, 68, 68, 0.22), 0 10px 28px rgba(0, 0, 0, 0.55);
+      }
+      50% {
+        box-shadow: 0 0 42px rgba(239, 68, 68, 0.95), inset 0 0 28px rgba(239, 68, 68, 0.38), 0 10px 32px rgba(0, 0, 0, 0.65);
+      }
+    }
+    .siren-bar {
+      display: none;
+      align-items: center;
+      gap: 12px;
+      padding: 8px 12px;
+      margin-bottom: 10px;
+      border-radius: 12px;
+      background: linear-gradient(90deg, rgba(220, 38, 38, 0.36), rgba(153, 27, 27, 0.22));
+      border: 1px solid rgba(248, 113, 113, 0.72);
+      box-shadow: 0 0 16px rgba(239, 68, 68, 0.35);
+    }
+    .widget.has-alert .siren-bar { display: flex; }
+    .beacon-wrap {
+      position: relative;
+      width: 40px;
+      height: 40px;
+      flex-shrink: 0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+    .beacon-ring {
+      position: absolute;
+      inset: 2px;
+      border-radius: 50%;
+      border: 2px solid rgba(248, 113, 113, 0.9);
+      animation: ringExpand 1.3s ease-out infinite;
+    }
+    .beacon-ring.r2 { animation-delay: 0.65s; }
+    @keyframes ringExpand {
+      0% { transform: scale(0.55); opacity: 0.95; }
+      100% { transform: scale(1.45); opacity: 0; }
+    }
+    .beacon-sweep {
+      position: absolute;
+      inset: 0;
+      border-radius: 50%;
+      background: conic-gradient(from 0deg, rgba(254, 240, 138, 0.65) 0deg, transparent 70deg, transparent 360deg);
+      animation: spinSweep 1.1s linear infinite;
+    }
+    @keyframes spinSweep { to { transform: rotate(360deg); } }
+    .beacon-svg { width: 32px; height: 32px; position: relative; z-index: 2; filter: drop-shadow(0 0 8px rgba(239, 68, 68, 0.9)); }
+    .siren-text { display: flex; flex-direction: column; min-width: 0; flex: 1; }
+    .siren-head { font-size: 16px; font-weight: 900; color: #ffffff; letter-spacing: 0.04em; text-transform: uppercase; }
+    .siren-sub { font-size: 14px; font-weight: 700; color: #fde047; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .hdr {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      margin-bottom: 12px;
+    }
+    .hdr-left {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+    .dot {
+      width: 11px;
+      height: 11px;
+      border-radius: 50%;
+      background: #10b981;
+      box-shadow: 0 0 8px #10b981;
+      flex-shrink: 0;
+    }
+    .widget.has-alert .dot {
+      background: #ef4444;
+      box-shadow: 0 0 10px #ef4444;
+      animation: pulseDot 1s infinite;
+    }
+    @keyframes pulseDot {
+      0%, 100% { transform: scale(1); opacity: 1; }
+      50% { transform: scale(1.35); opacity: 0.65; }
+    }
+    .title {
+      font-size: 22px;
+      font-weight: 800;
+      letter-spacing: 0.04em;
+      text-transform: uppercase;
+      color: #f1f5f9;
+    }
+    .count-pill {
+      font-size: 16px;
+      font-weight: 800;
+      padding: 4px 12px;
+      border-radius: 999px;
+      background: rgba(16, 185, 129, 0.2);
+      border: 1px solid rgba(52, 211, 153, 0.5);
+      color: #6ee7b7;
+      white-space: nowrap;
+    }
+    .widget.has-alert .count-pill {
+      background: rgba(239, 68, 68, 0.28);
+      border-color: rgba(248, 113, 113, 0.8);
+      color: #fecaca;
+    }
+    .hdr-actions {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+    .btn {
+      font-size: 17px;
+      font-weight: 800;
+      padding: 6px 14px;
+      border-radius: 10px;
+      border: 1px solid rgba(148, 163, 184, 0.38);
+      background: rgba(30, 41, 59, 0.72);
+      color: #e2e8f0;
+      cursor: pointer;
+      white-space: nowrap;
+    }
+    .btn:hover { background: rgba(51, 65, 85, 0.9); }
+    .btn-ack {
+      background: rgba(234, 179, 8, 0.22);
+      border-color: rgba(250, 204, 21, 0.65);
+      color: #fde047;
+    }
+    .btn-ack:hover { background: rgba(234, 179, 8, 0.38); }
+    .list {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      max-height: 210px;
+      overflow: hidden;
+    }
+    .row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 10px 12px;
+      border-radius: 12px;
+      background: rgba(15, 23, 42, 0.62);
+      border: 1px solid rgba(148, 163, 184, 0.22);
+    }
+    .row.crit {
+      border-color: rgba(248, 113, 113, 0.85);
+      border-left: 4px solid #ef4444;
+      background: rgba(127, 29, 29, 0.48);
+      box-shadow: 0 0 14px rgba(239, 68, 68, 0.28);
+    }
+    .row.warn {
+      border-color: rgba(251, 146, 60, 0.85);
+      border-left: 4px solid #f97316;
+      background: rgba(124, 45, 18, 0.48);
+      box-shadow: 0 0 14px rgba(249, 115, 22, 0.25);
+    }
+    .row-main {
+      display: flex;
+      flex-direction: column;
+      gap: 3px;
+      min-width: 0;
+    }
+    .row-part {
+      font-size: 15px;
+      font-weight: 800;
+      color: #93c5fd;
+      letter-spacing: 0.04em;
+      text-transform: uppercase;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .row.crit .row-part { color: #fca5a5; }
+    .row.warn .row-part { color: #fdba74; }
+    .row-msg {
+      font-size: 19px;
+      font-weight: 700;
+      color: #f8fafc;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .row-right {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-shrink: 0;
+    }
+    .row-time {
+      font-size: 14px;
+      color: #94a3b8;
+      font-weight: 600;
+    }
+    .empty {
+      text-align: center;
+      padding: 18px 10px;
+      font-size: 18px;
+      font-weight: 700;
+      color: #6ee7b7;
+    }
+    .footer {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-top: 10px;
+      font-size: 15px;
+      font-weight: 600;
+      color: #cbd5e1;
+    }
+    /* Expanded Full-Window Global Alert Drawer */
+    .modal {
+      position: fixed;
+      inset: 0;
+      background: rgba(2, 6, 23, 0.82);
+      backdrop-filter: blur(10px);
+      display: none;
+      flex-direction: column;
+      padding: 12px;
+      z-index: 50;
+    }
+    .modal.open { display: flex; }
+    .modal-hdr {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding-bottom: 10px;
+      border-bottom: 1px solid rgba(148, 163, 184, 0.25);
+      margin-bottom: 10px;
+      flex-shrink: 0;
+    }
+    .modal-list {
+      flex: 1;
+      overflow-y: auto;
+      display: flex;
+      flex-direction: column;
+      gap: 7px;
+      padding-right: 4px;
+    }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <div class="widget" id="widget">
+      <div class="hdr">
+        <div class="hdr-left">
+          <span class="dot"></span>
+          <span class="title">Global Alerts</span>
+          <span class="count-pill" id="count-pill">ALL CLEAR</span>
+        </div>
+        <div class="hdr-actions">
+          <button class="btn" id="btn-expand" onclick="toggleModal(true)">VIEW ALL</button>
+        </div>
+      </div>
+      <div class="siren-bar" id="siren-bar">
+        <div class="beacon-wrap">
+          <div class="beacon-ring"></div>
+          <div class="beacon-ring r2"></div>
+          <div class="beacon-sweep"></div>
+          <svg class="beacon-svg" viewBox="0 0 48 48" xmlns="http://www.w3.org/2000/svg">
+            <ellipse cx="24" cy="40" rx="14" ry="5" fill="#1e293b" stroke="#94a3b8" stroke-width="1.2"/>
+            <rect x="12" y="33" width="24" height="7" rx="2" fill="#334155" stroke="#64748b" stroke-width="1"/>
+            <path d="M14 34 L16 17 C16 11 32 11 32 17 L34 34 Z" fill="#ef4444" stroke="#fecaca" stroke-width="1.5"/>
+            <ellipse cx="24" cy="17" rx="8" ry="3.5" fill="#fca5a5"/>
+            <circle cx="24" cy="24" r="4" fill="#fef08a"/>
+          </svg>
+        </div>
+        <div class="siren-text">
+          <span class="siren-head">PLANT ALARM ACTIVE</span>
+          <span class="siren-sub" id="siren-sub">Check highlighted factory zone</span>
+        </div>
+      </div>
+      <div class="list" id="compact-list">
+        <div class="empty">✓ All factory zones &amp; sensors normal</div>
+      </div>
+      <div class="footer">
+        <span id="summary-parts">Monitoring: Switchyard Temp &amp; 4 Laser Zones</span>
+        <span id="more-label"></span>
+      </div>
+    </div>
+  </div>
+
+  <div class="modal" id="modal">
+    <div class="modal-hdr">
+      <div class="hdr-left">
+        <span class="dot" id="modal-dot"></span>
+        <span class="title">Factory Global Alert Center</span>
+        <span class="count-pill" id="modal-count">0 ACTIVE</span>
+      </div>
+      <div class="hdr-actions">
+        <button class="btn" onclick="toggleModal(false)" style="background:#dc2626;border-color:#f87171;color:#fff;">✕ CLOSE</button>
+      </div>
+    </div>
+    <div class="modal-list" id="modal-list"></div>
+  </div>
+
+  <script>
+    let latestState = null;
+    let latestTempAlerts = [];
+
+    function toggleModal(open) {
+      document.getElementById('modal').classList.toggle('open', Boolean(open));
+    }
+
+    function fmtTime(isoOrStr) {
+      if (!isoOrStr) return 'LIVE';
+      const d = new Date(isoOrStr);
+      if (isNaN(d.getTime())) return String(isoOrStr).slice(11, 19) || 'LIVE';
+      return d.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', second: '2-digit' });
+    }
+
+    function buildUnifiedAlerts() {
+      const items = [];
+      const st = latestState || {};
+      const tempC = Number(st.sensors && st.sensors.temperatureC);
+      if (Number.isFinite(tempC) && tempC >= 33) {
+        items.push({
+          key: 'live-temp',
+          level: 'warn',
+          part: 'SWITCHYARD · HEATER BAY',
+          msg: '🔥 High Temperature: ' + tempC.toFixed(1) + '°C (Limit 33°C)',
+          time: 'LIVE',
+          ackType: 'temp-all'
+        });
+      }
+
+      const zones = st.laserZones || {};
+      const latched = st.laserLatchedZones || {};
+      const positions = st.laserPositions || {};
+      for (let z = 1; z <= 4; z++) {
+        const zKey = 'zone' + z;
+        const isLive = String(zones[zKey] || '').toUpperCase() === 'INTRUSION';
+        const isLatched = Boolean(latched[zKey]);
+        if (isLive || isLatched) {
+          const pos = positions[zKey];
+          const loc = pos && pos.segment ? (' · ' + pos.segment + ' (' + Math.round((pos.x || 0.5) * 100) + '%)') : '';
+          items.push({
+            key: 'laser-' + z,
+            level: 'crit',
+            part: 'SWITCHYARD · ZONE ' + z + loc,
+            msg: '🚨 Perimeter Laser Intrusion' + (isLive ? ' (ACTIVE)' : ' (UNACKED)'),
+            time: (pos && pos.updated_at) ? pos.updated_at.slice(11, 19) : 'LIVE',
+            ackType: 'laser',
+            zone: z
+          });
+        }
+      }
+
+      for (const a of latestTempAlerts) {
+        if (!a || a.acknowledged) continue;
+        items.push({
+          key: 'db-temp-' + a.id,
+          level: 'warn',
+          part: 'SWITCHYARD · TEMP SENSOR',
+          msg: '⚠️ ' + (a.title || 'Overheat Alert') + (a.temp_c != null ? ' (' + Number(a.temp_c).toFixed(1) + '°C)' : ''),
+          time: fmtTime(a.created_at),
+          ackType: 'temp-id',
+          id: a.id
+        });
+      }
+      return items;
+    }
+
+    function renderRowHtml(item) {
+      return '<div class="row ' + item.level + '">' +
+        '<div class="row-main">' +
+          '<span class="row-part">' + item.part + '</span>' +
+          '<span class="row-msg">' + item.msg + '</span>' +
+        '</div>' +
+        '<div class="row-right">' +
+          '<span class="row-time">' + item.time + '</span>' +
+        '</div>' +
+      '</div>';
+    }
+
+    function renderAlerts() {
+      const items = buildUnifiedAlerts();
+      const widget = document.getElementById('widget');
+      const pill = document.getElementById('count-pill');
+      const modalCount = document.getElementById('modal-count');
+      const compactList = document.getElementById('compact-list');
+      const modalList = document.getElementById('modal-list');
+      const moreLabel = document.getElementById('more-label');
+
+      const has = items.length > 0;
+      widget.classList.toggle('has-alert', has);
+      pill.textContent = has ? (items.length + ' ACTIVE') : 'ALL CLEAR';
+      modalCount.textContent = items.length + ' ACTIVE';
+
+      const summaryEl = document.getElementById('summary-parts');
+      const sirenSub = document.getElementById('siren-sub');
+      const tVal = latestState && latestState.sensors && Number.isFinite(Number(latestState.sensors.temperatureC))
+        ? Number(latestState.sensors.temperatureC).toFixed(1) + '°C'
+        : '--°C';
+      if (summaryEl) {
+        summaryEl.textContent = 'Switchyard: ' + tVal + ' · Perimeter Z1–Z4';
+      }
+      if (sirenSub && has) {
+        sirenSub.textContent = items[0].part + ' — ' + items[0].msg;
+      }
+
+      if (!has) {
+        compactList.innerHTML = '<div class="empty">✓ All factory zones &amp; sensors normal</div>';
+        modalList.innerHTML = '<div class="empty">✓ No active temperature or intrusion alerts</div>';
+        moreLabel.textContent = '';
+        return;
+      }
+
+      compactList.innerHTML = items.slice(0, 2).map(renderRowHtml).join('');
+      modalList.innerHTML = items.map(renderRowHtml).join('');
+      moreLabel.textContent = items.length > 2 ? ('+' + (items.length - 2) + ' more → click VIEW ALL') : '';
+    }
+
+    async function refreshAll() {
+      try {
+        const [stRes, alRes] = await Promise.all([
+          fetch('/api/state', { cache: 'no-store' }),
+          fetch('/api/alerts', { cache: 'no-store' })
+        ]);
+        const stData = await stRes.json();
+        const alData = await alRes.json();
+        if (stData && stData.success) latestState = stData.state;
+        if (alData && alData.success) latestTempAlerts = alData.alerts || [];
+        renderAlerts();
+      } catch (e) {}
+    }
+
+    refreshAll();
+    setInterval(refreshAll, 1500);
+  </script>
+</body>
+</html>`;
+}
+
+app.get(["/display/global-alerts", "/display/alerts"], (req, res) => {
+  res.send(globalAlertDisplayPage());
+});
+
+/* ============================================================
    COOLING TOWER UNIFIED CARD (Temp + Humidity + Mist ON/OFF)
    ============================================================ */
 function coolingTowerDisplayPage(towerNum, customTheme) {
@@ -8569,6 +9065,7 @@ app.get("/display", (req, res) => {
     { path: "/display/laser", title: "Laser Safety Fence (All 4 Zones)", theme: "Hazard Red" },
     { path: "/display/switchyard-temp", title: "Switchyard Temp", theme: "Flame Orange" },
     { path: "/display/switchyard-alert", title: "Switchyard Overheat Alert (>= 33°C)", theme: "Hazard Red" },
+    { path: "/display/global-alerts", title: "Global Factory Alert Window (Temp + Intrusion)", theme: "Hazard Red" },
     { path: "/display/heater-status", title: "Industrial Heater", theme: "Ruby Crimson" },
     { path: "/display/person1", title: "Person 1 Servo", theme: "Indigo Navy" },
     { path: "/display/person2", title: "Person 2 Servo", theme: "Hot Pink" },
