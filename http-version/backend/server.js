@@ -640,7 +640,7 @@ function monitorResponse(res, type, data) {
 }
 
 
-async function esp32Post(endpoint, body = null, timeoutMs = 4000) {
+async function esp32Post(endpoint, body = null, timeoutMs = 2000) {
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), timeoutMs);
 
@@ -872,15 +872,18 @@ async function forwardControl(req, res, endpoint) {
 }
 
 let esp32PollInFlight = false;
+let lastEsp32PollBroadcastAt = 0;
+let lastServoCmdAt = { person1: 0, person2: 0 };
+
 async function pollEsp32Status() {
   if (esp32PollInFlight) return;
   const lastTelMs = deviceState.lastTelemetry ? Date.parse(deviceState.lastTelemetry) : 0;
-  if (lastTelMs && Date.now() - lastTelMs < 3500) return;
+  if (lastTelMs && Date.now() - lastTelMs < 250) return;
 
   esp32PollInFlight = true;
   try {
     const controller = new AbortController();
-    const timer = setTimeout(() => controller.abort(), 2000);
+    const timer = setTimeout(() => controller.abort(), 1000);
     const headers = {};
     if (DEVICE_KEY) headers["X-Device-Key"] = DEVICE_KEY;
     const resp = await fetch(`${ESP32_URL}/api/status`, { headers, signal: controller.signal });
@@ -890,6 +893,13 @@ async function pollEsp32Status() {
     const incomingState = normalizeCoolingTowerSensorMapping(json.state || json);
     if (!incomingState || (!incomingState.sensors && !incomingState.actuators)) return;
 
+    const prevLaserJson = JSON.stringify(deviceState.laserZones || {});
+    const prevActJson = JSON.stringify(deviceState.actuators || {});
+    const prevServosJson = JSON.stringify(deviceState.servos || {});
+    const prevTemp = deviceState.sensors?.temperatureC;
+
+    const nowMs = Date.now();
+    const preservedServos = { ...(deviceState.servos || {}) };
     deviceState = {
       ...deviceState,
       ...incomingState,
@@ -897,10 +907,29 @@ async function pollEsp32Status() {
       online: true,
       lastSeen: new Date().toISOString()
     };
+    if (nowMs - lastServoCmdAt.person1 < 2500 && preservedServos.person1Angle !== undefined) {
+      if (!deviceState.servos) deviceState.servos = {};
+      deviceState.servos.person1Angle = preservedServos.person1Angle;
+    }
+    if (nowMs - lastServoCmdAt.person2 < 2500 && preservedServos.person2Angle !== undefined) {
+      if (!deviceState.servos) deviceState.servos = {};
+      deviceState.servos.person2Angle = preservedServos.person2Angle;
+    }
+
     await enforceHeaterSafetyCutoff("poll");
     latchLaserIntrusions(deviceState.laserZones);
-    saveTelemetryHistory(deviceState);
-    broadcastState();
+
+    const changed =
+      prevLaserJson !== JSON.stringify(deviceState.laserZones || {}) ||
+      prevActJson !== JSON.stringify(deviceState.actuators || {}) ||
+      prevServosJson !== JSON.stringify(deviceState.servos || {}) ||
+      prevTemp !== deviceState.sensors?.temperatureC;
+
+    if (changed || nowMs - lastEsp32PollBroadcastAt > 2000) {
+      lastEsp32PollBroadcastAt = nowMs;
+      saveTelemetryHistory(deviceState);
+      broadcastState();
+    }
   } catch {
     // ESP32 unreachable on this network; ignore silently
   } finally {
@@ -908,7 +937,7 @@ async function pollEsp32Status() {
   }
 }
 
-setInterval(pollEsp32Status, 3000);
+setInterval(pollEsp32Status, 350);
 pollEsp32Status();
 
 
@@ -1169,6 +1198,7 @@ app.post("/api/control/heater/off", async (req, res) => {
 
 app.post("/api/control/person1/home", async (req, res) => {
   try {
+    lastServoCmdAt.person1 = Date.now();
     let result = null;
     try {
       result = await esp32Post("/api/control/person1/home");
@@ -1191,6 +1221,7 @@ app.post("/api/control/person1/home", async (req, res) => {
         online: true,
         lastSeen: new Date().toISOString()
       };
+      deviceState.servos.person1Angle = 180;
     }
     broadcastState();
 
@@ -1213,9 +1244,9 @@ app.post("/api/control/person1/home", async (req, res) => {
 
 app.post("/api/control/person1/move", async (req, res) => {
   try {
-    const currentAngle = Number(deviceState.servos?.person1Angle);
-    // Person 1 range: 0° - 180°. If at or near 180, move to 0; otherwise move to 180.
-    const targetAngle = currentAngle === 180 ? 0 : 180;
+    lastServoCmdAt.person1 = Date.now();
+    // Person 1 range: 0° (moved/intrude) - 180° (home). Always move to 0° on MOVE.
+    const targetAngle = 0;
 
     let result = null;
     try {
@@ -1235,6 +1266,7 @@ app.post("/api/control/person1/move", async (req, res) => {
         online: true,
         lastSeen: new Date().toISOString()
       };
+      deviceState.servos.person1Angle = targetAngle;
     }
     broadcastState();
 
@@ -1259,6 +1291,7 @@ app.post("/api/control/person1/move", async (req, res) => {
 
 app.post("/api/control/person2/home", async (req, res) => {
   try {
+    lastServoCmdAt.person2 = Date.now();
     let result = null;
     try {
       result = await esp32Post("/api/control/person2/home");
@@ -1281,6 +1314,7 @@ app.post("/api/control/person2/home", async (req, res) => {
         online: true,
         lastSeen: new Date().toISOString()
       };
+      deviceState.servos.person2Angle = 0;
     }
     broadcastState();
 
@@ -1303,9 +1337,9 @@ app.post("/api/control/person2/home", async (req, res) => {
 
 app.post("/api/control/person2/move", async (req, res) => {
   try {
-    const currentAngle = Number(deviceState.servos?.person2Angle);
-    // Person 2 range: 0° - 150°. If at or near 0, move to 150; otherwise move to 0.
-    const targetAngle = currentAngle === 0 ? 150 : 0;
+    lastServoCmdAt.person2 = Date.now();
+    // Person 2 range: 0° (home) - 150° (moved/intrude). Always move to 150° on MOVE.
+    const targetAngle = 150;
 
     let result = null;
     try {
@@ -1325,6 +1359,7 @@ app.post("/api/control/person2/move", async (req, res) => {
         online: true,
         lastSeen: new Date().toISOString()
       };
+      deviceState.servos.person2Angle = targetAngle;
     }
     broadcastState();
 
@@ -3135,6 +3170,7 @@ app.post("/api/laser/ack/:zone", (req, res) => {
   saveLaserLatchState();
   deviceState.laserLatchedZones = { ...latchedLaserZones };
   broadcastState();
+  setTimeout(pollEsp32Status, 50);
   res.json({ success: true, laserLatchedZones: deviceState.laserLatchedZones, laserZones: deviceState.laserZones });
 });
 
