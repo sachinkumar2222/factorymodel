@@ -547,7 +547,8 @@ async function triggerCameraIntrusion(zoneNum) {
     clearTimeout(timeout);
     if (resp.ok || resp.status === 409) {
       setTimeout(pollCameraService, 250);
-      setTimeout(pollCameraService, 1300);
+      setTimeout(pollCameraService, 1800);
+      setTimeout(pollCameraService, 3500);
     } else {
       console.error(`[CAMERA TRIGGER] HTTP ${resp.status} for zone ${zoneNum}`);
     }
@@ -7976,8 +7977,10 @@ function laserCombinedDisplayPage() {
             <line class="zone-beam-dim" x1="56" y1="114" x2="226" y2="20"/>
             <line class="zone-beam" x1="56" y1="104" x2="226" y2="10" style="opacity:0.85;stroke-width:1.8;"/>
             <g class="breach-marker" id="breach-marker-1" style="transform-origin:140px 72px;">
-              <circle cx="140" cy="72" r="15" fill="rgba(239,68,68,0.42)" stroke="#fecaca" stroke-width="2"/>
+              <circle cx="140" cy="72" r="14" fill="rgba(239,68,68,0.52)" stroke="#fecaca" stroke-width="2"/>
               <text x="140" y="73" fill="#fff" font-size="14" font-weight="900" text-anchor="middle" dominant-baseline="central">!</text>
+              <rect x="108" y="42" width="64" height="16" rx="4" fill="rgba(127,29,29,0.92)" stroke="#fca5a5" stroke-width="1"/>
+              <text id="breach-loc-1" x="140" y="50" fill="#fef08a" font-size="9" font-weight="800" text-anchor="middle" dominant-baseline="central">LOCATING</text>
             </g>
             <rect class="zone-badge-bg" x="34" y="32" width="162" height="34" rx="8" filter="url(#softShadow)"/>
             <text class="zone-badge-txt" id="svg-z1-txt" x="115" y="49">Z1 · SAFE</text>
@@ -7991,8 +7994,10 @@ function laserCombinedDisplayPage() {
             <line class="zone-beam-dim" x1="234" y1="20" x2="404" y2="114"/>
             <line class="zone-beam" x1="234" y1="10" x2="404" y2="104" style="opacity:0.85;stroke-width:1.8;"/>
             <g class="breach-marker" id="breach-marker-4" style="transform-origin:320px 72px;">
-              <circle cx="320" cy="72" r="15" fill="rgba(239,68,68,0.42)" stroke="#fecaca" stroke-width="2"/>
+              <circle cx="320" cy="72" r="14" fill="rgba(239,68,68,0.52)" stroke="#fecaca" stroke-width="2"/>
               <text x="320" y="73" fill="#fff" font-size="14" font-weight="900" text-anchor="middle" dominant-baseline="central">!</text>
+              <rect x="288" y="42" width="64" height="16" rx="4" fill="rgba(127,29,29,0.92)" stroke="#fca5a5" stroke-width="1"/>
+              <text id="breach-loc-4" x="320" y="50" fill="#fef08a" font-size="9" font-weight="800" text-anchor="middle" dominant-baseline="central">LOCATING</text>
             </g>
             <rect class="zone-badge-bg" x="264" y="32" width="162" height="34" rx="8" filter="url(#softShadow)"/>
             <text class="zone-badge-txt" id="svg-z4-txt" x="345" y="49">Z4 · SAFE</text>
@@ -8009,8 +8014,10 @@ function laserCombinedDisplayPage() {
             <line class="zone-beam-dim" x1="404" y1="114" x2="234" y2="209"/>
             <line class="zone-beam" x1="404" y1="104" x2="234" y2="199" style="opacity:0.85;stroke-width:1.8;"/>
             <g class="breach-marker" id="breach-marker-3" style="transform-origin:320px 170px;">
-              <circle cx="320" cy="170" r="15" fill="rgba(239,68,68,0.42)" stroke="#fecaca" stroke-width="2"/>
+              <circle cx="320" cy="170" r="14" fill="rgba(239,68,68,0.52)" stroke="#fecaca" stroke-width="2"/>
               <text x="320" y="171" fill="#fff" font-size="14" font-weight="900" text-anchor="middle" dominant-baseline="central">!</text>
+              <rect x="288" y="140" width="64" height="16" rx="4" fill="rgba(127,29,29,0.92)" stroke="#fca5a5" stroke-width="1"/>
+              <text id="breach-loc-3" x="320" y="148" fill="#fef08a" font-size="9" font-weight="800" text-anchor="middle" dominant-baseline="central">LOCATING</text>
             </g>
             <rect class="zone-badge-bg" x="264" y="192" width="162" height="34" rx="8" filter="url(#softShadow)"/>
             <text class="zone-badge-txt" id="svg-z3-txt" x="345" y="209">Z3 · SAFE</text>
@@ -8024,8 +8031,10 @@ function laserCombinedDisplayPage() {
             <line class="zone-beam-dim" x1="226" y1="209" x2="56" y2="114"/>
             <line class="zone-beam" x1="226" y1="199" x2="56" y2="104" style="opacity:0.85;stroke-width:1.8;"/>
             <g class="breach-marker" id="breach-marker-2" style="transform-origin:140px 170px;">
-              <circle cx="140" cy="170" r="15" fill="rgba(239,68,68,0.42)" stroke="#fecaca" stroke-width="2"/>
+              <circle cx="140" cy="170" r="14" fill="rgba(239,68,68,0.52)" stroke="#fecaca" stroke-width="2"/>
               <text x="140" y="171" fill="#fff" font-size="14" font-weight="900" text-anchor="middle" dominant-baseline="central">!</text>
+              <rect x="108" y="140" width="64" height="16" rx="4" fill="rgba(127,29,29,0.92)" stroke="#fca5a5" stroke-width="1"/>
+              <text id="breach-loc-2" x="140" y="148" fill="#fef08a" font-size="9" font-weight="800" text-anchor="middle" dominant-baseline="central">LOCATING</text>
             </g>
             <rect class="zone-badge-bg" x="34" y="192" width="162" height="34" rx="8" filter="url(#softShadow)"/>
             <text class="zone-badge-txt" id="svg-z2-txt" x="115" y="209">Z2 · SAFE</text>
@@ -8395,11 +8404,19 @@ function laserCombinedDisplayPage() {
         const svgGrp = document.getElementById('svg-zone' + i);
         const svgTxt = document.getElementById('svg-z' + i + '-txt');
         const marker = document.getElementById('breach-marker-' + i);
+        const locTxt = document.getElementById('breach-loc-' + i);
         if (svgGrp) {
           svgGrp.classList.toggle('intrusion', isIntrusion);
         }
         if (svgTxt) {
           svgTxt.textContent = 'Z' + i + ' · ' + (isIntrusion ? (seg || 'INTRUSION') : 'SAFE');
+        }
+        if (locTxt) {
+          if (isIntrusion && pos && typeof pos.x === 'number') {
+            locTxt.textContent = (seg || 'POS') + ' · ' + Math.round(pos.x * 100) + '%';
+          } else {
+            locTxt.textContent = 'INTRUSION';
+          }
         }
         if (marker && ZONE_BEAM_LINES[i]) {
           const b = ZONE_BEAM_LINES[i];

@@ -109,7 +109,7 @@ def ffmpeg_available():
 
 
 def detect_intrusion_position(report_zone, physical_zone, camera_device):
-    """Capture a short 1s burst of 160x90 grayscale frames via ffmpeg and find motion centroid."""
+    """Capture a short burst of 160x90 grayscale frames via ffmpeg and find motion centroid."""
     try:
         w, h = 160, 90
         frame_size = w * h
@@ -117,32 +117,38 @@ def detect_intrusion_position(report_zone, physical_zone, camera_device):
             "ffmpeg",
             "-hide_banner",
             "-loglevel", "error",
+            "-fflags", "nobuffer",
+            "-flags", "low_delay",
+            "-analyzeduration", "500000",
+            "-probesize", "65536",
             "-rtsp_transport", "tcp",
             "-i", camera_device,
-            "-t", "1.0",
+            "-t", "1.6",
             "-vf", f"scale={w}:{h},format=gray",
-            "-r", "5",
+            "-r", "2.5",
             "-f", "rawvideo",
             "-pix_fmt", "gray",
             "pipe:1",
         ]
-        res = subprocess.run(cmd, stdout=subprocess.PIPE, stderr=subprocess.PIPE, timeout=5)
+        res = subprocess.run(cmd, stdout=subprocess.PIPE, stderr=subprocess.PIPE, timeout=10)
         raw = res.stdout
         num_frames = len(raw) // frame_size
         if num_frames < 2:
+            err_txt = res.stderr.decode("utf-8", errors="ignore").strip()
+            print(f"[VISION] Zone {report_zone} (cam zone {physical_zone}) skipped: num_frames={num_frames} {err_txt}")
             return
 
+        base_frame = raw[0:frame_size]
         sum_x = 0.0
         sum_y = 0.0
         weight_total = 0.0
         pixel_hits = 0
 
         for f_idx in range(1, num_frames):
-            prev = raw[(f_idx - 1) * frame_size : f_idx * frame_size]
             curr = raw[f_idx * frame_size : (f_idx + 1) * frame_size]
             for i in range(frame_size):
-                diff = abs(curr[i] - prev[i])
-                if diff > 22:
+                diff = abs(curr[i] - base_frame[i])
+                if diff > 12:
                     x = i % w
                     y = i // w
                     sum_x += x * diff
@@ -150,7 +156,8 @@ def detect_intrusion_position(report_zone, physical_zone, camera_device):
                     weight_total += diff
                     pixel_hits += 1
 
-        if pixel_hits < 12 or weight_total <= 0:
+        if pixel_hits < 4 or weight_total <= 0:
+            print(f"[VISION] Zone {report_zone} (cam zone {physical_zone}) low motion: hits={pixel_hits}, frames={num_frames}")
             return
 
         norm_x = max(0.08, min(0.92, (sum_x / weight_total) / float(w)))
