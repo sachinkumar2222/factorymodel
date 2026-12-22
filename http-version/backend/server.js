@@ -3953,13 +3953,13 @@ function globalAlertDisplayPage() {
       position: relative;
       overflow: hidden;
       width: 100%;
-      max-width: 560px;
+      max-width: 660px;
       background: linear-gradient(155deg, rgba(15, 23, 42, 0.72), rgba(10, 15, 30, 0.65));
       backdrop-filter: blur(12px);
       -webkit-backdrop-filter: blur(12px);
       border: 1.5px solid rgba(52, 211, 153, 0.45);
-      border-radius: 16px;
-      padding: 14px 18px;
+      border-radius: 18px;
+      padding: 18px 22px;
       box-shadow: 0 10px 28px rgba(0, 0, 0, 0.45);
       transition: border-color 0.25s ease, box-shadow 0.25s ease, background 0.25s ease;
     }
@@ -4029,8 +4029,8 @@ function globalAlertDisplayPage() {
     @keyframes spinSweep { to { transform: rotate(360deg); } }
     .beacon-svg { width: 32px; height: 32px; position: relative; z-index: 2; filter: drop-shadow(0 0 8px rgba(239, 68, 68, 0.9)); }
     .siren-text { display: flex; flex-direction: column; min-width: 0; flex: 1; }
-    .siren-head { font-size: 16px; font-weight: 900; color: #ffffff; letter-spacing: 0.04em; text-transform: uppercase; }
-    .siren-sub { font-size: 14px; font-weight: 700; color: #fde047; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .siren-head { font-size: 21px; font-weight: 900; color: #ffffff; letter-spacing: 0.04em; text-transform: uppercase; }
+    .siren-sub { font-size: 18px; font-weight: 700; color: #fde047; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
     .hdr {
       display: flex;
       align-items: center;
@@ -4061,16 +4061,16 @@ function globalAlertDisplayPage() {
       50% { transform: scale(1.35); opacity: 0.65; }
     }
     .title {
-      font-size: 22px;
+      font-size: 28px;
       font-weight: 800;
       letter-spacing: 0.04em;
       text-transform: uppercase;
       color: #f1f5f9;
     }
     .count-pill {
-      font-size: 16px;
+      font-size: 20px;
       font-weight: 800;
-      padding: 4px 12px;
+      padding: 5px 14px;
       border-radius: 999px;
       background: rgba(16, 185, 129, 0.2);
       border: 1px solid rgba(52, 211, 153, 0.5);
@@ -4088,9 +4088,9 @@ function globalAlertDisplayPage() {
       gap: 8px;
     }
     .btn {
-      font-size: 17px;
+      font-size: 20px;
       font-weight: 800;
-      padding: 6px 14px;
+      padding: 8px 16px;
       border-radius: 10px;
       border: 1px solid rgba(148, 163, 184, 0.38);
       background: rgba(30, 41, 59, 0.72);
@@ -4108,8 +4108,8 @@ function globalAlertDisplayPage() {
     .list {
       display: flex;
       flex-direction: column;
-      gap: 8px;
-      max-height: 210px;
+      gap: 10px;
+      max-height: 250px;
       overflow: hidden;
     }
     .row {
@@ -4141,7 +4141,7 @@ function globalAlertDisplayPage() {
       min-width: 0;
     }
     .row-part {
-      font-size: 15px;
+      font-size: 19px;
       font-weight: 800;
       color: #93c5fd;
       letter-spacing: 0.04em;
@@ -4153,7 +4153,7 @@ function globalAlertDisplayPage() {
     .row.crit .row-part { color: #fca5a5; }
     .row.warn .row-part { color: #fdba74; }
     .row-msg {
-      font-size: 19px;
+      font-size: 23px;
       font-weight: 700;
       color: #f8fafc;
       white-space: nowrap;
@@ -4167,14 +4167,14 @@ function globalAlertDisplayPage() {
       flex-shrink: 0;
     }
     .row-time {
-      font-size: 14px;
+      font-size: 17px;
       color: #94a3b8;
       font-weight: 600;
     }
     .empty {
       text-align: center;
-      padding: 18px 10px;
-      font-size: 18px;
+      padding: 20px 12px;
+      font-size: 22px;
       font-weight: 700;
       color: #6ee7b7;
     }
@@ -4182,8 +4182,8 @@ function globalAlertDisplayPage() {
       display: flex;
       align-items: center;
       justify-content: space-between;
-      margin-top: 10px;
-      font-size: 15px;
+      margin-top: 12px;
+      font-size: 19px;
       font-weight: 600;
       color: #cbd5e1;
     }
