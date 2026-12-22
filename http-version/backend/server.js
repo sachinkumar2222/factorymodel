@@ -907,7 +907,8 @@ async function pollEsp32Status() {
     const incomingState = normalizeCoolingTowerSensorMapping(json.state || json);
     if (!incomingState || (!incomingState.sensors && !incomingState.actuators)) return;
 
-    const prevLaserJson = JSON.stringify(deviceState.laserZones || {});
+    const prevLaserZones = { ...(deviceState.laserZones || {}) };
+    const prevLaserJson = JSON.stringify(prevLaserZones);
     const prevActJson = JSON.stringify(deviceState.actuators || {});
     const prevServosJson = JSON.stringify(deviceState.servos || {});
     const prevTemp = deviceState.sensors?.temperatureC;
@@ -932,6 +933,7 @@ async function pollEsp32Status() {
 
     await enforceHeaterSafetyCutoff("poll");
     latchLaserIntrusions(deviceState.laserZones);
+    checkAndTriggerCameraIntrusions(prevLaserZones, deviceState.laserZones);
 
     const changed =
       prevLaserJson !== JSON.stringify(deviceState.laserZones || {}) ||
@@ -1076,17 +1078,8 @@ app.post("/api/device/telemetry", (req, res) => {
       );
     }
 
-    // Trigger camera recording if any laser zone transitioned to INTRUSION
-    if (incomingState.laserZones) {
-      for (let z = 1; z <= 4; z++) {
-        const key = `zone${z}`;
-        const prevVal = String(prevZones[key] || "SAFE").toUpperCase();
-        const currVal = String(incomingState.laserZones[key] || "SAFE").toUpperCase();
-        if (currVal === "INTRUSION" && prevVal !== "INTRUSION") {
-          triggerCameraIntrusion(z);
-        }
-      }
-    }
+    // Trigger camera recording if any laser zone transitioned to INTRUSION (respecting ackHoldUntilSafe)
+    checkAndTriggerCameraIntrusions(prevZones, deviceState.laserZones);
 
     broadcastState();
 
@@ -3140,6 +3133,19 @@ function saveLaserLatchState() {
 }
 
 const ackHoldUntilSafe = { zone1: 0, zone2: 0, zone3: 0, zone4: 0 };
+
+function checkAndTriggerCameraIntrusions(prevZones, currZones) {
+  if (!currZones || typeof currZones !== "object") return;
+  for (let z = 1; z <= 4; z++) {
+    const key = "zone" + z;
+    if (ackHoldUntilSafe[key] > 0) continue;
+    const prevVal = String(prevZones?.[key] || "SAFE").toUpperCase();
+    const currVal = String(currZones[key] || "SAFE").toUpperCase();
+    if (currVal === "INTRUSION" && prevVal !== "INTRUSION") {
+      triggerCameraIntrusion(z);
+    }
+  }
+}
 
 function latchLaserIntrusions(zones) {
   if (!zones || typeof zones !== "object") return;
