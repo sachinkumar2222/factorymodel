@@ -552,7 +552,7 @@ async function triggerCameraIntrusion(zoneNum) {
   }
 }
 
-setInterval(pollCameraService, 4000);
+setInterval(pollCameraService, 1000);
 pollCameraService();
 
 /* ============================================================
@@ -640,48 +640,62 @@ function monitorResponse(res, type, data) {
 }
 
 
-async function esp32Post(endpoint, body = null, timeoutMs = 2000) {
-  const controller = new AbortController();
-  const timer = setTimeout(() => controller.abort(), timeoutMs);
+let esp32CommandInFlight = 0;
 
+async function esp32Post(endpoint, body = null, timeoutMs = 3500) {
+  esp32CommandInFlight++;
   try {
-    const options = {
-      method: "POST",
-      headers: {
-        "Content-Type": "application/json",
-        "X-Device-Key": DEVICE_KEY
-      },
-      signal: controller.signal
-    };
-    if (body !== null && body !== undefined) {
-      options.body = JSON.stringify(body);
+    for (let attempt = 0; attempt < 2; attempt++) {
+      const controller = new AbortController();
+      const timer = setTimeout(() => controller.abort(), timeoutMs);
+      try {
+        const options = {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json",
+            "X-Device-Key": DEVICE_KEY
+          },
+          signal: controller.signal
+        };
+        if (body !== null && body !== undefined) {
+          options.body = JSON.stringify(body);
+        }
+
+        const response = await fetch(`${ESP32_URL}${endpoint}`, options);
+        clearTimeout(timer);
+
+        const text = await response.text();
+
+        let data;
+        try {
+          data = JSON.parse(text);
+        } catch {
+          data = {
+            success: response.ok,
+            raw: text
+          };
+        }
+
+        if (!response.ok) {
+          throw new Error(
+            `ESP32 returned HTTP ${response.status}: ${text}`
+          );
+        }
+
+        return data;
+      } catch (err) {
+        clearTimeout(timer);
+        const msg = String(err && err.message || "");
+        const retryable = attempt === 0 && !msg.includes("ESP32 returned HTTP 4");
+        if (retryable) {
+          await new Promise((r) => setTimeout(r, 150));
+          continue;
+        }
+        throw err;
+      }
     }
-
-    const response = await fetch(`${ESP32_URL}${endpoint}`, options);
-    clearTimeout(timer);
-
-    const text = await response.text();
-
-    let data;
-    try {
-      data = JSON.parse(text);
-    } catch {
-      data = {
-        success: response.ok,
-        raw: text
-      };
-    }
-
-    if (!response.ok) {
-      throw new Error(
-        `ESP32 returned HTTP ${response.status}: ${text}`
-      );
-    }
-
-    return data;
-  } catch (err) {
-    clearTimeout(timer);
-    throw err;
+  } finally {
+    esp32CommandInFlight = Math.max(0, esp32CommandInFlight - 1);
   }
 }
 
@@ -876,9 +890,9 @@ let lastEsp32PollBroadcastAt = 0;
 let lastServoCmdAt = { person1: 0, person2: 0 };
 
 async function pollEsp32Status() {
-  if (esp32PollInFlight) return;
+  if (esp32PollInFlight || esp32CommandInFlight > 0) return;
   const lastTelMs = deviceState.lastTelemetry ? Date.parse(deviceState.lastTelemetry) : 0;
-  if (lastTelMs && Date.now() - lastTelMs < 250) return;
+  if (lastTelMs && Date.now() - lastTelMs < 600) return;
 
   esp32PollInFlight = true;
   try {
@@ -937,7 +951,7 @@ async function pollEsp32Status() {
   }
 }
 
-setInterval(pollEsp32Status, 350);
+setInterval(pollEsp32Status, 750);
 pollEsp32Status();
 
 
@@ -3007,10 +3021,8 @@ function iframeDisplayPage(arg1, arg2, arg3, arg4) {
           switchInFlight = false;
           updateDisplay();
         } else {
-          setTimeout(() => {
-            switchInFlight = false;
-            updateDisplay();
-          }, 400);
+          switchInFlight = false;
+          updateDisplay();
         }
       } catch (err) {
         console.error('Trigger switch error:', err);
@@ -3035,14 +3047,24 @@ function iframeDisplayPage(arg1, arg2, arg3, arg4) {
       }
       try {
         await fetch(endpoint, { method: 'POST' });
-        setTimeout(updateDisplay, 400);
+        updateDisplay();
       } catch (err) {
         console.error('Trigger servo error:', err);
       }
     }
 
+    function connectCardWs() {
+      try {
+        const proto = location.protocol === 'https:' ? 'wss:' : 'ws:';
+        const ws = new WebSocket(proto + '//' + location.host + '/ws');
+        ws.onmessage = () => { if (!switchInFlight) updateDisplay(); };
+        ws.onclose = () => setTimeout(connectCardWs, 1500);
+      } catch {}
+    }
+
     updateDisplay();
-    setInterval(updateDisplay, 2000);
+    connectCardWs();
+    setInterval(updateDisplay, 500);
   </script>
 </body>
 </html>`;
@@ -3117,13 +3139,26 @@ function saveLaserLatchState() {
   }
 }
 
+const ackHoldUntilSafe = { zone1: 0, zone2: 0, zone3: 0, zone4: 0 };
+
 function latchLaserIntrusions(zones) {
   if (!zones || typeof zones !== "object") return;
   let changed = false;
+  const now = Date.now();
   for (let z = 1; z <= 4; z++) {
     const key = "zone" + z;
     const rawVal = String(zones[key] || "SAFE").trim().toUpperCase() === "INTRUSION" ? "INTRUSION" : "SAFE";
     rawLaserZones[key] = rawVal;
+
+    if (ackHoldUntilSafe[key] > 0) {
+      if (rawVal === "SAFE" || now > ackHoldUntilSafe[key]) {
+        ackHoldUntilSafe[key] = 0;
+      } else {
+        zones[key] = "SAFE";
+        continue;
+      }
+    }
+
     if (rawVal === "INTRUSION" && !latchedLaserZones[key]) {
       latchedLaserZones[key] = true;
       changed = true;
@@ -3154,8 +3189,10 @@ app.post("/api/laser/ack/:zone", (req, res) => {
     for (let z = 1; z <= 4; z++) {
       const k = "zone" + z;
       latchedLaserZones[k] = false;
+      ackHoldUntilSafe[k] = ackNow + 12000;
+      rawLaserZones[k] = "SAFE";
       deviceState.laserAckAt[k] = ackNow;
-      if (deviceState.laserZones) deviceState.laserZones[k] = rawLaserZones[k] || "SAFE";
+      if (deviceState.laserZones) deviceState.laserZones[k] = "SAFE";
     }
   } else {
     const num = Number(zoneParam.replace("zone", ""));
@@ -3164,13 +3201,14 @@ app.post("/api/laser/ack/:zone", (req, res) => {
     }
     const k = "zone" + num;
     latchedLaserZones[k] = false;
+    ackHoldUntilSafe[k] = ackNow + 12000;
+    rawLaserZones[k] = "SAFE";
     deviceState.laserAckAt[k] = ackNow;
-    if (deviceState.laserZones) deviceState.laserZones[k] = rawLaserZones[k] || "SAFE";
+    if (deviceState.laserZones) deviceState.laserZones[k] = "SAFE";
   }
   saveLaserLatchState();
   deviceState.laserLatchedZones = { ...latchedLaserZones };
   broadcastState();
-  setTimeout(pollEsp32Status, 50);
   res.json({ success: true, laserLatchedZones: deviceState.laserLatchedZones, laserZones: deviceState.laserZones });
 });
 
@@ -3991,7 +4029,7 @@ function switchyardAlertDisplayPage() {
     }
 
     fetchAlerts();
-    setInterval(fetchAlerts, 1500);
+    setInterval(fetchAlerts, 600);
   </script>
 </body>
 </html>`;
@@ -6243,8 +6281,8 @@ function energyAnalysisDisplayPage() {
 
     updateDisplay();
     loadPowerGraph();
-    setInterval(updateDisplay, 2000);
-    setInterval(loadPowerGraph, 5000);
+    setInterval(updateDisplay, 500);
+    setInterval(loadPowerGraph, 3000);
     if (window.ResizeObserver) {
       new ResizeObserver(() => { drawChart(); }).observe(canvas.parentElement);
     }
@@ -9066,8 +9104,8 @@ function laserCombinedDisplayPage() {
     updateLaserDisplay();
     connectLaserWs();
     pollZoneRecordings();
-    setInterval(updateLaserDisplay, 1000);
-    setInterval(pollZoneRecordings, 3000);
+    setInterval(updateLaserDisplay, 500);
+    setInterval(pollZoneRecordings, 1000);
   </script>
 </body>
 </html>`;
