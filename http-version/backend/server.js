@@ -438,6 +438,13 @@ let deviceState = {
     zone4: "SAFE"
   },
 
+  laserAckAt: {
+    zone1: 0,
+    zone2: 0,
+    zone3: 0,
+    zone4: 0
+  },
+
   servos: {
     person1Angle: 180,
     person2Angle: 0
@@ -3104,10 +3111,15 @@ app.options("/api/laser/ack/:zone", (req, res) => {
 app.post("/api/laser/ack/:zone", (req, res) => {
   res.setHeader("Access-Control-Allow-Origin", "*");
   const zoneParam = String(req.params.zone || "").trim().toLowerCase();
+  const ackNow = Date.now();
+  if (!deviceState.laserAckAt) {
+    deviceState.laserAckAt = { zone1: 0, zone2: 0, zone3: 0, zone4: 0 };
+  }
   if (zoneParam === "all") {
     for (let z = 1; z <= 4; z++) {
       const k = "zone" + z;
       latchedLaserZones[k] = false;
+      deviceState.laserAckAt[k] = ackNow;
       if (deviceState.laserZones) deviceState.laserZones[k] = rawLaserZones[k] || "SAFE";
     }
   } else {
@@ -3117,6 +3129,7 @@ app.post("/api/laser/ack/:zone", (req, res) => {
     }
     const k = "zone" + num;
     latchedLaserZones[k] = false;
+    deviceState.laserAckAt[k] = ackNow;
     if (deviceState.laserZones) deviceState.laserZones[k] = rawLaserZones[k] || "SAFE";
   }
   saveLaserLatchState();
@@ -4309,6 +4322,9 @@ function globalAlertDisplayPage() {
   <script>
     let latestState = null;
     let latestTempAlerts = [];
+    let knownClipFiles = null;
+    const unreadZoneCounts = { 1: 0, 2: 0, 3: 0, 4: 0 };
+    const seenAckAt = { zone1: 0, zone2: 0, zone3: 0, zone4: 0 };
 
     function toggleModal(open) {
       document.getElementById('modal').classList.toggle('open', Boolean(open));
@@ -4338,16 +4354,24 @@ function globalAlertDisplayPage() {
 
       const zones = st.laserZones || {};
       const latched = st.laserLatchedZones || {};
+      const ackAt = st.laserAckAt || {};
       for (let z = 1; z <= 4; z++) {
         const zKey = 'zone' + z;
+        const tAck = Number(ackAt[zKey] || 0);
+        if (tAck > seenAckAt[zKey]) {
+          seenAckAt[zKey] = tAck;
+          unreadZoneCounts[z] = 0;
+        }
         const isLive = String(zones[zKey] || '').toUpperCase() === 'INTRUSION';
         const isLatched = Boolean(latched[zKey]);
-        if (isLive || isLatched) {
+        const newClips = unreadZoneCounts[z] || 0;
+        if (isLive || isLatched || newClips > 0) {
+          const suffix = isLive ? ' (ACTIVE)' : (newClips > 0 ? (' (' + newClips + ' NEW CLIP' + (newClips > 1 ? 'S' : '') + ')') : ' (UNACKED)');
           items.push({
             key: 'laser-' + z,
             level: 'crit',
             part: 'SWITCHYARD · ZONE ' + z,
-            msg: '🚨 Perimeter Laser Intrusion' + (isLive ? ' (ACTIVE)' : ' (UNACKED)'),
+            msg: '🚨 Perimeter Laser Intrusion' + suffix,
             time: 'LIVE',
             ackType: 'laser',
             zone: z
@@ -4422,20 +4446,55 @@ function globalAlertDisplayPage() {
 
     async function refreshAll() {
       try {
-        const [stRes, alRes] = await Promise.all([
+        const [stRes, alRes, recRes] = await Promise.all([
           fetch('/api/state', { cache: 'no-store' }),
-          fetch('/api/alerts', { cache: 'no-store' })
+          fetch('/api/alerts', { cache: 'no-store' }),
+          fetch('/api/camera/recordings', { cache: 'no-store' }).catch(() => null)
         ]);
         const stData = await stRes.json();
         const alData = await alRes.json();
         if (stData && stData.success) latestState = stData.state;
         if (alData && alData.success) latestTempAlerts = alData.alerts || [];
+        if (recRes && recRes.ok) {
+          const recData = await recRes.json().catch(() => null);
+          if (recData && recData.success && Array.isArray(recData.recordings)) {
+            if (knownClipFiles === null) {
+              knownClipFiles = new Set(recData.recordings.map(x => x.filename));
+            } else {
+              for (const clip of recData.recordings) {
+                if (clip.filename && !knownClipFiles.has(clip.filename)) {
+                  knownClipFiles.add(clip.filename);
+                  const cz = Number(clip.zone);
+                  if (cz >= 1 && cz <= 4) unreadZoneCounts[cz] = (unreadZoneCounts[cz] || 0) + 1;
+                }
+              }
+            }
+          }
+        }
         renderAlerts();
       } catch (e) {}
     }
 
+    function connectGlobalAlertsWs() {
+      try {
+        const proto = location.protocol === 'https:' ? 'wss:' : 'ws:';
+        const ws = new WebSocket(proto + '//' + location.host + '/ws');
+        ws.onmessage = (ev) => {
+          try {
+            const msg = JSON.parse(ev.data);
+            if (msg && msg.state) {
+              latestState = msg.state;
+              renderAlerts();
+            }
+          } catch {}
+        };
+        ws.onclose = () => setTimeout(connectGlobalAlertsWs, 2000);
+      } catch {}
+    }
+
     refreshAll();
-    setInterval(refreshAll, 1500);
+    connectGlobalAlertsWs();
+    setInterval(refreshAll, 1000);
   </script>
 </body>
 </html>`;
