@@ -92,6 +92,15 @@ db.exec(`
     created_at TEXT NOT NULL,
     acked_at TEXT
   );
+
+  CREATE TABLE IF NOT EXISTS laser_latch_state (
+    id INTEGER PRIMARY KEY CHECK (id = 1),
+    zone1 INTEGER DEFAULT 0,
+    zone2 INTEGER DEFAULT 0,
+    zone3 INTEGER DEFAULT 0,
+    zone4 INTEGER DEFAULT 0
+  );
+  INSERT OR IGNORE INTO laser_latch_state (id, zone1, zone2, zone3, zone4) VALUES (1, 0, 0, 0, 0);
 `);
 
 console.log(`[SQLITE] Database ready: ${DB_PATH}`);
@@ -429,8 +438,6 @@ let deviceState = {
     zone4: "SAFE"
   },
 
-  laserPositions: {},
-
   servos: {
     person1Angle: 180,
     person2Angle: 0
@@ -479,7 +486,6 @@ async function pollCameraService() {
 
       const prevConnected = deviceState.camera?.connected;
       const prevRec = deviceState.camera?.recording;
-      const prevPosJson = JSON.stringify(deviceState.laserPositions || {});
 
       deviceState.camera = {
         connected: true,
@@ -488,23 +494,7 @@ async function pollCameraService() {
         activeRecordings: data.active_recordings || {}
       };
 
-      if (data.intrusion_positions && typeof data.intrusion_positions === "object") {
-        const nextPos = { ...(deviceState.laserPositions || {}) };
-        for (const [zKey, posObj] of Object.entries(data.intrusion_positions)) {
-          if (posObj && posObj.detected) {
-            const zNum = Number(String(zKey).replace("zone", ""));
-            const zVal = String(deviceState.laserZones?.[zKey] || "SAFE").toUpperCase();
-            const isLatched = Boolean(deviceState.laserLatchedZones?.[zKey]);
-            if (zNum >= 1 && zNum <= 4 && (zVal === "INTRUSION" || isLatched)) {
-              nextPos[zKey] = posObj;
-            }
-          }
-        }
-        deviceState.laserPositions = nextPos;
-      }
-
-      const nextPosJson = JSON.stringify(deviceState.laserPositions || {});
-      if (prevConnected !== true || prevRec !== isRec || prevPosJson !== nextPosJson) {
+      if (prevConnected !== true || prevRec !== isRec) {
         broadcastState();
       }
       return;
@@ -547,8 +537,6 @@ async function triggerCameraIntrusion(zoneNum) {
     clearTimeout(timeout);
     if (resp.ok || resp.status === 409) {
       setTimeout(pollCameraService, 250);
-      setTimeout(pollCameraService, 1800);
-      setTimeout(pollCameraService, 3500);
     } else {
       console.error(`[CAMERA TRIGGER] HTTP ${resp.status} for zone ${zoneNum}`);
     }
@@ -3052,15 +3040,57 @@ function getSwitchyardAlertsPayload() {
 }
 
 const latchedLaserZones = { zone1: false, zone2: false, zone3: false, zone4: false };
+const rawLaserZones = { zone1: "SAFE", zone2: "SAFE", zone3: "SAFE", zone4: "SAFE" };
+
+try {
+  const latchRow = db.prepare("SELECT zone1, zone2, zone3, zone4 FROM laser_latch_state WHERE id = 1").get();
+  if (latchRow) {
+    for (let z = 1; z <= 4; z++) {
+      const k = "zone" + z;
+      latchedLaserZones[k] = Boolean(latchRow[k]);
+      if (latchedLaserZones[k]) {
+        deviceState.laserZones[k] = "INTRUSION";
+      }
+    }
+    deviceState.laserLatchedZones = { ...latchedLaserZones };
+  }
+} catch (err) {
+  console.error("[SQLITE] Failed to preload laser_latch_state:", err.message);
+}
+
+function saveLaserLatchState() {
+  try {
+    db.prepare(`
+      UPDATE laser_latch_state
+      SET zone1 = ?, zone2 = ?, zone3 = ?, zone4 = ?
+      WHERE id = 1
+    `).run(
+      latchedLaserZones.zone1 ? 1 : 0,
+      latchedLaserZones.zone2 ? 1 : 0,
+      latchedLaserZones.zone3 ? 1 : 0,
+      latchedLaserZones.zone4 ? 1 : 0
+    );
+  } catch (err) {
+    console.error("[SQLITE] Failed to save laser_latch_state:", err.message);
+  }
+}
 
 function latchLaserIntrusions(zones) {
   if (!zones || typeof zones !== "object") return;
+  let changed = false;
   for (let z = 1; z <= 4; z++) {
     const key = "zone" + z;
-    if (String(zones[key] || "").trim().toUpperCase() === "INTRUSION") {
+    const rawVal = String(zones[key] || "SAFE").trim().toUpperCase() === "INTRUSION" ? "INTRUSION" : "SAFE";
+    rawLaserZones[key] = rawVal;
+    if (rawVal === "INTRUSION" && !latchedLaserZones[key]) {
       latchedLaserZones[key] = true;
+      changed = true;
+    }
+    if (latchedLaserZones[key]) {
+      zones[key] = "INTRUSION";
     }
   }
+  if (changed) saveLaserLatchState();
   deviceState.laserLatchedZones = { ...latchedLaserZones };
 }
 
@@ -3075,21 +3105,24 @@ app.post("/api/laser/ack/:zone", (req, res) => {
   res.setHeader("Access-Control-Allow-Origin", "*");
   const zoneParam = String(req.params.zone || "").trim().toLowerCase();
   if (zoneParam === "all") {
-    for (let z = 1; z <= 4; z++) latchedLaserZones["zone" + z] = false;
-    deviceState.laserPositions = {};
+    for (let z = 1; z <= 4; z++) {
+      const k = "zone" + z;
+      latchedLaserZones[k] = false;
+      if (deviceState.laserZones) deviceState.laserZones[k] = rawLaserZones[k] || "SAFE";
+    }
   } else {
     const num = Number(zoneParam.replace("zone", ""));
     if (!Number.isFinite(num) || num < 1 || num > 4) {
       return res.status(400).json({ success: false, error: "Invalid zone" });
     }
-    latchedLaserZones["zone" + num] = false;
-    if (deviceState.laserPositions) {
-      delete deviceState.laserPositions["zone" + num];
-    }
+    const k = "zone" + num;
+    latchedLaserZones[k] = false;
+    if (deviceState.laserZones) deviceState.laserZones[k] = rawLaserZones[k] || "SAFE";
   }
+  saveLaserLatchState();
   deviceState.laserLatchedZones = { ...latchedLaserZones };
   broadcastState();
-  res.json({ success: true, laserLatchedZones: deviceState.laserLatchedZones });
+  res.json({ success: true, laserLatchedZones: deviceState.laserLatchedZones, laserZones: deviceState.laserZones });
 });
 
 app.get("/api/alerts", (req, res) => {
@@ -4305,20 +4338,17 @@ function globalAlertDisplayPage() {
 
       const zones = st.laserZones || {};
       const latched = st.laserLatchedZones || {};
-      const positions = st.laserPositions || {};
       for (let z = 1; z <= 4; z++) {
         const zKey = 'zone' + z;
         const isLive = String(zones[zKey] || '').toUpperCase() === 'INTRUSION';
         const isLatched = Boolean(latched[zKey]);
         if (isLive || isLatched) {
-          const pos = positions[zKey];
-          const loc = pos && pos.segment ? (' · ' + pos.segment + ' (' + Math.round((pos.x || 0.5) * 100) + '%)') : '';
           items.push({
             key: 'laser-' + z,
             level: 'crit',
-            part: 'SWITCHYARD · ZONE ' + z + loc,
+            part: 'SWITCHYARD · ZONE ' + z,
             msg: '🚨 Perimeter Laser Intrusion' + (isLive ? ' (ACTIVE)' : ' (UNACKED)'),
-            time: (pos && pos.updated_at) ? pos.updated_at.slice(11, 19) : 'LIVE',
+            time: 'LIVE',
             ackType: 'laser',
             zone: z
           });
@@ -8472,11 +8502,9 @@ function laserCombinedDisplayPage() {
             <line class="zone-beam" x1="56" y1="124" x2="226" y2="30"/>
             <line class="zone-beam-dim" x1="56" y1="114" x2="226" y2="20"/>
             <line class="zone-beam" x1="56" y1="104" x2="226" y2="10" style="opacity:0.85;stroke-width:1.8;"/>
-            <g class="breach-marker" id="breach-marker-1" style="transform-origin:140px 72px;">
-              <circle cx="140" cy="72" r="14" fill="rgba(239,68,68,0.52)" stroke="#fecaca" stroke-width="2"/>
+            <g class="breach-marker" style="transform-origin:140px 72px;">
+              <circle cx="140" cy="72" r="15" fill="rgba(239,68,68,0.42)" stroke="#fecaca" stroke-width="2"/>
               <text x="140" y="73" fill="#fff" font-size="14" font-weight="900" text-anchor="middle" dominant-baseline="central">!</text>
-              <rect x="108" y="42" width="64" height="16" rx="4" fill="rgba(127,29,29,0.92)" stroke="#fca5a5" stroke-width="1"/>
-              <text id="breach-loc-1" x="140" y="50" fill="#fef08a" font-size="9" font-weight="800" text-anchor="middle" dominant-baseline="central">LOCATING</text>
             </g>
             <rect class="zone-badge-bg" x="34" y="32" width="162" height="34" rx="8" filter="url(#softShadow)"/>
             <text class="zone-badge-txt" id="svg-z1-txt" x="115" y="49">Z1 · SAFE</text>
@@ -8489,11 +8517,9 @@ function laserCombinedDisplayPage() {
             <line class="zone-beam" x1="234" y1="30" x2="404" y2="124"/>
             <line class="zone-beam-dim" x1="234" y1="20" x2="404" y2="114"/>
             <line class="zone-beam" x1="234" y1="10" x2="404" y2="104" style="opacity:0.85;stroke-width:1.8;"/>
-            <g class="breach-marker" id="breach-marker-4" style="transform-origin:320px 72px;">
-              <circle cx="320" cy="72" r="14" fill="rgba(239,68,68,0.52)" stroke="#fecaca" stroke-width="2"/>
+            <g class="breach-marker" style="transform-origin:320px 72px;">
+              <circle cx="320" cy="72" r="15" fill="rgba(239,68,68,0.42)" stroke="#fecaca" stroke-width="2"/>
               <text x="320" y="73" fill="#fff" font-size="14" font-weight="900" text-anchor="middle" dominant-baseline="central">!</text>
-              <rect x="288" y="42" width="64" height="16" rx="4" fill="rgba(127,29,29,0.92)" stroke="#fca5a5" stroke-width="1"/>
-              <text id="breach-loc-4" x="320" y="50" fill="#fef08a" font-size="9" font-weight="800" text-anchor="middle" dominant-baseline="central">LOCATING</text>
             </g>
             <rect class="zone-badge-bg" x="264" y="32" width="162" height="34" rx="8" filter="url(#softShadow)"/>
             <text class="zone-badge-txt" id="svg-z4-txt" x="345" y="49">Z4 · SAFE</text>
@@ -8509,11 +8535,9 @@ function laserCombinedDisplayPage() {
             <line class="zone-beam" x1="404" y1="124" x2="234" y2="219"/>
             <line class="zone-beam-dim" x1="404" y1="114" x2="234" y2="209"/>
             <line class="zone-beam" x1="404" y1="104" x2="234" y2="199" style="opacity:0.85;stroke-width:1.8;"/>
-            <g class="breach-marker" id="breach-marker-3" style="transform-origin:320px 170px;">
-              <circle cx="320" cy="170" r="14" fill="rgba(239,68,68,0.52)" stroke="#fecaca" stroke-width="2"/>
+            <g class="breach-marker" style="transform-origin:320px 170px;">
+              <circle cx="320" cy="170" r="15" fill="rgba(239,68,68,0.42)" stroke="#fecaca" stroke-width="2"/>
               <text x="320" y="171" fill="#fff" font-size="14" font-weight="900" text-anchor="middle" dominant-baseline="central">!</text>
-              <rect x="288" y="140" width="64" height="16" rx="4" fill="rgba(127,29,29,0.92)" stroke="#fca5a5" stroke-width="1"/>
-              <text id="breach-loc-3" x="320" y="148" fill="#fef08a" font-size="9" font-weight="800" text-anchor="middle" dominant-baseline="central">LOCATING</text>
             </g>
             <rect class="zone-badge-bg" x="264" y="192" width="162" height="34" rx="8" filter="url(#softShadow)"/>
             <text class="zone-badge-txt" id="svg-z3-txt" x="345" y="209">Z3 · SAFE</text>
@@ -8526,11 +8550,9 @@ function laserCombinedDisplayPage() {
             <line class="zone-beam" x1="226" y1="219" x2="56" y2="124"/>
             <line class="zone-beam-dim" x1="226" y1="209" x2="56" y2="114"/>
             <line class="zone-beam" x1="226" y1="199" x2="56" y2="104" style="opacity:0.85;stroke-width:1.8;"/>
-            <g class="breach-marker" id="breach-marker-2" style="transform-origin:140px 170px;">
-              <circle cx="140" cy="170" r="14" fill="rgba(239,68,68,0.52)" stroke="#fecaca" stroke-width="2"/>
+            <g class="breach-marker" style="transform-origin:140px 170px;">
+              <circle cx="140" cy="170" r="15" fill="rgba(239,68,68,0.42)" stroke="#fecaca" stroke-width="2"/>
               <text x="140" y="171" fill="#fff" font-size="14" font-weight="900" text-anchor="middle" dominant-baseline="central">!</text>
-              <rect x="108" y="140" width="64" height="16" rx="4" fill="rgba(127,29,29,0.92)" stroke="#fca5a5" stroke-width="1"/>
-              <text id="breach-loc-2" x="140" y="148" fill="#fef08a" font-size="9" font-weight="800" text-anchor="middle" dominant-baseline="central">LOCATING</text>
             </g>
             <rect class="zone-badge-bg" x="34" y="192" width="162" height="34" rx="8" filter="url(#softShadow)"/>
             <text class="zone-badge-txt" id="svg-z2-txt" x="115" y="209">Z2 · SAFE</text>
@@ -8872,18 +8894,10 @@ function laserCombinedDisplayPage() {
       if (e.key === 'Escape') closeZoneRecordings();
     });
 
-    const ZONE_BEAM_LINES = {
-      1: { x0: 56, y0: 114, x1: 226, y1: 20, cx: 140, cy: 72 },
-      2: { x0: 226, y0: 209, x1: 56, y1: 114, cx: 140, cy: 170 },
-      3: { x0: 404, y0: 114, x1: 234, y1: 209, cx: 320, cy: 170 },
-      4: { x0: 234, y0: 20, x1: 404, y1: 114, cx: 320, cy: 72 }
-    };
-
     function applyLaserState(state) {
       if (!state) return;
       lastLaserState = state;
       const zones = state.laserZones || {};
-      const positions = state.laserPositions || {};
       const overall = document.getElementById('overall-status');
       const cardEl = document.getElementById('card');
       const breached = [];
@@ -8893,37 +8907,15 @@ function laserCombinedDisplayPage() {
         const isLatched = Boolean(state.laserLatchedZones && state.laserLatchedZones['zone' + i]);
         const hasNewVideo = (unreadZoneCounts[i] || 0) > 0;
         const isIntrusion = val === 'INTRUSION' || isLatched || hasNewVideo;
-        const pos = positions['zone' + i];
-        const seg = (isIntrusion && pos && pos.segment) ? String(pos.segment) : '';
-        if (isIntrusion) breached.push('Z' + i + (seg ? ' ' + seg : ''));
+        if (isIntrusion) breached.push('Z' + i);
 
         const svgGrp = document.getElementById('svg-zone' + i);
         const svgTxt = document.getElementById('svg-z' + i + '-txt');
-        const marker = document.getElementById('breach-marker-' + i);
-        const locTxt = document.getElementById('breach-loc-' + i);
         if (svgGrp) {
           svgGrp.classList.toggle('intrusion', isIntrusion);
         }
         if (svgTxt) {
-          svgTxt.textContent = 'Z' + i + ' · ' + (isIntrusion ? (seg || 'INTRUSION') : 'SAFE');
-        }
-        if (locTxt) {
-          if (isIntrusion && pos && typeof pos.x === 'number') {
-            locTxt.textContent = (seg || 'POS') + ' · ' + Math.round(pos.x * 100) + '%';
-          } else {
-            locTxt.textContent = 'INTRUSION';
-          }
-        }
-        if (marker && ZONE_BEAM_LINES[i]) {
-          const b = ZONE_BEAM_LINES[i];
-          if (isIntrusion && pos && typeof pos.x === 'number') {
-            const t = Math.max(0.08, Math.min(0.92, pos.x));
-            const mx = b.x0 + (b.x1 - b.x0) * t;
-            const my = b.y0 + (b.y1 - b.y0) * t;
-            marker.setAttribute('transform', 'translate(' + (mx - b.cx).toFixed(1) + ',' + (my - b.cy).toFixed(1) + ')');
-          } else {
-            marker.removeAttribute('transform');
-          }
+          svgTxt.textContent = 'Z' + i + ' · ' + (isIntrusion ? 'INTRUSION' : 'SAFE');
         }
 
         const chip = document.getElementById('chip-' + i);
@@ -8932,7 +8924,7 @@ function laserCombinedDisplayPage() {
           chip.className = 'zone-chip ' + (isIntrusion ? 'intrusion' : 'safe');
         }
         if (chipState) {
-          chipState.textContent = isIntrusion ? (seg ? 'INTRUSION · ' + seg : 'INTRUSION') : 'SAFE';
+          chipState.textContent = isIntrusion ? 'INTRUSION' : 'SAFE';
         }
       }
 

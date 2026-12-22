@@ -97,8 +97,6 @@ recordings = {
     for zone in CAMERA_MAP
 }
 
-intrusion_positions = {}
-
 
 # ============================================================
 # UTILITY
@@ -106,77 +104,6 @@ intrusion_positions = {}
 
 def ffmpeg_available():
     return shutil.which("ffmpeg") is not None
-
-
-def detect_intrusion_position(report_zone, physical_zone, camera_device):
-    """Capture a short burst of 160x90 grayscale frames via ffmpeg and find motion centroid."""
-    try:
-        w, h = 160, 90
-        frame_size = w * h
-        cmd = [
-            "ffmpeg",
-            "-hide_banner",
-            "-loglevel", "error",
-            "-fflags", "nobuffer",
-            "-flags", "low_delay",
-            "-analyzeduration", "500000",
-            "-probesize", "65536",
-            "-rtsp_transport", "tcp",
-            "-i", camera_device,
-            "-t", "1.6",
-            "-vf", f"scale={w}:{h},format=gray",
-            "-r", "2.5",
-            "-f", "rawvideo",
-            "-pix_fmt", "gray",
-            "pipe:1",
-        ]
-        res = subprocess.run(cmd, stdout=subprocess.PIPE, stderr=subprocess.PIPE, timeout=10)
-        raw = res.stdout
-        num_frames = len(raw) // frame_size
-        if num_frames < 2:
-            err_txt = res.stderr.decode("utf-8", errors="ignore").strip()
-            print(f"[VISION] Zone {report_zone} (cam zone {physical_zone}) skipped: num_frames={num_frames} {err_txt}")
-            return
-
-        base_frame = raw[0:frame_size]
-        sum_x = 0.0
-        sum_y = 0.0
-        weight_total = 0.0
-        pixel_hits = 0
-
-        for f_idx in range(1, num_frames):
-            curr = raw[f_idx * frame_size : (f_idx + 1) * frame_size]
-            for i in range(frame_size):
-                diff = abs(curr[i] - base_frame[i])
-                if diff > 12:
-                    x = i % w
-                    y = i // w
-                    sum_x += x * diff
-                    sum_y += y * diff
-                    weight_total += diff
-                    pixel_hits += 1
-
-        if pixel_hits < 4 or weight_total <= 0:
-            print(f"[VISION] Zone {report_zone} (cam zone {physical_zone}) low motion: hits={pixel_hits}, frames={num_frames}")
-            return
-
-        norm_x = max(0.08, min(0.92, (sum_x / weight_total) / float(w)))
-        norm_y = max(0.08, min(0.92, (sum_y / weight_total) / float(h)))
-        segment = "LEFT" if norm_x < 0.33 else ("RIGHT" if norm_x > 0.67 else "CENTER")
-
-        payload = {
-            "x": round(norm_x, 3),
-            "y": round(norm_y, 3),
-            "segment": segment,
-            "detected": True,
-            "physical_zone": physical_zone,
-            "updated_at": datetime.now(LOCAL_TZ).strftime("%Y-%m-%d %H:%M:%S"),
-        }
-        with recording_lock:
-            intrusion_positions[f"zone{report_zone}"] = payload
-        print(f"[VISION] Zone {report_zone} (cam zone {physical_zone}) -> {segment} (x={payload['x']}, hits={pixel_hits})")
-    except Exception as exc:
-        print(f"[VISION ERROR] Zone {report_zone}: {exc}")
 
 
 # ============================================================
@@ -339,9 +266,7 @@ def status():
 
             "camera_map": CAMERA_MAP,
 
-            "zone_remap": ZONE_REMAP,
-
-            "intrusion_positions": dict(intrusion_positions)
+            "zone_remap": ZONE_REMAP
         })
 
 
@@ -432,14 +357,6 @@ def intrusion():
             "error": "FFmpeg is not installed"
         }), 500
 
-
-    # Launch lightweight vision localization in background
-    threading.Thread(
-        target=detect_intrusion_position,
-        args=(received_zone, zone, camera_device),
-        daemon=True,
-        name=f"vision-zone-{received_zone}"
-    ).start()
 
     # ========================================================
     # CHECK ONLY THIS PHYSICAL ZONE
